@@ -1,0 +1,99 @@
+import { useState, type ReactNode } from 'react';
+import { Platform, StatusBar, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, createStyles } from '../../theme';
+import { ResponsiveContainer } from './ResponsiveContainer';
+
+export type ScreenProps = {
+  children?: ReactNode;
+  /** Fixed header (usually <GradientHeader/>) — rendered above the scroll area. */
+  header?: ReactNode;
+  /** Fixed footer (usually <StickyFooter/>). Rides on top of the keyboard while it is open. */
+  footer?: ReactNode;
+  /** Scrollable body (default true). */
+  scroll?: boolean;
+  /** Centre body content in a readable column on tablets (default true). */
+  constrain?: boolean;
+  backgroundColor?: string;
+  statusBar?: 'light-content' | 'dark-content';
+  contentStyle?: StyleProp<ViewStyle>;
+};
+
+/** Drag-to-dismiss: iOS follows the finger, Android dismisses on drag. */
+const KEYBOARD_DISMISS_MODE = Platform.OS === 'ios' ? 'interactive' : 'on-drag';
+
+/**
+ * Page scaffold: status bar + header + (scrolling) body + footer.
+ *
+ * Keyboard handling (identical on iOS & Android, incl. Android edge-to-edge) is built in,
+ * so screens never add their own KeyboardAvoidingView:
+ * - the body is a KeyboardAwareScrollView — the focused input is scrolled above the
+ *   keyboard *and* the footer, and the whole form stays reachable while the keyboard is up;
+ * - the footer (primary CTA) sticks to the top of the keyboard;
+ * - tapping outside an input or dragging the content dismisses the keyboard.
+ */
+export function Screen({
+  children,
+  header,
+  footer,
+  scroll = true,
+  constrain = true,
+  backgroundColor = colors.background,
+  statusBar = 'light-content',
+  contentStyle,
+}: ScreenProps) {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const [footerHeight, setFooterHeight] = useState(0);
+  const body = constrain ? <ResponsiveContainer style={styles.grow}>{children}</ResponsiveContainer> : children;
+
+  // With the keyboard open, the footer's home-indicator padding is hidden behind the keyboard.
+  const footerSlack = Math.max(0, insets.bottom - styles.footerGap.height);
+  const onFooterLayout = (e: LayoutChangeEvent) => setFooterHeight(e.nativeEvent.layout.height);
+
+  if (!scroll) {
+    // Fixed layouts: shrink the body and lift the footer with the keyboard.
+    return (
+      <View style={[styles.root, { backgroundColor }]}>
+        <StatusBar barStyle={statusBar} />
+        {header}
+        <KeyboardAvoidingView behavior="padding" style={styles.grow}>
+          <View style={[styles.grow, contentStyle]}>{body}</View>
+          {footer}
+        </KeyboardAvoidingView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.root, { backgroundColor }]}>
+      <StatusBar barStyle={statusBar} />
+      {header}
+      <KeyboardAwareScrollView
+        style={styles.grow}
+        contentContainerStyle={[styles.scrollContent, contentStyle]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={KEYBOARD_DISMISS_MODE}
+        // Keep the caret clear of the sticky footer that sits on the keyboard.
+        bottomOffset={(footer ? footerHeight - footerSlack : 0) + styles.footerGap.height}
+      >
+        {body}
+      </KeyboardAwareScrollView>
+      {footer ? (
+        <KeyboardStickyView offset={{ opened: footerSlack }} onLayout={onFooterLayout}>
+          {footer}
+        </KeyboardStickyView>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = createStyles(({ s }) => ({
+  root: { flex: 1 },
+  grow: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: s(16) },
+  /** Breathing room between the focused input / footer and the keyboard. */
+  footerGap: { height: s(12) },
+}));

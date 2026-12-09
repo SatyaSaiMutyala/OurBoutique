@@ -1,0 +1,96 @@
+import { Box } from '@mui/material';
+import { useParams } from 'react-router-dom';
+import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
+import { useSnackbar } from '../../components/feedback';
+import { paths } from '../../constants/routes';
+import { findBoutique } from '../../data/boutiques';
+import { ActionBanner } from '../../features/orders/components/ActionBanner';
+import { CancelBookingButton } from '../../features/orders/components/CancelBookingButton';
+import { FabricCard } from '../../features/orders/components/FabricCard';
+import { FestivePromoCard } from '../../features/orders/components/FestivePromoCard';
+import { OrderJourney } from '../../features/orders/components/OrderJourney';
+import { OrderNotice } from '../../features/orders/components/OrderNotice';
+import { OrderSummaryCard } from '../../features/orders/components/OrderSummaryCard';
+import { StatusHero } from '../../features/orders/components/StatusHero';
+import { TailorCard } from '../../features/orders/components/TailorCard';
+import { firstName } from '../../features/orders/utils/copy';
+import { orderCrumbs } from '../../features/orders/utils/crumbs';
+import { useOrders } from '../../store';
+import type { Order } from '../../types/models';
+import { formatINR } from '../../utils/format';
+import { orderTotal } from '../../utils/orders';
+
+/** Plum banner under the fabric card: confirm delivery, or pay the final bill. */
+function NextStepBanner({ order }: { order: Order }) {
+  if (order.status === 'outForDelivery') {
+    return (
+      <ActionBanner
+        title="Received your outfit?"
+        text="Check the fit and rate your tailor."
+        action={{ label: 'Confirm delivery', to: paths.delivered(order.id) }}
+      />
+    );
+  }
+  if (order.status === 'awaitingPayment') {
+    const total = formatINR(orderTotal(order));
+    return (
+      <ActionBanner
+        title={`Payment due · ${total}`}
+        text={`${firstName(order.tailor.name)} confirmed the final bill after measurements. Pay to start stitching.`}
+        action={{ label: `Pay ${total}`, to: paths.pay(order.id) }}
+      />
+    );
+  }
+  return null;
+}
+
+/** Track order (design 08) — stage-aware banner, journey, fabric, tailor, order summary & free cancellation. */
+export function TrackOrder() {
+  const { orderId } = useParams();
+  const { getOrder } = useOrders();
+  const { show } = useSnackbar();
+  const order = getOrder(orderId);
+
+  if (!order) {
+    return (
+      <OrderNotice
+        crumbs={orderCrumbs(undefined)}
+        icon="search"
+        title="Order not found"
+        action={{ label: 'Go to my orders', to: paths.account('orders') }}
+      >
+        We couldn’t find order {orderId ? <b>#{orderId}</b> : 'this order'}. It may belong to another account — check
+        your orders list.
+      </OrderNotice>
+    );
+  }
+
+  const boutique = findBoutique(order.boutiqueId);
+  const chat = () => show(`${firstName(order.tailor.name)} will reply in the app chat shortly`, 'info');
+
+  return (
+    <>
+      <Breadcrumbs items={orderCrumbs(order.id)} />
+      <Box component="section" className="wrap" sx={{ pt: '18px', pb: { xs: 7, md: 10 } }}>
+        <GridContainer spacing={{ xs: 2.75, md: 3.75 }}>
+          <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            <StatusHero order={order} onChat={chat} />
+            <OrderJourney order={order} />
+            {order.fabric && <FabricCard fabric={order.fabric} visitCode={order.visit.code} />}
+            <NextStepBanner order={order} />
+          </GridItem>
+          <GridItem
+            component="aside"
+            size={{ xs: 12, md: 5, lg: 4 }}
+            sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '18px', alignSelf: 'flex-start' }}
+          >
+            <TailorCard tailor={order.tailor} boutique={boutique} onChat={chat} />
+            <OrderSummaryCard order={order} />
+            <CancelBookingButton order={order} />
+            <FestivePromoCard />
+          </GridItem>
+        </GridContainer>
+      </Box>
+    </>
+  );
+}

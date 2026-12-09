@@ -1,0 +1,147 @@
+/**
+ * End-to-end user journeys, driven by taps:
+ *  sign-in → free booking (request → accepted / cancelled) → pay after measurements → delivery & rating.
+ */
+import { fireEvent, screen } from '@testing-library/react-native';
+import { DEMO_PARTNER_ACCEPTS_AFTER_MS, quoteOrder } from '../src/contract';
+import { formatINR } from '../src/utils/format';
+import { setDevice } from './helpers/device';
+import { renderApp, settle, tabState } from './helpers/renderApp';
+
+jest.useFakeTimers();
+
+const BLOUSES_AND_GOWN = quoteOrder({ stitching: 2 * 700 + 1800, itemsLabel: 'Blouse × 2, Gown' });
+const BLOUSES_AND_GOWN_FASTRACK = quoteOrder({ stitching: 2 * 700 + 1800, fastrack: true, itemsLabel: 'Blouse × 2, Gown' });
+
+/** Presses the last (top-most screen) element matching a text or accessibility label. */
+async function tap(matcher: string | RegExp) {
+  const byLabel = screen.queryAllByLabelText(matcher);
+  const nodes = byLabel.length ? byLabel : screen.getAllByText(matcher);
+  await fireEvent.press(nodes[nodes.length - 1]);
+  await settle();
+}
+
+const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
+
+describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
+  beforeEach(() => setDevice(device));
+
+  it('signs in: splash → login → OTP → location → home', async () => {
+    const view = await renderApp();
+    await tap('Get Started');
+    seen('Enter your mobile number');
+    await tap('Continue');
+    seen('Verify number');
+    await tap('Verify'); // OTP only half typed ("48") → backend-style error in the snackbar
+    seen('Enter the 4-digit OTP');
+    await tap('2');
+    await tap('7');
+    await tap('Verify');
+    await tap('Confirm Location & Continue');
+    seen('Book stitching');
+    await view.unmount();
+  });
+
+  it('books for free with the chosen services, then the boutique accepts', async () => {
+    const view = await renderApp(tabState('Home'));
+    await tap('Book stitching'); // raised FAB in the tab bar (accessibility label)
+    seen('Boutiques near you');
+    await tap(/^Sri Vani Boutique, rated/);
+    await tap('Add Gown'); // cart: Blouse × 2 (design default) + Gown
+    seen(formatINR(BLOUSES_AND_GOWN.stitching));
+    await tap('Add measurements');
+    await tap('Save & Choose Design');
+    await tap('Next: Schedule Visit');
+    seen(/Booking is free/);
+    await tap(/^Fastrack,/);
+    await tap('6:00 PM');
+    await tap('Confirm Booking');
+
+    // Free booking starts as a request — the boutique still has to accept.
+    seen('Booking request sent');
+    seen(/Waiting for Sri Vani Boutique to accept/);
+    seen('Free');
+    seen('#MB1045');
+    seen(formatINR(BLOUSES_AND_GOWN_FASTRACK.customerTotal));
+    seen('Wed, 3 Dec · 6:00 PM');
+    seen('After measurements');
+    expect(screen.queryAllByText(/^Pay ₹/)).toHaveLength(0);
+
+    await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS);
+    seen('Booking confirmed');
+    seen('Sri Vani Boutique accepted your booking · visit Wed, 3 Dec, 6:00 PM'); // snackbar
+
+    await tap('Track Order');
+    seen('#MB1045');
+    seen('Blouse × 2, Gown · Sri Vani Boutique');
+    seen(/Tailor visit ·/);
+    seen('Accepted by Sri Vani Boutique');
+    seen('Reschedule visit');
+    expect(screen.queryAllByText(/^Pay ₹/)).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('shows a new booking as requested, then cancels it for free', async () => {
+    const view = await renderApp(tabState('Home'));
+    await tap('Book stitching');
+    await tap(/^Manju Fashion Hub, rated/);
+    await tap('Add measurements');
+    await tap('Save & Choose Design');
+    await tap('Next: Schedule Visit');
+    await tap('Confirm Booking');
+    await tap('Track Order');
+
+    seen('Waiting for Manju Fashion Hub to accept');
+    seen(/Usually under 15 minutes/);
+    seen('Booking requested');
+
+    await tap('Cancel booking');
+    seen('Cancel booking?');
+    await tap('Yes, cancel');
+
+    seen('Booking cancelled');
+    seen('Nothing was charged');
+    seen('Booking #MB1045 cancelled · nothing was charged'); // snackbar
+
+    // The demo boutique never accepts a cancelled booking.
+    await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS * 2);
+    seen('Booking cancelled');
+    expect(screen.queryAllByText(/accepted your booking/)).toHaveLength(0);
+
+    await tap('Book again');
+    seen('Manju Fashion Hub');
+    seen('Add measurements');
+    await view.unmount();
+  });
+
+  it('pays the full amount after measurements, then stitching starts', async () => {
+    const view = await renderApp(tabState('Home'));
+    await tap(/^#MB1039 measured · pay ₹1,500/); // Home banner: payment due comes first
+    seen('Pay for stitching');
+    seen('Free'); // home visit waived (stitching ≥ ₹1,500)
+    expect(screen.queryAllByText(/Platform fee/)).toHaveLength(0);
+    await tap('Pay ₹1,500 with PhonePe');
+
+    seen('Stitching in progress');
+    seen(/Fabric collected · 10% · Paid ₹1,500/);
+    seen('₹1,500 paid · stitching has started'); // success snackbar
+    expect(screen.queryAllByText(/^Pay ₹/)).toHaveLength(0);
+    await view.unmount();
+  });
+
+  it('confirms delivery and rates the order', async () => {
+    const view = await renderApp(tabState('Orders'));
+    await tap('Track order MB1024');
+    seen(/Arriving in ~20 mins/);
+    await tap('I’ve received it → Confirm');
+    seen('Quick check before confirming');
+    seen('Already paid');
+    await tap('Confirm Delivery');
+
+    seen('Order delivered');
+    await tap('Submit Rating');
+    seen(/Thanks for rating/);
+    seen('My orders');
+    await view.unmount();
+  });
+});

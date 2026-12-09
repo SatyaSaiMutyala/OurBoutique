@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { AppText, Button, Icon, InfoBanner, PressableScale } from '../../components/common';
+import { FadeInUp } from '../../components/animations';
+import { useSnackbar } from '../../components/feedback';
+import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { Pill } from '../../components/work';
+import { Routes } from '../../navigation/routes';
+import type { RootStackScreenProps } from '../../navigation/types';
+import { useOrder, useOrders } from '../../store';
+import { colors, createStyles } from '../../theme';
+import type { OrderStage } from '../../types/models';
+import { STAGE_LABELS, WORK_STAGES, workStageIndex } from '../../utils/orders';
+import { ProgressPhotos } from './components/ProgressPhotos';
+import { StageRow } from './components/StageRow';
+
+/** CTA per picked stage index — exactly as in the design. */
+const CTAS = ['Save stage', 'Save stage', 'Save stage', 'Mark Ready for Delivery', 'Go to Handover'];
+const READY_INDEX = WORK_STAGES.length - 1;
+
+/** Index of the current work stage; −1 before payment, last index once handed over. */
+function currentIndex(stage: OrderStage) {
+  const i = workStageIndex(stage);
+  if (i >= 0) return i;
+  return stage === 'outForDelivery' || stage === 'delivered' ? READY_INDEX : -1;
+}
+
+/** Update stage (design 14): progress photos, stage picker, WhatsApp notify toggle. */
+export default function UpdateStageScreen({ navigation, route }: RootStackScreenProps<'UpdateStage'>) {
+  const styles = useStyles();
+  const { showSnackbar } = useSnackbar();
+  const { setWorkStage } = useOrders();
+  const order = useOrder(route.params.orderId);
+  const firstName = order.customer.firstName;
+  const awaitingPayment = order.stage === 'awaitingPayment';
+
+  const [picked, setPicked] = useState(() => currentIndex(order.stage));
+  const [notify, setNotify] = useState(true);
+
+  // The customer may pay while this screen is open (awaitingPayment → fabricCollected).
+  useEffect(() => setPicked(currentIndex(order.stage)), [order.stage]);
+
+  const blocked = () =>
+    showSnackbar({ message: `${firstName} hasn't paid yet · start stitching after payment`, type: 'error' });
+
+  const pick = (i: number) => (awaitingPayment ? blocked() : setPicked(i));
+
+  const cta = CTAS[picked] ?? CTAS[0];
+
+  const onSubmit = () => {
+    if (awaitingPayment) return blocked();
+    // Already handed over → just reopen the handover screen.
+    if (order.stage === 'outForDelivery' || order.stage === 'delivered') {
+      navigation.navigate(Routes.DeliveryHandover, { orderId: order.id });
+      return;
+    }
+    const stage = WORK_STAGES[picked]?.key;
+    if (!stage || !setWorkStage(order.id, stage)) {
+      showSnackbar({ message: `Stage can’t be updated · order is ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
+      return;
+    }
+    if (picked === READY_INDEX) {
+      navigation.navigate(Routes.DeliveryHandover, { orderId: order.id });
+      return;
+    }
+    showSnackbar({ message: notify ? `Stage updated · ${firstName} notified` : 'Stage updated', type: 'success' });
+    navigation.goBack();
+  };
+
+  const stateOf = (i: number) => (i < picked ? 'done' : i === picked ? 'current' : 'todo');
+
+  return (
+    <Screen
+      header={<GradientHeader title={`#${order.id} · ${order.customer.name}`} subtitle={`${order.title} · due ${order.dueDate}`} />}
+      footer={
+        <StickyFooter>
+          <Button title={cta} onPress={onSubmit} />
+        </StickyFooter>
+      }
+    >
+      {awaitingPayment ? (
+        <InfoBanner tone="amber" icon="clock" message={`Waiting for ${firstName} to pay · start stitching after payment`} />
+      ) : null}
+
+      <ProgressPhotos
+        firstName={firstName}
+        onAddPhoto={() => showSnackbar({ message: 'Camera opens here to add a progress photo', type: 'info' })}
+      />
+
+      <FadeInUp index={1} style={styles.section}>
+        <AppText size={16} weight="bold" style={styles.sectionTitle} accessibilityRole="header">
+          Current stage
+        </AppText>
+        <View accessibilityRole="radiogroup">
+          {WORK_STAGES.map((stage, i) => (
+            <StageRow
+              key={stage.key}
+              label={stage.label}
+              sub={i === 0 && order.measuredAt ? order.measuredAt : stage.sub}
+              state={stateOf(i)}
+              onPress={() => pick(i)}
+            />
+          ))}
+        </View>
+      </FadeInUp>
+
+      <FadeInUp index={2}>
+        <PressableScale
+          onPress={() => setNotify(n => !n)}
+          activeScale={0.99}
+          accessibilityRole="switch"
+          accessibilityLabel={`Notify ${firstName} on WhatsApp`}
+          accessibilityState={{ checked: notify }}
+          style={[styles.section, styles.notify]}
+        >
+          <Icon name="messageCircle" size={22} color="success" strokeWidth={2} />
+          <AppText size={14} weight="semibold" style={styles.notifyText}>
+            Notify {firstName} on WhatsApp
+          </AppText>
+          <Pill label={notify ? 'On' : 'Off'} tone={notify ? 'successSolid' : 'neutral'} />
+        </PressableScale>
+      </FadeInUp>
+    </Screen>
+  );
+}
+
+const useStyles = createStyles(({ s }) => ({
+  section: { marginTop: s(8), backgroundColor: colors.surface },
+  sectionTitle: { paddingTop: s(14), paddingHorizontal: s(16), paddingBottom: s(4) },
+  notify: { flexDirection: 'row', alignItems: 'center', gap: s(12), paddingVertical: s(12), paddingHorizontal: s(16) },
+  notifyText: { flex: 1 },
+}));

@@ -1,0 +1,66 @@
+import { Box } from '@mui/material';
+import { Navigate } from 'react-router-dom';
+import { Button } from '../../components/common';
+import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
+import { paths } from '../../constants/routes';
+import { BookingStepper } from '../../features/booking/components/BookingStepper';
+import { BookingSummaryCard } from '../../features/booking/components/BookingSummaryCard';
+import { DesignSection } from '../../features/booking/components/DesignSection';
+import { MobileCtaBar } from '../../features/booking/components/MobileCtaBar';
+import { PeopleSection } from '../../features/booking/components/PeopleSection';
+import { ScheduleVisitSection } from '../../features/booking/components/ScheduleVisitSection';
+import { BOOKING_COLUMNS_SPACING, BOOKING_PAGE_PB, STICKY_SUMMARY_SX } from '../../features/booking/utils/layout';
+import { useEmptyCartGuard } from '../../features/booking/utils/useEmptyCartGuard';
+import { useBooking } from '../../store';
+
+/** Book — measurements, design & visit (design 05). Booking is free; the CTA leads to Review & confirm. */
+export function BookingFlow() {
+  const { summary } = useBooking();
+  const empty = useEmptyCartGuard();
+  const { boutique } = summary;
+
+  if (empty) return <Navigate to={paths.boutique(boutique.id)} replace />;
+
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          { label: 'Home', to: paths.home },
+          { label: boutique.name, to: paths.boutique(boutique.id) },
+          { label: 'Book' },
+        ]}
+      />
+      <section className="wrap" style={{ paddingTop: 18 }}>
+        <BookingStepper active={1} />
+      </section>
+
+      <Box component="section" className="wrap" sx={{ pt: 3, pb: BOOKING_PAGE_PB }}>
+        <GridContainer spacing={BOOKING_COLUMNS_SPACING}>
+          <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            <PeopleSection />
+            <DesignSection />
+            <ScheduleVisitSection />
+          </GridItem>
+          <GridItem size={{ xs: 12, md: 5, lg: 4 }}>
+            <Box sx={STICKY_SUMMARY_SX}>
+              <BookingSummaryCard
+                cta={
+                  <Button to={paths.bookReview} size="lg" shine endIcon="chevronRight" fullWidth>
+                    Continue
+                  </Button>
+                }
+                footnote="Free booking · free re-measure at visit"
+              />
+            </Box>
+          </GridItem>
+        </GridContainer>
+      </Box>
+
+      <MobileCtaBar>
+        <Button to={paths.bookReview} size="sm" shine endIcon="chevronRight" fullWidth>
+          Continue
+        </Button>
+      </MobileCtaBar>
+    </>
+  );
+}

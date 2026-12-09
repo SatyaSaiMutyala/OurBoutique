@@ -1,0 +1,172 @@
+import { Box } from '@mui/material';
+import { Button, Icon, type ButtonVariant, type IconName } from '../../../components/common';
+import { paths } from '../../../constants/routes';
+import { colors, fonts } from '../../../theme/tokens';
+import { findBoutique } from '../../../data/boutiques';
+import type { CustomerStage, Order } from '../../../types/models';
+import { formatINR } from '../../../utils/format';
+import { customerStage, orderTotal, workProgress, workProgressLabel } from '../../../utils/orders';
+import { firstName, itemPhrase, telHref } from '../utils/copy';
+
+type Tone = { bg: string; border: string; icon: IconName; iconColor: string; motion: string };
+
+/** Out for delivery is the design's banner; the other stages reuse it with their own tint and icon. */
+const TONES: Record<CustomerStage, Tone> = {
+  requested: { bg: '#FFF8E6', border: '#F6E3B0', icon: 'clock', iconColor: '#B07C00', motion: 'bob' },
+  visitScheduled: { bg: '#EEF4FD', border: '#D5E3F7', icon: 'home', iconColor: '#2563A8', motion: 'bob' },
+  paymentDue: { bg: colors.tintSoft, border: colors.pink200, icon: 'wallet', iconColor: colors.accentDeep, motion: 'shake' },
+  stitching: { bg: '#F7F1FC', border: '#E6D7F3', icon: 'scissors', iconColor: colors.violet, motion: 'bob' },
+  outForDelivery: { bg: '#FFF6E9', border: '#F6E0C4', icon: 'truck', iconColor: colors.orange, motion: 'drive' },
+  delivered: { bg: '#EFF8F2', border: '#CDEBD8', icon: 'check', iconColor: colors.success, motion: 'pop' },
+  cancelled: { bg: '#F8F4F6', border: '#E9DFE5', icon: 'close', iconColor: '#6E5A72', motion: 'pop' },
+};
+
+type HeroAction = {
+  label: string;
+  variant: ButtonVariant;
+  icon: IconName;
+  to?: string;
+  href?: string;
+  onClick?: () => void;
+};
+
+type HeroCopy = { title: string; text: string; action?: HeroAction };
+
+function heroCopy(o: Order, onChat: () => void): HeroCopy {
+  const tailor = firstName(o.tailor.name);
+  const boutiqueName = findBoutique(o.boutiqueId)?.name ?? 'the boutique';
+  switch (customerStage(o)) {
+    case 'requested':
+      return {
+        title: `Waiting for ${boutiqueName} to accept`,
+        text: `Usually under 15 minutes · your visit ${o.visit.date}, ${o.visit.time} is held for you`,
+      };
+    case 'visitScheduled':
+      return {
+        title: `Tailor visits ${o.visit.date} at ${o.visit.time}`,
+        text: `Share visit code ${o.visit.code} only with ${tailor}`,
+        action: { label: `Call ${tailor}`, variant: 'outline', icon: 'phone', href: telHref(o.tailor.phone) },
+      };
+    case 'paymentDue': {
+      const total = formatINR(orderTotal(o));
+      return {
+        title: `Measurements done — pay ${total}`,
+        text: `${tailor} confirmed your final bill. Stitching starts as soon as you pay.`,
+        action: { label: `Pay ${total}`, variant: 'purple', icon: 'chevronRight', to: paths.pay(o.id) },
+      };
+    }
+    case 'stitching': {
+      const progress = workProgress(o);
+      return {
+        title: 'Stitching in progress',
+        text: [
+          progress && workProgressLabel(progress),
+          `Ready by ${o.readyBy ?? 'soon'}`,
+          `${tailor} will update you when it’s packed`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        action: { label: `Chat with ${tailor}`, variant: 'outline', icon: 'messageCircle', onClick: onChat },
+      };
+    }
+    case 'outForDelivery': {
+      const agent = o.deliveryAgent;
+      return {
+        title: agent ? `Arriving in ~${agent.etaMins} minutes` : 'Out for delivery',
+        text: `${agent?.name ?? 'Our delivery partner'} is bringing ${itemPhrase(o)} · we’ll ask you to check the fit`,
+        action: agent
+          ? { label: `Call ${agent.name}`, variant: 'outline', icon: 'phone', href: telHref(agent.phone) }
+          : undefined,
+      };
+    }
+    case 'delivered':
+      return {
+        title: `Delivered on ${o.deliveredOn ?? 'time'}`,
+        text: o.rating ? `Rated ${o.rating}★ — thank you!` : 'How did it fit? Your rating helps other customers.',
+        action: o.rating
+          ? undefined
+          : { label: 'Rate your tailor', variant: 'primary', icon: 'star', to: paths.delivered(o.id) },
+      };
+    case 'cancelled':
+      return {
+        title: o.status === 'rejected' ? `${boutiqueName} couldn’t take this booking` : 'Booking cancelled',
+        text: 'Nothing was charged.',
+        action: { label: 'Book again', variant: 'primary', icon: 'chevronRight', to: paths.boutique(o.boutiqueId) },
+      };
+  }
+}
+
+/** Stage banner at the top of the Track page (design: "Arriving in ~20 minutes"). */
+export function StatusHero({ order, onChat }: { order: Order; onChat: () => void }) {
+  const tone = TONES[customerStage(order)];
+  const { title, text, action } = heroCopy(order, onChat);
+  const progress = workProgress(order);
+  return (
+    <Box
+      className="fu"
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: { xs: 2, sm: 2.5 },
+        p: { xs: 2.25, sm: 3 },
+        borderRadius: '22px',
+        background: tone.bg,
+        border: `1px solid ${tone.border}`,
+      }}
+    >
+      <span
+        className={tone.motion}
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 18,
+          background: colors.white,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <Icon name={tone.icon} size={34} color={tone.iconColor} strokeWidth={1.8} />
+      </span>
+      <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
+        <Box
+          component="h1"
+          sx={{ m: 0, fontFamily: fonts.heading, fontWeight: 700, fontSize: { xs: 20, sm: 24 }, lineHeight: 1.3 }}
+        >
+          {title}
+        </Box>
+        <div style={{ fontSize: 15, color: colors.textBody }}>{text}</div>
+        {progress && (
+          <Box
+            role="progressbar"
+            aria-label="Stitching progress"
+            aria-valuenow={progress.progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            sx={{ mt: 1.25, height: 8, maxWidth: 360, borderRadius: 99, background: colors.white, overflow: 'hidden' }}
+          >
+            <span
+              className="hfill"
+              style={{ display: 'block', height: '100%', width: `${progress.progress}%`, borderRadius: 99, background: colors.violet }}
+            />
+          </Box>
+        )}
+      </Box>
+      {action && (
+        <Button
+          variant={action.variant}
+          size="md"
+          to={action.to}
+          href={action.href}
+          onClick={action.onClick}
+          endIcon={action.icon}
+          style={{ height: 46 }}
+        >
+          {action.label}
+        </Button>
+      )}
+    </Box>
+  );
+}

@@ -1,0 +1,84 @@
+import type { ImageSourcePropType } from 'react-native';
+import type { IconName } from '../components/common';
+import type { OrderStatus } from '../contract';
+
+export type User = {
+  id: string;
+  name: string;
+  phone: string;
+  avatar: ImageSourcePropType;
+  referralCode: string;
+};
+
+export type Address = {
+  id: string;
+  label: 'Home' | 'Work' | 'Other';
+  area: string;
+  line1: string;
+  city: string;
+  pincode: string;
+  flat: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  image?: ImageSourcePropType;
+  icon?: IconName;
+  tint?: string;
+  iconColor?: string;
+};
+
+export type Boutique = {
+  id: string;
+  name: string;
+  tagline: string;
+  address: string;
+  rating: number;
+  reviews: string;
+  distanceKm: number;
+  priceFrom: number;
+  visit: string;
+  deliveryDays: string;
+  image: ImageSourcePropType;
+  cover?: ImageSourcePropType;
+  offer?: string;
+  fastrack?: boolean;
+};
+
+export type BillItem = { label: string; amount: number };
+
+export type Tailor = { name: string; rating: number; avatar: ImageSourcePropType };
+
+export type Order = {
+  id: string;
+  /** "Blouse × 2" */
+  item: string;
+  /** "Priya · Amma · Pink & Blue" */
+  details: string;
+  boutique: string;
+  boutiqueId: string;
+  boutiqueImage: ImageSourcePropType;
+  image: ImageSourcePropType;
+  /**
+   * Canonical lifecycle status from the shared contract (docs/ORDER_FLOW.md). Booking is FREE —
+   * the customer pays only after the home visit. Screens show `toCustomerStage(status)`.
+   */
+  status: OrderStatus;
+  fastrack?: boolean;
+  /** Line items; final after measurements (an estimate before that). */
+  bill: BillItem[];
+  bookedOn: string;
+  visit: { date: string; time: string; code: string; address: string };
+  tailor: Tailor;
+  measuredOn?: string;
+  paidOn?: string;
+  transactionId?: string;
+  readyBy?: string;
+  outForDeliveryAt?: string;
+  deliveredOn?: string;
+  deliveryAgent?: string;
+  deliveryEtaMins?: number;
+  rated?: boolean;
+  cancelledOn?: string;
+};

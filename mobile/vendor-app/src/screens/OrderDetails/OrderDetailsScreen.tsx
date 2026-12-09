@@ -1,0 +1,116 @@
+import { Button, IconButton, InfoBanner } from '../../components/common';
+import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { useSnackbar } from '../../components/feedback';
+import { OrderStatusStepper } from '../../components/orders';
+import { useOrder, useOrders } from '../../store';
+import { Routes } from '../../navigation/routes';
+import type { RootStackScreenProps } from '../../navigation/types';
+import { ORDER_STEPS, STAGE_LABELS, customerPaysOf, formatINR, orderStepIndex } from '../../utils';
+import type { VendorOrder } from '../../types/models';
+import { AddressCard, CustomerCard, ItemsCard } from './components';
+
+/** Header status line for each stage ("Accepted · home visit today 4:00 PM"). */
+function statusLine(o: VendorOrder): string {
+  switch (o.stage) {
+    case 'request':
+      return o.respondMins !== undefined ? `New request · respond in ${o.respondMins} min` : 'New request';
+    case 'accepted':
+      return o.visit.isToday ? `Accepted · home visit today ${o.visit.time}` : `Accepted · home visit ${o.visit.date}, ${o.visit.time}`;
+    case 'awaitingPayment':
+      return 'Waiting for payment';
+    case 'fabricCollected':
+    case 'cutting':
+    case 'stitching':
+    case 'qualityCheck':
+      return `${STAGE_LABELS[o.stage]} · due ${o.dueDate}`;
+    case 'ready':
+      return `Ready · delivery ${o.deliverAt ?? o.dueDate}`;
+    case 'outForDelivery':
+      return 'Out for delivery · waiting for confirmation';
+    case 'delivered':
+      return o.deliveredAt ? `Delivered · ${o.deliveredAt}` : 'Delivered';
+    case 'rejected':
+      return 'Request rejected';
+    case 'cancelled':
+      return 'Cancelled by customer · nothing was charged';
+  }
+}
+
+/** Order details (design 10): stepper, customer contact, address, items and a stage-driven CTA. */
+export default function OrderDetailsScreen({ navigation, route }: RootStackScreenProps<'OrderDetails'>) {
+  const { showSnackbar } = useSnackbar();
+  const { remindPayment } = useOrders();
+  const order = useOrder(route.params?.orderId);
+  const orderId = order.id;
+  const firstName = order.customer.firstName;
+  const stepIndex = order.stage === 'delivered' ? ORDER_STEPS.length : orderStepIndex(order.stage);
+
+  const cta = (() => {
+    switch (order.stage) {
+      case 'request':
+        return <Button title="View request" onPress={() => navigation.navigate(Routes.IncomingOrder, { orderId })} />;
+      case 'accepted':
+        return <Button title="Start Home Visit" onPress={() => navigation.navigate(Routes.VerifyVisitCode, { orderId })} />;
+      case 'awaitingPayment':
+        return (
+          <Button
+            title={`Remind ${firstName}`}
+            variant="outline"
+            iconLeft="bell"
+            onPress={() => remindPayment(orderId)}
+          />
+        );
+      case 'fabricCollected':
+      case 'cutting':
+      case 'stitching':
+      case 'qualityCheck':
+        return <Button title="Update Stage" onPress={() => navigation.navigate(Routes.UpdateStage, { orderId })} />;
+      case 'ready':
+        return <Button title="Go to Handover" onPress={() => navigation.navigate(Routes.DeliveryHandover, { orderId })} />;
+      case 'outForDelivery':
+        return <Button title="Waiting for confirmation" disabled />;
+      case 'delivered':
+        return <Button title="View summary" onPress={() => navigation.navigate(Routes.OrderDelivered, { orderId })} />;
+      case 'rejected':
+      case 'cancelled':
+        return null;
+    }
+  })();
+
+  return (
+    <Screen
+      header={
+        <GradientHeader
+          title={`#${order.id}`}
+          subtitle={statusLine(order)}
+          right={
+            <IconButton
+              icon="moreHorizontal"
+              accessibilityLabel="More"
+              onPress={() => showSnackbar({ message: 'More order options coming soon', type: 'info' })}
+            />
+          }
+        >
+          {orderStepIndex(order.stage) >= 0 ? (
+            <OrderStatusStepper steps={ORDER_STEPS} currentIndex={stepIndex} />
+          ) : null}
+        </GradientHeader>
+      }
+      footer={cta ? <StickyFooter>{cta}</StickyFooter> : undefined}
+    >
+      {order.stage === 'awaitingPayment' ? (
+        <InfoBanner
+          tone="amber"
+          icon="wallet"
+          message={`Waiting for ${firstName} to pay ${formatINR(customerPaysOf(order))} · requested after measurements`}
+        />
+      ) : null}
+      <CustomerCard order={order} />
+      <AddressCard
+        address={order.address}
+        onCopy={() => showSnackbar({ message: 'Copying needs clipboard support — coming soon', type: 'info' })}
+      />
+      <ItemsCard order={order} />
+    </Screen>
+  );
+}

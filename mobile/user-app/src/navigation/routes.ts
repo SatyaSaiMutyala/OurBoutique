@@ -1,0 +1,22 @@
+/** Route names — use these constants instead of string literals. */
+export const Routes = {
+  Splash: 'Splash',
+  Login: 'Login',
+  VerifyOtp: 'VerifyOtp',
+  SetLocation: 'SetLocation',
+  MainTabs: 'MainTabs',
+  Home: 'Home',
+  Orders: 'Orders',
+  Rewards: 'Rewards',
+  Account: 'Account',
+  Boutiques: 'Boutiques',
+  BoutiqueDetail: 'BoutiqueDetail',
+  Measurements: 'Measurements',
+  ChooseDesign: 'ChooseDesign',
+  ScheduleVisit: 'ScheduleVisit',
+  Payment: 'Payment',
+  BookingConfirmed: 'BookingConfirmed',
+  TrackOrder: 'TrackOrder',
+  ConfirmDelivery: 'ConfirmDelivery',
+  DeliveredRate: 'DeliveredRate',
+} as const;
