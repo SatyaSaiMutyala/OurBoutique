@@ -49,3 +49,15 @@ never edit it; change `shared/contract/` and run `node scripts/sync-contract.mjs
   All state changes go through `nextStatus` (store actions return `false` when not allowed).
 
 See [docs/UI_CONVENTIONS.md](docs/UI_CONVENTIONS.md) for structure, grid, animation and styling rules.
+
+## Deploy (Render)
+
+The repo root has a Render Blueprint, [`render.yaml`](../render.yaml): a **static site** built from `web/`.
+
+1. Push to GitHub.
+2. Render dashboard → **New → Blueprint** → select the repo → **Apply**.
+3. Render runs `npm ci && npm run build` in `web/` (Node 22.12) and serves `web/dist`.
+
+It rewrites every path to `index.html`, so deep links like `/orders/MB1024` work, and it caches
+hashed `/assets/*` for a year. It only rebuilds when `web/` or `shared/` changes. No environment
+variables are needed yet; when the backend is live, add `VITE_API_BASE_URL` in the Render dashboard.
