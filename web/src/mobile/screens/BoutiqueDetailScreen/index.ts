@@ -1,0 +1,1 @@
+export { BoutiqueDetailScreen } from './BoutiqueDetailScreen';

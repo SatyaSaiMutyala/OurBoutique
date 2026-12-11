@@ -1,0 +1,149 @@
+import type { CustomerStage } from '../../../contract';
+import { findBoutique } from '../../../data/boutiques';
+import type { Order } from '../../../types/models';
+import { formatINR } from '../../../utils/format';
+import { customerStage, orderTotal, workProgress } from '../../../utils/orders';
+import type { IconName } from '../../../components/common';
+import type { InfoBannerTone } from './components/InfoBanner';
+
+/** Steps in the Track order header (app: ORDER_STEPS). */
+export const ORDER_STEPS = ['Booked', 'Measured', 'Stitching', 'Out', 'Delivered'] as const;
+
+const STEP_INDEX: Record<CustomerStage, number> = {
+  requested: 0,
+  visitScheduled: 0,
+  paymentDue: 1,
+  stitching: 2,
+  outForDelivery: 3,
+  delivered: 4,
+  cancelled: 0,
+};
+
+/** Position of a stage in `ORDER_STEPS`. */
+export const stepIndex = (stage: CustomerStage) => STEP_INDEX[stage];
+
+export const boutiqueName = (o: Order) => findBoutique(o.boutiqueId)?.name ?? 'the boutique';
+
+export type TimelineState = 'done' | 'current' | 'pending';
+export type TimelineEvent = { title: string; subtitle: string; state: TimelineState };
+
+/** Timeline step in progress for each customer stage (all done once delivered). */
+const JOURNEY_AT: Record<Exclude<CustomerStage, 'cancelled'>, number> = {
+  requested: 1,
+  visitScheduled: 2,
+  paymentDue: 3,
+  stitching: 4,
+  outForDelivery: 5,
+  delivered: 7,
+};
+
+/** The full order journey — booking is free, payment happens after measurements (app: orderJourney). */
+export function orderJourney(order: Order): TimelineEvent[] {
+  const stage = customerStage(order);
+  const boutique = boutiqueName(order);
+  const requested: TimelineEvent = { title: 'Booking requested', subtitle: `${order.bookedOn} · Free booking`, state: 'done' };
+
+  if (stage === 'cancelled') {
+    return [
+      requested,
+      {
+        title: order.status === 'rejected' ? `Declined by ${boutique}` : 'Booking cancelled',
+        subtitle: 'Nothing was charged',
+        state: 'done',
+      },
+    ];
+  }
+
+  const at = JOURNEY_AT[stage];
+  const amount = formatINR(orderTotal(order));
+  const work = workProgress(order);
+  const state = (step: number): TimelineState => (at > step ? 'done' : at === step ? 'current' : 'pending');
+  return [
+    requested,
+    {
+      title: `Accepted by ${boutique}`,
+      subtitle: at === 1 ? 'Waiting for the boutique · usually under 15 minutes' : `Home visit ${order.visit.date} · ${order.visit.time}`,
+      state: state(1),
+    },
+    {
+      title: at <= 2 ? 'Home visit & measurements' : 'Measurements taken & fabric collected',
+      subtitle:
+        at <= 2
+          ? `${order.visit.date} · ${order.visit.time} · share code ${order.visit.code}`
+          : `${order.measuredOn ?? order.visit.date} · by ${order.tailor.name}`,
+      state: state(2),
+    },
+    {
+      title: at > 3 ? 'Payment done' : 'Payment',
+      subtitle:
+        at > 3
+          ? `${amount} paid · ${order.paidOn ?? ''}`
+          : at === 3
+            ? `Pay ${amount} to start stitching`
+            : 'Pay after measurements — final bill from your tailor',
+      state: state(3),
+    },
+    {
+      title: 'Stitching',
+      subtitle:
+        at > 4
+          ? 'Completed · quality checked'
+          : work
+            ? `${work.label} · ${work.progress}% · ready ${order.readyBy ?? 'in 3–4 days'}`
+            : `Ready ${order.readyBy ?? 'in 3–4 days'}`,
+      state: state(4),
+    },
+    { title: 'Out for delivery', subtitle: order.outForDeliveryAt ?? 'We’ll notify you', state: state(5) },
+    {
+      title: 'Delivered',
+      subtitle: order.deliveredOn ? `Delivered · ${order.deliveredOn}` : 'Check fit at your doorstep',
+      state: at > 6 ? 'done' : 'pending',
+    },
+  ];
+}
+
+export type StatusBanner = { tone: InfoBannerTone; icon: IconName; title?: string; message: string; driving?: boolean };
+
+/** Stage-specific status strip at the top of the Track screen (app: statusBanner). */
+export function statusBanner(order: Order, stage: CustomerStage, amount: string): StatusBanner {
+  const boutique = boutiqueName(order);
+  switch (stage) {
+    case 'requested':
+      return { tone: 'amber', icon: 'store', title: `Waiting for ${boutique} to accept`, message: 'Usually under 15 minutes · No payment yet.' };
+    case 'visitScheduled':
+      return {
+        tone: 'amber',
+        icon: 'home',
+        title: `Tailor visit · ${order.visit.date}`,
+        message: `${order.visit.time} · ${order.tailor.name} will take measurements & collect fabric. No payment yet.`,
+      };
+    case 'paymentDue':
+      return { tone: 'amber', icon: 'ruler', title: 'Measurements done', message: `Pay ${amount} to start stitching` };
+    case 'stitching': {
+      const work = workProgress(order);
+      return {
+        tone: 'amber',
+        icon: 'scissors',
+        title: 'Stitching in progress',
+        message: `${work ? `${work.label} · ${work.progress}% · ` : ''}Paid ${amount} · ready ${order.readyBy ?? 'soon'}`,
+      };
+    }
+    case 'outForDelivery':
+      return {
+        tone: 'amber',
+        icon: 'truck',
+        title: `Arriving in ~${order.deliveryAgent?.etaMins ?? 20} mins`,
+        message: `${order.deliveryAgent?.name ?? 'Our partner'} is on the way`,
+        driving: true,
+      };
+    case 'delivered':
+      return { tone: 'promo', icon: 'check', message: `Delivered on ${order.deliveredOn ?? ''} · Free alteration within 7 days` };
+    case 'cancelled':
+      return {
+        tone: 'peach',
+        icon: 'info',
+        title: order.status === 'rejected' ? `${boutique} couldn’t take this booking` : 'Booking cancelled',
+        message: 'Nothing was charged',
+      };
+  }
+}

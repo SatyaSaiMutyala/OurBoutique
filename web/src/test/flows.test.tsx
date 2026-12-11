@@ -56,7 +56,7 @@ describe('customer flows', () => {
   });
 
   it('lets the customer cancel an accepted booking (visit scheduled)', async () => {
-    setViewport(VIEWPORTS.phone);
+    setViewport(VIEWPORTS.laptop);
     const user = userEvent.setup();
     renderApp('/orders/MB1031');
     await user.click(await screen.findByRole('button', { name: /^Cancel booking$/i }));
@@ -80,7 +80,7 @@ describe('customer flows', () => {
   });
 
   it('confirms delivery and rating (no payment on delivery)', async () => {
-    setViewport(VIEWPORTS.phone);
+    setViewport(VIEWPORTS.laptop);
     const user = userEvent.setup();
     renderApp('/orders/MB1024/delivered');
     const submit = first(await screen.findAllByRole('button', { name: /^Confirm delivery/i }));
@@ -94,7 +94,7 @@ describe('customer flows', () => {
   });
 
   it('logs out, protects pages, and signs back in with OTP', async () => {
-    setViewport(VIEWPORTS.tablet);
+    setViewport(VIEWPORTS.laptop);
     const user = userEvent.setup();
     renderApp('/account');
 

@@ -1,0 +1,1 @@
+export { BookingConfirmedScreen } from './BookingConfirmedScreen';

@@ -30,7 +30,13 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/this-page-does-not-exist', /Page not found/i],
 ];
 
-describe.each(Object.entries(VIEWPORTS))('%s viewport', (_, width) => {
+/** Website widths (≥ 900px): marquee · site header · page · footer. */
+const SITE_VIEWPORTS = { laptop: VIEWPORTS.laptop, desktop: VIEWPORTS.desktop };
+/** Phone & small-tablet widths: the customer-app UI (app header, tab bar on tab roots, no site chrome). */
+const APP_VIEWPORTS = { phone: VIEWPORTS.phone, tablet: VIEWPORTS.tablet };
+const TAB_ROOTS = ['/', '/account', '/account/orders', '/account/rewards'];
+
+describe.each(Object.entries(SITE_VIEWPORTS))('%s viewport', (_, width) => {
   it.each(ROUTES)('renders %s', async (path, expected) => {
     setViewport(width);
     renderApp(path);
@@ -38,5 +44,20 @@ describe.each(Object.entries(VIEWPORTS))('%s viewport', (_, width) => {
     // Shell is always present.
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+  });
+});
+
+describe.each(Object.entries(APP_VIEWPORTS))('%s viewport (app UI)', (_, width) => {
+  it.each(ROUTES.map(([path]) => path))('renders %s like the mobile app', async path => {
+    setViewport(width);
+    renderApp(path);
+    expect(await screen.findByTestId('mobile-shell')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+    // No website chrome on phones.
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    // Bottom tab bar only on tab roots (pushed screens hide it, like the app).
+    // Signed in, /login forwards to Home (a tab root), like the desktop page.
+    const isRoot = TAB_ROOTS.includes(path) || path === '/login';
+    expect(screen.queryByTestId('bottom-tab-bar') !== null).toBe(isRoot);
   });
 });

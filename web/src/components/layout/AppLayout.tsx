@@ -2,14 +2,21 @@ import { Suspense } from 'react';
 import { Box } from '@mui/material';
 import { Outlet } from 'react-router-dom';
 import { colors, fonts } from '../../theme/tokens';
+import MobileShell from '../../mobile/MobileShell';
+import { useIsMobile } from '../../mobile/useIsMobile';
 import { PageLoader } from '../feedback/PageLoader';
 import { AnnouncementBar } from './AnnouncementBar';
 import { ScrollToTop } from './ScrollToTop';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
-/** Page shell from the design: marquee · header · page · footer on #FFF9FB. */
+/**
+ * Page shell from the design: marquee · header · page · footer on #FFF9FB.
+ * At phone widths the site becomes the customer app instead (app headers + bottom tab bar).
+ */
 export default function AppLayout() {
+  const isMobile = useIsMobile();
+  if (isMobile) return <MobileShell />;
   return (
     <Box
       sx={{

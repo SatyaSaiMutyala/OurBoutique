@@ -1,0 +1,17 @@
+import { AppText, type AppTextWeight } from '../../../components';
+
+type Props = { label: string; value: string; valueColor?: string; valueWeight?: AppTextWeight; size?: number };
+
+/** "Label ........ value" line used in bills and receipts (14.5px, 6px vertical padding). */
+export function KeyValueRow({ label, value, valueColor = 'text', valueWeight = 'semibold', size = 14.5 }: Props) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, padding: '6px 0' }}>
+      <AppText size={size} color="textBody" style={{ flexShrink: 1 }}>
+        {label}
+      </AppText>
+      <AppText size={size} weight={valueWeight} color={valueColor} align="right" style={{ flexShrink: 1 }}>
+        {value}
+      </AppText>
+    </div>
+  );
+}

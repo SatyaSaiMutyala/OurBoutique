@@ -86,3 +86,10 @@ npx oxlint src
 npx vitest run
 ```
 All must be clean (`src/test/contract.test.ts` checks the seed data against the contract fixtures). Do not start the dev server for checks.
+
+## Phone UI (< 900px) = the customer mobile app
+
+- `AppLayout` switches to `src/mobile/MobileShell.tsx` below 900px. The marquee, site header and footer are hidden. Each screen brings its own app header, and tab roots (`/`, `/account`, `/account/orders`, `/account/rewards`) get the app's bottom tab bar: Home · Orders · Book · Rewards · Account.
+- Every route goes through `routes/Adaptive.tsx`, which renders the desktop page (`src/pages/*`) or the app screen (`src/mobile/screens/*`). Both are lazy chunks.
+- Phone screens replicate `mobile/user-app/src/screens/*` 1:1 and use the app tokens (`src/mobile/theme.ts`), the app images (`src/mobile/assets.ts`) and the primitives in `src/mobile/components` (AppText, AppButton, IconButton, AppHeader, AppScreen, StickyFooter).
+- State always comes from the shared web store (`src/store`), so desktop and phone stay in sync.
