@@ -96,7 +96,7 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
             <StageRow
               key={stage.key}
               label={stage.label}
-              sub={i === 0 && order.measuredAt ? order.measuredAt : stage.sub}
+              sub={i === 0 && order.measurements ? order.measurements.takenOn : stage.sub}
               state={stateOf(i)}
               onPress={() => pick(i)}
             />

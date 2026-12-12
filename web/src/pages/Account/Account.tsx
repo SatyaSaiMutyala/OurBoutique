@@ -5,7 +5,7 @@ import { Icon } from '../../components/common';
 import { GridContainer, GridItem } from '../../components/layout';
 import { paths, type AccountSection } from '../../constants/routes';
 import { isAccountSection } from '../../data/account';
-import { addresses, savedPaymentMethods, savedPeople } from '../../data/user';
+import { addresses, savedPaymentMethods } from '../../data/user';
 import { AccountPills, AccountSidebar } from '../../features/account/components/AccountMenu';
 import { AddressesSection } from '../../features/account/components/AddressesSection';
 import { HelpSection } from '../../features/account/components/HelpSection';
@@ -15,8 +15,7 @@ import { ProfileHeader } from '../../features/account/components/ProfileHeader';
 import { RewardsSection } from '../../features/account/components/RewardsSection';
 import { MeasurementsOverview, MeasurementsSection } from '../../features/account/components/SavedMeasurements';
 import { ScratchCard } from '../../features/account/components/ScratchCard';
-import { useAuth, useOrders } from '../../store';
-import type { PersonMeasurements } from '../../types/models';
+import { useAuth, useOrders, useProfileMeasurements } from '../../store';
 
 /** /account (overview, design 09) and /account/:section (one section in the main column). */
 export function Account() {
@@ -25,15 +24,13 @@ export function Account() {
   const { orders } = useOrders();
   const navigate = useNavigate();
 
+  // Measured by tailors at home visits — read-only here.
+  const people = useProfileMeasurements();
   // Local copies until the profile APIs exist.
-  const [people, setPeople] = useState(() => savedPeople.map(p => ({ ...p, values: [...p.values] })));
   const [addressList, setAddressList] = useState(() => addresses.map(a => ({ ...a })));
   const [methods, setMethods] = useState(() => [...savedPaymentMethods]);
 
   if (section !== undefined && !isAccountSection(section)) return <Navigate to={paths.account()} replace />;
-
-  const savePerson = (person: PersonMeasurements) =>
-    setPeople(list => (list.some(p => p.id === person.id) ? list.map(p => (p.id === person.id ? person : p)) : [...list, person]));
 
   const logout = () => navigate(paths.logout);
 
@@ -42,7 +39,7 @@ export function Account() {
 
   const sections: Record<AccountSection, ReactNode> = {
     orders: <OrdersSection orders={orders} />,
-    measurements: <MeasurementsSection people={people} onSave={savePerson} />,
+    measurements: <MeasurementsSection people={people} />,
     addresses: <AddressesSection addresses={addressList} onChange={setAddressList} />,
     rewards: <RewardsSection user={user} />,
     payments: <PaymentMethodsSection methods={methods} onChange={setMethods} />,
@@ -80,7 +77,7 @@ export function Account() {
                 <OrdersOverview orders={orders} />
                 <GridContainer spacing={2.5}>
                   <GridItem size={{ xs: 12, sm: 6 }}>
-                    <MeasurementsOverview people={people} onSave={savePerson} />
+                    <MeasurementsOverview people={people} />
                   </GridItem>
                   <GridItem size={{ xs: 12, sm: 6 }}>
                     <ScratchCard />

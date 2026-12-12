@@ -4,53 +4,29 @@ import { describe, expect, it } from 'vitest';
 import { renderApp, setViewport, VIEWPORTS } from '../renderApp';
 
 const location = () => screen.getByTestId('location').getAttribute('data-location');
-const bustInput = () => screen.getByRole('textbox', { name: 'Bust / Chest in inches' });
+
+/** No measurement inputs, people pickers, size presets or video guide anywhere on screen. */
+function expectNoMeasurementsUi() {
+  expect(screen.queryByRole('textbox', { name: /in inches/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Size [SMLX]/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Add person|Video guide|Save & Choose Design/ })).toBeNull();
+  expect(screen.queryByText(/re-measure/i)).toBeNull();
+}
 const h1 = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
 
 describe('phone booking (app screens)', () => {
-  it('books for free: measurements → design → visit → booking request sent', async () => {
+  it('books for free without any measurements UI: design → visit → booking request sent (MB1045)', async () => {
     setViewport(VIEWPORTS.phone);
     const user = userEvent.setup();
     renderApp('/book');
 
-    // Step 1 · Measurements
-    expect(await h1('Measurements')).toBeInTheDocument();
+    // Step 1 · Choose design (no measurements step — the tailor measures at the home visit)
+    expect(await h1('Choose design')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-shell')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Step 1 of 3' })).toHaveAttribute('aria-valuenow', '33');
-    expect(screen.getByText('2 blouses · one per person')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Priya \(Me\)/ })).toHaveAttribute('aria-checked', 'true');
-
-    const bust = bustInput();
-    expect(bust).toHaveAttribute('inputmode', 'decimal');
-    expect(bust).toHaveValue('36');
-    await user.click(screen.getByRole('button', { name: 'Increase Bust / Chest' }));
-    expect(bust).toHaveValue('36.5');
-    await user.clear(bust);
-    await user.type(bust, '37');
-    expect(bust).toHaveValue('37');
-
-    // Size pill fills the standard values; switching person shows their own values.
-    await user.click(screen.getByRole('button', { name: 'Size M' }));
-    expect(bustInput()).toHaveValue('34');
-    expect(screen.getByRole('button', { name: 'Size M' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('radio', { name: /Amma/ }));
-    expect(screen.getByRole('heading', { name: 'Amma · in inches' })).toBeInTheDocument();
-    expect(bustInput()).toHaveValue('38');
-
-    await user.click(screen.getByRole('button', { name: 'Save & Choose Design' }));
-
-    // Step 2 · Choose design
-    expect(await h1('Choose design')).toBeInTheDocument();
-    expect(await screen.findByText('Measurements saved')).toBeInTheDocument();
-    expect(location()).toBe('/book?step=design');
-    expect(screen.getByText('Step 2 of 3 · for both blouses')).toBeInTheDocument();
-
-    // Header back returns to the previous step.
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await h1('Measurements')).toBeInTheDocument();
-    expect(location()).toBe('/book?step=measurements');
-    await user.click(screen.getByRole('button', { name: 'Save & Choose Design' }));
-    expect(await h1('Choose design')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Step 1 of 2' })).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByText('Step 1 of 2 · for both blouses')).toBeInTheDocument();
+    expect(screen.getByText('Your tailor measures you at the home visit — free.')).toBeInTheDocument();
+    expectNoMeasurementsUi();
 
     const neck = screen.getByRole('radiogroup', { name: 'Neck style' });
     await user.click(within(neck).getByRole('radio', { name: 'V neck' }));
@@ -63,16 +39,26 @@ describe('phone booking (app screens)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next: Schedule Visit' }));
 
-    // Step 3 · Schedule visit
+    // Step 2 · Schedule visit
     expect(await h1('Schedule home visit')).toBeInTheDocument();
     expect(location()).toBe('/book?step=visit');
+    expect(screen.getByText('Step 2 of 2 · tailor measures you at home')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Step 2 of 2' })).toHaveAttribute('aria-valuenow', '100');
+    expectNoMeasurementsUi();
+
+    // Header back returns to the design step.
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await h1('Choose design')).toBeInTheDocument();
+    expect(location()).toBe('/book?step=design');
+    await user.click(screen.getByRole('button', { name: 'Next: Schedule Visit' }));
+    expect(await h1('Schedule home visit')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '12:00 PM, booked' })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: '6:00 PM' }));
     await user.click(screen.getByRole('radio', { name: 'Fri, 5 Dec' }));
     const footer = screen.getByTestId('sticky-footer');
     expect(within(footer).getByText('Fri, 5 Dec')).toBeInTheDocument();
     expect(within(footer).getByText('6:00 PM')).toBeInTheDocument();
-    expect(screen.getByText(/Booking is free\. Pay only after the tailor/)).toBeInTheDocument();
+    expect(screen.getByText(/Booking is free\. Your tailor measures you at the home visit/)).toBeInTheDocument();
     expect(screen.queryByText(/platform fee/i)).toBeNull();
 
     await user.click(within(footer).getByRole('button', { name: 'Confirm Booking' }));
@@ -90,6 +76,17 @@ describe('phone booking (app screens)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Track Order' }));
     await waitFor(() => expect(location()).toBe('/orders/MB1045'));
+    // The new order is for the customer herself; the tailor adds measurements at the visit.
+    expect(await screen.findByText(/Your tailor takes measurements at the home visit/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Your measurements' })).toBeNull();
+  });
+
+  it.each(['measurements', 'bogus'])('falls back to the design step for /book?step=%s', async step => {
+    setViewport(VIEWPORTS.phone);
+    renderApp(`/book?step=${step}`);
+    expect(await h1('Choose design')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Step 1 of 2' })).toBeInTheDocument();
+    expectNoMeasurementsUi();
   });
 
   it('reviews, rejects a bad coupon in the snackbar, applies a good one and confirms', async () => {
@@ -99,7 +96,11 @@ describe('phone booking (app screens)', () => {
 
     expect(await h1('Review booking')).toBeInTheDocument();
     expect(screen.getByText('Blouse')).toBeInTheDocument();
-    expect(screen.getByText('Priya & Amma')).toBeInTheDocument();
+    // No measurements card — only a note that the tailor measures at the visit.
+    expect(screen.queryByRole('heading', { name: 'Measurements', level: 2 })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit measurements' })).toBeNull();
+    expect(screen.getByText('Your tailor measures you at the home visit — free')).toBeInTheDocument();
+    expectNoMeasurementsUi();
     expect(screen.getByText('Wed, 3 Dec · 4:00 PM')).toBeInTheDocument();
     expect(screen.getByText('Estimated total').nextElementSibling).toHaveTextContent('₹1,500');
     expect(screen.queryByText(/platform fee/i)).toBeNull();

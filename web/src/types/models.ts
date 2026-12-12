@@ -5,7 +5,7 @@
  * tailor's home visit, once measurements are taken and the final bill is known.
  * There is no advance and no "balance on delivery". Lifecycle + pricing: docs/ORDER_FLOW.md.
  */
-import type { OrderStatus } from '../contract';
+import type { OrderMeasurements, OrderStatus } from '../contract';
 
 export type User = {
   id: string;
@@ -107,16 +107,6 @@ export type Coupon = {
   minOrder?: number;
 };
 
-export type PersonMeasurements = {
-  id: string;
-  name: string;
-  /** "Main person · Blouse" */
-  sub: string;
-  avatar: string;
-  /** Inches, in `MEASUREMENT_FIELDS` order. */
-  values: number[];
-};
-
 export type Speed = 'standard' | 'fastrack';
 
 export type BillLine = { label: string; amount: number };
@@ -150,6 +140,8 @@ export type Order = {
   tailor: { name: string; phone: string; avatar: string };
   fabric?: { type: string; colour: string; quantity: string; photos: string[] };
   measuredOn?: string;
+  /** Taken by the tailor at the home visit (none before it); also synced to the customer's profile. */
+  measurements?: OrderMeasurements;
   paidOn?: string;
   paidWith?: string;
   transactionId?: string;

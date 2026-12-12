@@ -34,7 +34,7 @@ export const footerColumns: FooterColumn[] = [
       { label: 'Book a tailor', to: paths.boutiques },
       { label: 'Track order', to: paths.trackLatest },
       { label: 'Offers', to: paths.festive },
-      { label: 'Saved measurements', to: paths.account('measurements') },
+      { label: 'My measurements', to: paths.account('measurements') },
       { label: 'Help centre', to: paths.account('help') },
     ],
   },

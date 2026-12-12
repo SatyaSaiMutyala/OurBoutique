@@ -10,7 +10,7 @@ export type StepProgressProps = {
 
 /**
  * Thin full-bleed pink progress strip shown under the header in the booking flow
- * ("Step 2 of 3" → 66%). Render it in Screen's `header` slot, right after GradientHeader.
+ * ("Step 1 of 2" → 50%). Render it in Screen's `header` slot, right after GradientHeader.
  */
 export function StepProgress({ step, total, style }: StepProgressProps) {
   const progress = total > 0 ? Math.min(1, Math.max(0, step / total)) : 0;

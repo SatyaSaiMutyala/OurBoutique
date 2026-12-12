@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import { Box } from '@mui/material';
 import { Icon } from '../../../../components/common';
+import { PhotoTile } from '../../../../features/boutiques/components/PhotoTile';
+import { PhotoViewer } from '../../../../features/boutiques/components/PhotoViewer';
 import type { Boutique } from '../../../../types/models';
 import { formatCount } from '../../../../utils/format';
 import { AppText } from '../../../components';
@@ -35,20 +39,34 @@ export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
   );
 }
 
-/** Photos tab — the boutique's gallery in a 3-column grid. */
+/**
+ * Photos tab (default) — Instagram explore-style, edge-to-edge grid of reel-sized 9:16 tiles with 2px
+ * gutters: 3 columns on phones, 4 on tablets (600–899px). A tile opens the full-screen PhotoViewer.
+ */
 export function PhotosPanel({ boutique: b }: { boutique: Boutique }) {
+  const [open, setOpen] = useState<number | null>(null);
   return (
-    <div style={{ padding: 16, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-      {b.gallery.map((src, i) => (
-        <img
-          key={`${i}-${src}`}
-          src={src}
-          alt={`${b.name} work ${i + 1}`}
-          className={`fu d${Math.min(i + 1, 9)}`}
-          style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', objectPosition: 'top', borderRadius: 10, display: 'block' }}
-        />
-      ))}
-    </div>
+    <>
+      <Box
+        role="list"
+        aria-label={`${b.name} photos`}
+        sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))' }, gap: '2px' }}
+      >
+        {b.gallery.map((src, i) => (
+          <div key={`${i}-${src}`} role="listitem" style={{ minWidth: 0 }}>
+            <PhotoTile
+              src={src}
+              index={i}
+              total={b.gallery.length}
+              boutiqueName={b.name}
+              onOpen={setOpen}
+              className={`fu d${Math.min(i + 1, 9)}`}
+            />
+          </div>
+        ))}
+      </Box>
+      <PhotoViewer photos={b.gallery} index={open} onIndexChange={setOpen} boutiqueName={b.name} />
+    </>
   );
 }
 

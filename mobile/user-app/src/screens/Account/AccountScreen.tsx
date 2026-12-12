@@ -24,7 +24,7 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
       case 'orders':
         return navigation.navigate(Routes.MainTabs, { screen: Routes.Orders });
       case 'sizes':
-        return navigation.navigate(Routes.Measurements);
+        return navigation.navigate(Routes.MyMeasurements);
       case 'saved':
         return navigation.navigate(Routes.Boutiques);
       case 'rewards':

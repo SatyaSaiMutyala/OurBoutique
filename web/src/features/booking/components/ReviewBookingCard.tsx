@@ -2,12 +2,10 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Icon, type IconName } from '../../../components/common';
 import { paths } from '../../../constants/routes';
-import { REFERENCE_PHOTOS, SPEED_OPTIONS } from '../../../data/booking';
+import { MEASURED_AT_VISIT_NOTE, REFERENCE_PHOTOS, SPEED_OPTIONS } from '../../../data/booking';
 import { visitAddress } from '../../../data/user';
 import { useBooking } from '../../../store';
 import { colors } from '../../../theme/tokens';
-import { formatInches } from '../../../utils/format';
-import { shortName } from '../utils/measurements';
 import { ConfirmLabel } from './ConfirmLabel';
 
 type RowProps = {
@@ -60,7 +58,7 @@ function ReviewRow({ icon, tint, tone, title, to, action, children }: RowProps) 
 
 type Props = { confirming: boolean; onConfirm: () => void };
 
-/** "Review your booking" — visit, people & measurements, design; agreement + confirm. */
+/** "Review your booking" — visit and design; agreement + confirm. Measurements are taken at the visit. */
 export function ReviewBookingCard({ confirming, onConfirm }: Props) {
   const { draft, summary } = useBooking();
   const speed = SPEED_OPTIONS.find(o => o.id === draft.speed);
@@ -85,17 +83,6 @@ export function ReviewBookingCard({ confirming, onConfirm }: Props) {
         )}
       </ReviewRow>
 
-      <ReviewRow icon="ruler" tint={colors.violetTint} tone={colors.purple} title="People & measurements" to={paths.book} action="Edit">
-        {draft.people.map(p => (
-          <div key={p.id} style={{ display: 'flex', flexWrap: 'wrap', columnGap: 8, fontSize: 14 }}>
-            <b style={{ fontSize: 15.5 }}>{shortName(p.name)}</b>
-            <span style={{ color: colors.textBody }}>
-              Bust {formatInches(p.values[0])} · Waist {formatInches(p.values[1])} · Hip {formatInches(p.values[2])}
-            </span>
-          </div>
-        ))}
-      </ReviewRow>
-
       <ReviewRow icon="scissors" tint={colors.successTint} tone={colors.success} title="Design" to={`${paths.book}#design`} action="Edit">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           {reference && (
@@ -116,7 +103,7 @@ export function ReviewBookingCard({ confirming, onConfirm }: Props) {
 
       <div style={{ padding: '20px clamp(16px, 4vw, 22px)', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
         <div style={{ flex: '1 1 200px', fontSize: 13, color: colors.textMuted }}>
-          By booking you agree to the boutique’s alteration policy.
+          {MEASURED_AT_VISIT_NOTE}. By booking you agree to the boutique’s alteration policy.
         </div>
         <div style={{ flex: '1 1 260px' }}>
           <Button

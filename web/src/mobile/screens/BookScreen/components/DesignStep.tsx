@@ -1,10 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useSnackbar } from '../../../../components/feedback';
-import { NECK_STYLES, REFERENCE_PHOTOS } from '../../../../data/booking';
+import { MEASURED_AT_VISIT_NOTE, NECK_STYLES, REFERENCE_PHOTOS } from '../../../../data/booking';
 import { findLook } from '../../../../data/looks';
 import { useBooking } from '../../../../store';
 import { AppButton, AppHeader, AppScreen, StickyFooter } from '../../../components';
 import { app } from '../../../theme';
+import { InfoBanner } from './InfoBanner';
 import { PillChip } from './PillChip';
 import { ReferencePhotoRow, type ReferenceOption } from './ReferencePhotoRow';
 import { Section } from './Section';
@@ -28,7 +29,7 @@ function toggleChip(instructions: string, chip: string): string {
   return base ? `${base}${/[.!?]$/.test(base) ? '' : '.'} ${chip}.` : `${chip}.`;
 }
 
-/** Step 2 · Choose design (app: ChooseDesignScreen) — neck, sleeve, reference photo, tailor notes. */
+/** Step 1 · Choose design (app: ChooseDesignScreen) — neck, sleeve, reference photo, tailor notes. */
 export function DesignStep({ backTo, onNext, sleeve, onSleeveChange }: Props) {
   const { draft, summary, patch } = useBooking();
   const { showInfo, showError } = useSnackbar();
@@ -92,8 +93,8 @@ export function DesignStep({ backTo, onNext, sleeve, onSleeveChange }: Props) {
 
   const header = (
     <>
-      <AppHeader title="Choose design" subtitle={`Step 2 of 3 · for ${forWhom}`} backTo={backTo} />
-      <StepProgress step={2} total={3} />
+      <AppHeader title="Choose design" subtitle={`Step 1 of 2 · for ${forWhom}`} backTo={backTo} />
+      <StepProgress step={1} total={2} />
     </>
   );
 
@@ -105,6 +106,7 @@ export function DesignStep({ backTo, onNext, sleeve, onSleeveChange }: Props) {
 
   return (
     <AppScreen header={header} footer={footer} padding="0 0 16px">
+      <InfoBanner tone="tip" icon="ruler" message={`${MEASURED_AT_VISIT_NOTE}.`} className="fu" />
       <Section title="Neck style" first>
         <StyleGrid label="Neck style" options={NECK_STYLES} value={draft.neckIndex} onChange={i => patch({ neckIndex: i })} />
       </Section>

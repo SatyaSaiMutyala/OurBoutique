@@ -11,7 +11,7 @@ type Props = {
   total: string;
   /** "Home visit today from 4:00 PM" */
   visitLabel: string;
-  /** Called before navigating to measurements; `preventDefault()` to stay. */
+  /** Called before navigating to booking; `preventDefault()` to stay. */
   onContinue: MouseEventHandler<HTMLElement>;
 };
 
@@ -52,11 +52,11 @@ export function YourOrderCard({ countLabel, total, visitLabel, onContinue }: Pro
           color: '#4B1D5E',
         }}
       >
-        <Icon name="ruler" size={20} color={colors.purple} strokeWidth={1.8} />
-        Next: add measurements for each person
+        <Icon name="calendar" size={20} color={colors.purple} strokeWidth={1.8} />
+        Next: pick a home-visit slot — the tailor measures you at home
       </div>
       <Button to={paths.book} onClick={onContinue} endIcon="chevronRight" shine fullWidth>
-        Continue to measurements
+        Continue
       </Button>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13, color: colors.textMuted }}>
         <Icon name="home" size={16} color={colors.primary} />

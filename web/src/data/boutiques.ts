@@ -1,4 +1,12 @@
 import { images } from '../assets/images';
+// App photos (same files as src/mobile/assets.ts) — imported by path so web data stays independent of the phone UI.
+import appOrderBlouse from '../assets/images/app/orders/blouse.jpg';
+import appOrderGown from '../assets/images/app/orders/gown.jpg';
+import appOrderKurthi from '../assets/images/app/orders/kurthi-set.jpg';
+import appOrderLehenga from '../assets/images/app/orders/lehenga-choli.jpg';
+import appReference1 from '../assets/images/app/designs/reference-1.jpg';
+import appReference2 from '../assets/images/app/designs/reference-2.jpg';
+import appReference3 from '../assets/images/app/designs/reference-3.jpg';
 import type { Boutique, BoutiqueService, Review } from '../types/models';
 
 /** Services & prices (design page "Boutique & services"). Final price is confirmed at the home visit. */
@@ -37,6 +45,13 @@ const gallery = [
   images.looks.bridePortrait,
   images.looks.pinkChikankari,
   images.looks.emeraldZariBlouse,
+  images.categories.sareeBlouses,
+  images.looks.maggamSareeBlouse,
+  appReference1,
+  images.looks.redBlouse,
+  appOrderBlouse,
+  images.looks.bridalLehenga,
+  appReference2,
 ];
 
 export const boutiques: Boutique[] = [
@@ -87,7 +102,7 @@ export const boutiques: Boutique[] = [
     onTimePct: 96,
     categories: ['gown', 'kurti-set', 'blouse', 'anarkali'],
     image: images.boutiques.rituDesignerStudio,
-    gallery: [images.boutiques.rituDesignerStudio, images.looks.wineGown, images.looks.pinkGown, images.looks.pinkKurti, images.looks.pinkChikankari],
+    gallery: [images.boutiques.rituDesignerStudio, images.looks.wineGown, images.looks.pinkGown, images.looks.pinkKurti, images.looks.pinkChikankari, images.categories.gowns, appOrderGown, images.looks.festiveAnarkali, appReference3, images.looks.bridePortrait],
     services: servicesFrom(750),
     reviews,
   },
@@ -113,7 +128,7 @@ export const boutiques: Boutique[] = [
     onTimePct: 95,
     categories: ['kurti-set', 'blouse', 'lehenga', 'anarkali'],
     image: images.boutiques.manjuFashionHub,
-    gallery: [images.boutiques.manjuFashionHub, images.looks.bridalLehenga, images.looks.festiveAnarkali, images.looks.pinkKurti, images.looks.greenSilkBlouse],
+    gallery: [images.boutiques.manjuFashionHub, images.looks.bridalLehenga, images.looks.festiveAnarkali, images.looks.pinkKurti, images.looks.greenSilkBlouse, images.categories.kurtiSets, appOrderKurthi, images.categories.anarkalis, images.looks.redBlouse, appOrderLehenga, images.looks.pinkChikankari],
     services: servicesFrom(650),
     reviews,
   },
@@ -138,7 +153,7 @@ export const boutiques: Boutique[] = [
     onTimePct: 94,
     categories: ['blouse', 'kurti-set', 'anarkali'],
     image: images.boutiques.trendyStitches,
-    gallery: [images.boutiques.trendyStitches, images.looks.festiveAnarkali, images.looks.greenSilkBlouse, images.looks.redBlouse, images.looks.pinkKurti],
+    gallery: [images.boutiques.trendyStitches, images.looks.festiveAnarkali, images.looks.greenSilkBlouse, images.looks.redBlouse, images.looks.pinkKurti, images.categories.blouses, appReference2, images.looks.pinkChikankari, images.looks.maggamSareeBlouse],
     services: servicesFrom(600),
     reviews,
   },
@@ -163,7 +178,7 @@ export const boutiques: Boutique[] = [
     onTimePct: 93,
     categories: ['lehenga', 'gown', 'blouse'],
     image: images.boutiques.elegantTrends,
-    gallery: [images.boutiques.elegantTrends, images.looks.bridalLehenga, images.looks.wineGown, images.looks.goldMaggamBride, images.looks.bridePortrait],
+    gallery: [images.boutiques.elegantTrends, images.looks.bridalLehenga, images.looks.wineGown, images.looks.goldMaggamBride, images.looks.bridePortrait, images.categories.lehengas, appOrderLehenga, images.looks.pinkGown, appReference1, images.looks.festiveAnarkali, images.categories.gowns],
     services: standardServices,
     reviews,
   },
@@ -188,7 +203,7 @@ export const boutiques: Boutique[] = [
     onTimePct: 97,
     categories: ['blouse', 'saree-blouse', 'kurti-set'],
     image: images.boutiques.shopInside,
-    gallery: [images.boutiques.shopInside, images.looks.maggamSareeBlouse, images.looks.redBlouse, images.looks.emeraldZariBlouse, images.looks.greenSilkBlouse],
+    gallery: [images.boutiques.shopInside, images.looks.maggamSareeBlouse, images.looks.redBlouse, images.looks.emeraldZariBlouse, images.looks.greenSilkBlouse, images.categories.sareeBlouses, appOrderBlouse, images.categories.blouses, appReference3, images.looks.pinkKurti],
     services: servicesFrom(650),
     reviews,
   },

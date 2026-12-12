@@ -2,13 +2,13 @@ import { View } from 'react-native';
 import { AppText, Icon, PressableScale } from '../../../components/common';
 import { colors, createStyles } from '../../../theme';
 
-type Props = { title: string; subtitle: string; onEdit: () => void };
+type Props = { title: string; subtitle: string; onView: () => void };
 
-/** "Saved measurements · Edit" strip under the orders list. */
-export function SavedMeasurementsRow({ title, subtitle, onEdit }: Props) {
+/** "My measurements · View" strip under the orders list — read-only, taken by the tailor at the home visit. */
+export function SavedMeasurementsRow({ title, subtitle, onView }: Props) {
   const styles = useStyles();
   return (
-    <View style={styles.row}>
+    <PressableScale onPress={onView} accessibilityRole="button" accessibilityLabel="View my measurements" style={styles.row}>
       <Icon name="ruler" size={24} color="primary" strokeWidth={1.8} />
       <View style={styles.text}>
         <AppText size={14.5} weight="bold" numberOfLines={1}>
@@ -18,12 +18,10 @@ export function SavedMeasurementsRow({ title, subtitle, onEdit }: Props) {
           {subtitle}
         </AppText>
       </View>
-      <PressableScale onPress={onEdit} hitSlop={10} accessibilityLabel="Edit saved measurements">
-        <AppText size={13} weight="bold" color="primary">
-          Edit
-        </AppText>
-      </PressableScale>
-    </View>
+      <AppText size={13} weight="bold" color="primary">
+        View
+      </AppText>
+    </PressableScale>
   );
 }
 

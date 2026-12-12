@@ -1,6 +1,7 @@
 /**
  * Dummy data for the booking flow:
- * Boutiques → Boutique & services → Measurements → Choose design → Schedule visit.
+ * Boutiques → Boutique & services → Choose design → Schedule visit.
+ * No measurements here: the tailor takes them at the home visit.
  */
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
@@ -29,9 +30,8 @@ export const boutiquesOpenNow = 32;
 
 /* ─── Boutique detail ────────────────────────────────────────── */
 
-export type BoutiqueTab = 'Services' | 'Reviews' | 'Photos' | 'About';
-
-export const boutiqueTabs: BoutiqueTab[] = ['Services', 'Reviews', 'Photos', 'About'];
+/** Tabs on the boutique page (order lives in BoutiqueDetailScreen: Photos first). */
+export type BoutiqueTab = 'Photos' | 'Services' | 'Reviews' | 'About';
 
 export const firstOrderPromo = 'FIRST100: ₹100 off on your first order';
 
@@ -56,60 +56,11 @@ export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
 
 /* ─── Measurements ───────────────────────────────────────────── */
 
-export const measurementFields: string[] = [
-  'Bust / Chest',
-  'Waist',
-  'Hip',
-  'Shoulder',
-  'Sleeve Length',
-  'Armhole',
-  'Blouse Length',
-  'Neck Depth Front',
-];
+/** Customers never enter measurements — the tailor takes them at the home visit (contract `measurements.ts`). */
+export const measuredAtVisitNote = 'Your tailor takes measurements at the home visit';
 
-export type SizePreset = 'Custom' | 'S' | 'M' | 'L';
-
-export const sizePresets: SizePreset[] = ['Custom', 'S', 'M', 'L'];
-
-/** Standard values (inches) per ready size, in `measurementFields` order. */
-export const sizePresetValues: Record<Exclude<SizePreset, 'Custom'>, number[]> = {
-  S: [32, 26, 34, 13, 9, 14, 13, 5.5],
-  M: [34, 28, 36, 14, 10, 15, 14, 6],
-  L: [38, 32, 40, 15, 11, 17, 15, 7],
-};
-
-export type MeasurementProfile = {
-  id: string;
-  name: string;
-  /** Short name used in the "<name> · in inches" title. */
-  shortName: string;
-  subtitle: string;
-  image: ImageSourcePropType;
-  values: number[];
-};
-
-export const measurementProfiles: MeasurementProfile[] = [
-  {
-    id: 'me',
-    name: 'Priya (Me)',
-    shortName: 'Priya',
-    subtitle: 'Blouse · Main',
-    image: images.people.priya,
-    values: [36, 30, 38, 14, 10, 16, 14, 6],
-  },
-  {
-    id: 'amma',
-    name: 'Amma',
-    shortName: 'Amma',
-    subtitle: 'Blouse · Added',
-    image: images.categories.sareeBlouse,
-    values: [38, 32, 40, 15, 11, 17, 15, 7],
-  },
-];
-
-export const measurementStep = 0.5;
-
-export const remeasureTip = 'Not sure? Tailor will re-measure at the home visit for free.';
+/** Booking steps after the boutique page (step progress on Choose design / Schedule visit). */
+export const BOOKING_STEPS = { design: 1, visit: 2, total: 2 } as const;
 
 /* ─── Choose design ──────────────────────────────────────────── */
 

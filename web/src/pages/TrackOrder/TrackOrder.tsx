@@ -9,6 +9,7 @@ import { CancelBookingButton } from '../../features/orders/components/CancelBook
 import { FabricCard } from '../../features/orders/components/FabricCard';
 import { FestivePromoCard } from '../../features/orders/components/FestivePromoCard';
 import { OrderJourney } from '../../features/orders/components/OrderJourney';
+import { OrderMeasurementsCard } from '../../features/orders/components/OrderMeasurementsCard';
 import { OrderNotice } from '../../features/orders/components/OrderNotice';
 import { OrderSummaryCard } from '../../features/orders/components/OrderSummaryCard';
 import { StatusHero } from '../../features/orders/components/StatusHero';
@@ -44,7 +45,7 @@ function NextStepBanner({ order }: { order: Order }) {
   return null;
 }
 
-/** Track order (design 08) — stage-aware banner, journey, fabric, tailor, order summary & free cancellation. */
+/** Track order (design 08) — stage-aware banner, journey, the tailor's measurements, fabric, tailor, order summary & free cancellation. */
 export function TrackOrder() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();
@@ -76,6 +77,7 @@ export function TrackOrder() {
           <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
             <StatusHero order={order} onChat={chat} />
             <OrderJourney order={order} />
+            <OrderMeasurementsCard order={order} />
             {order.fabric && <FabricCard fabric={order.fabric} visitCode={order.visit.code} />}
             <NextStepBanner order={order} />
           </GridItem>

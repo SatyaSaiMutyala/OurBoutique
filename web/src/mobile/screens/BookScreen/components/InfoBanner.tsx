@@ -9,7 +9,7 @@ type Tone = 'promo' | 'tip';
 const TONES = {
   /** Green strip — "Booking is free…". */
   promo: { bg: bookingColors.promoTint, fg: bookingColors.promoText, icon: 'tag', iconColor: app.colors.success, fill: undefined, stroke: 2, weight: 'semibold' },
-  /** Lavender hint — "Not sure? Tailor will re-measure…". */
+  /** Lavender hint — "Your tailor measures you at the home visit…". */
   tip: { bg: bookingColors.tipTint, fg: bookingColors.tipText, icon: 'sparkle', iconColor: bookingColors.purple, fill: bookingColors.tintPurple, stroke: 1.8, weight: 'regular' },
 } as const;
 

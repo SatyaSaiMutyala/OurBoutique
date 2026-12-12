@@ -9,7 +9,7 @@ type Props<K extends string> = {
   idPrefix: string;
 };
 
-/** Equal-width underline tabs ("Services · Reviews · Photos · About"). */
+/** Equal-width underline tabs ("Photos · Services · Reviews · About"). */
 export function Tabs<K extends string>({ tabs, value, onChange, idPrefix }: Props<K>) {
   return (
     <div style={{ marginTop: 8, background: app.colors.surface, borderBottom: `1px solid ${app.colors.border}` }}>

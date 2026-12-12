@@ -92,11 +92,11 @@ export type HowStep = { icon: IconName; title: string; text: string };
 
 export const howItWorksSteps: HowStep[] = [
   { icon: 'store', title: 'Choose a boutique', text: 'Compare ratings, prices and photos of real work.' },
-  { icon: 'ruler', title: 'Add measurements', text: 'One profile per person — you, Amma, sister.' },
+  { icon: 'image', title: 'Pick your design', text: 'Neck style, a reference photo and notes — no measuring needed.' },
   {
     icon: 'home',
     title: 'Home visit & measurements',
-    text: 'Tailor verifies your visit code, measures everyone and collects fabric. You pay only now — the final bill.',
+    text: 'Tailor verifies your visit code, measures everyone for free and collects fabric. You pay only now — the final bill.',
   },
   { icon: 'scissors', title: 'Stitching, tracked live', text: 'See every stage with progress photos.' },
   { icon: 'truck', title: 'Delivered to your door', text: 'Check the fit and rate your tailor. Nothing to pay on delivery.' },
@@ -231,7 +231,7 @@ export type Faq = { q: string; a: string };
 export const homeFaqs: Faq[] = [
   {
     q: 'How does the home visit work?',
-    a: 'Pick a slot. The tailor arrives, checks your 6-character visit code (like TV1024), re-measures every person and photographs your fabric. The photos appear in your order instantly.',
+    a: 'Pick a slot. The tailor arrives, checks your 6-character visit code (like TV1024), measures every person and photographs your fabric. The measurements are saved to your account. The photos appear in your order instantly.',
   },
   {
     q: 'How much do I pay upfront?',
@@ -243,7 +243,7 @@ export const homeFaqs: Faq[] = [
   },
   {
     q: 'Can I book for my mother or sister?',
-    a: 'Yes. Add as many people as you like to one order — each gets their own measurements and their own piece, so nothing mixes up.',
+    a: 'Yes. Book once — the tailor measures every person at the same home visit, and each gets their own piece, so nothing mixes up.',
   },
   { q: 'What is Fastrack?', a: 'For ₹300 extra, participating boutiques stitch and deliver within 24 working hours.' },
 ];

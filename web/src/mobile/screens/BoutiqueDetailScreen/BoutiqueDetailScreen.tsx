@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
@@ -18,12 +18,17 @@ import { StatsStrip, type StatItem } from './components/StatsStrip';
 import { AboutPanel, PhotosPanel, ReviewsPanel } from './components/TabPanels';
 import { Tabs } from './components/Tabs';
 
-const TABS = ['Services', 'Reviews', 'Photos', 'About'] as const;
+/** Photos first (default), then Services. */
+const TABS = ['Photos', 'Services', 'Reviews', 'About'] as const;
 type BoutiqueTab = (typeof TABS)[number];
 
 const COUPON = 'FIRST100';
 
-/** Boutique & services: hero · stats · FIRST100 · tabs (services with ADD / stepper) · sticky "Add measurements". */
+/**
+ * Boutique & services: hero · stats · FIRST100 · tabs (Photos explore grid → Services with ADD / stepper → Reviews → About)
+ * · sticky footer: "Choose services" (Photos tab, empty cart → Services tab) or "Continue" (→ booking; the tailor
+ * measures at the home visit, so there is no measurements step).
+ */
 export function BoutiqueDetailScreen() {
   const { boutiqueId } = useParams();
   const boutique = findBoutique(boutiqueId);
@@ -80,9 +85,10 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
   const navigate = useNavigate();
   const { showError, showInfo, showSuccess } = useSnackbar();
   const { draft, summary, selectBoutique, setQty, patch } = useBooking();
-  const [tab, setTab] = useState<BoutiqueTab>('Services');
+  const [tab, setTab] = useState<BoutiqueTab>('Photos');
   const [saved, setSaved] = useState(false);
   const tabsId = useId();
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   // The cart belongs to the boutique on screen (a different boutique starts a fresh cart).
   useEffect(() => {
@@ -128,7 +134,19 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
     }
   };
 
-  const goToMeasurements = () => {
+  const chooseServices = tab === 'Photos' && count === 0;
+
+  const showServices = () => {
+    setTab('Services');
+    tabsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    document.getElementById(`${tabsId}-tab-Services`)?.focus({ preventScroll: true });
+  };
+
+  const onContinue = () => {
+    if (chooseServices) {
+      showServices();
+      return;
+    }
     if (count === 0) {
       showError('Add at least one service to continue');
       return;
@@ -139,8 +157,8 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
   const footer = (
     <StickyFooter caption={caption} value={formatINR(stitching)}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <AppButton iconRight="chevronRight" fullWidth={false} onClick={goToMeasurements}>
-          Add measurements
+        <AppButton iconRight="chevronRight" fullWidth={false} onClick={onContinue}>
+          {chooseServices ? 'Choose services' : 'Continue'}
         </AppButton>
       </div>
     </StickyFooter>
@@ -173,7 +191,9 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
         }}
       />
 
-      <Tabs tabs={[...TABS]} value={tab} onChange={setTab} idPrefix={tabsId} />
+      <div ref={tabsRef} style={{ scrollMarginTop: 'env(safe-area-inset-top, 0px)' }}>
+        <Tabs tabs={[...TABS]} value={tab} onChange={setTab} idPrefix={tabsId} />
+      </div>
 
       <div
         role="tabpanel"
@@ -181,13 +201,13 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
         aria-labelledby={`${tabsId}-tab-${tab}`}
         style={{ background: app.colors.surface }}
       >
+        {tab === 'Photos' && <PhotosPanel boutique={b} />}
         <div style={{ maxWidth: app.maxWidth, margin: '0 auto' }}>
           {tab === 'Services' &&
             b.services.map(s => (
               <ServiceItem key={s.id} service={s} quantity={quantities[s.id] ?? 0} onChangeQuantity={q => setQty(s.id, q)} />
             ))}
           {tab === 'Reviews' && <ReviewsPanel boutique={b} />}
-          {tab === 'Photos' && <PhotosPanel boutique={b} />}
           {tab === 'About' && <AboutPanel boutique={b} />}
         </div>
       </div>

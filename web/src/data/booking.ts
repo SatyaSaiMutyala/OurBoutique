@@ -1,7 +1,13 @@
 import { images } from '../assets/images';
 
-/** Booking steps (stepper on Book + Review pages). Booking is free → last step is "Confirm". */
-export const BOOKING_STEPS = ['Choose boutique', 'Measurements', 'Design', 'Schedule visit', 'Confirm'] as const;
+/**
+ * Booking steps (stepper on Book + Review pages). Booking is free → last step is "Confirm".
+ * No measurements step: the tailor measures everyone at the home visit (partner app).
+ */
+export const BOOKING_STEPS = ['Choose boutique', 'Design', 'Schedule visit', 'Confirm'] as const;
+
+/** Shown wherever the customer books — she never enters measurements herself. */
+export const MEASURED_AT_VISIT_NOTE = 'Your tailor measures you at the home visit — free';
 
 export type NeckStyle = { label: string; path: string };
 

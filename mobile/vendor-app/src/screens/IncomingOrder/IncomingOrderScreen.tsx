@@ -92,7 +92,7 @@ export default function IncomingOrderScreen({ navigation, route }: RootStackScre
         <KeyValueRow label="Home visit" value={`${order.visit.date} · ${order.visit.time}`} />
         <KeyValueRow label="Items" value={order.items.map(i => `${i.name} (${i.person})`).join(' + ')} />
         <KeyValueRow label="Design" value={order.design} />
-        <KeyValueRow label="Measurements" value="Shared ✓" valueColor="success" />
+        <KeyValueRow label="Measurements" value="Taken at home visit" />
         <KeyValueRow label="Payment" value="After measurements · in app" valueColor="success" />
       </Section>
 

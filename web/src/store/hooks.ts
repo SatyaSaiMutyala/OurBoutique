@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { nextStatus, orderIdFor, visitCodeFor, type CustomerStage, type OrderEvent } from '../contract';
+import { nextStatus, orderIdFor, profileMeasurements, visitCodeFor, type CustomerStage, type OrderEvent } from '../contract';
 import { FULL_SLOTS, NECK_STYLES, REFERENCE_PHOTOS, VISIT_DAYS, VISIT_SLOTS } from '../data/booking';
 import { findBoutique } from '../data/boutiques';
 import { findCoupon } from '../data/coupons';
 import { findLook } from '../data/looks';
 import { visitAddress } from '../data/user';
-import type { Boutique, Coupon, Order, PersonMeasurements } from '../types/models';
+import type { Boutique, Coupon, Order } from '../types/models';
 import { customerStage } from '../utils/orders';
 import { couponDiscount, quote, type CartLine, type Quote } from '../utils/pricing';
 import { useStore } from './context';
@@ -91,6 +91,19 @@ export function useOrders() {
   return { orders, getOrder, spotlight, payOrder, confirmDelivery, cancelOrder };
 }
 
+/* ─── Measurements ───────────────────────────────────────────── */
+
+export type ProfileMeasurement = ReturnType<typeof profileMeasurements>[number];
+
+/**
+ * Account → My measurements: the latest values per person that tailors took at home visits
+ * (contract `profileMeasurements` over the orders, newest first). Read-only for the customer.
+ */
+export function useProfileMeasurements(): ProfileMeasurement[] {
+  const { state } = useStore();
+  return useMemo(() => profileMeasurements(state.orders), [state.orders]);
+}
+
 /* ─── Booking ────────────────────────────────────────────────── */
 
 export type BookingSummary = {
@@ -101,7 +114,7 @@ export type BookingSummary = {
   quote: Quote;
   /** "Wed, 3 Dec · 4:00 PM" */
   visitLabel: string;
-  /** "Priya & Amma" */
+  /** Who the order is for at booking — the customer's first name ("Priya"); the tailor adds people at the visit. */
   peopleLabel: string;
   /** "Round neck" */
   designLabel: string;
@@ -119,8 +132,6 @@ export function useBooking() {
       .map(service => ({ service, qty: draft.quantities[service.id] ?? 0 }))
       .filter(l => l.qty > 0);
     const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
-    const names = draft.people.map(p => p.name.replace(' (Me)', ''));
-    const peopleLabel = names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0] ?? '';
     const look = findLook(draft.referenceLookId);
     return {
       boutique,
@@ -129,14 +140,14 @@ export function useBooking() {
       coupon,
       quote: quote(cart, draft.speed, coupon),
       visitLabel: `${VISIT_DAYS[draft.dayIndex].label} · ${VISIT_SLOTS[draft.slotIndex]}`,
-      peopleLabel,
+      peopleLabel: state.user.name,
       designLabel: `${NECK_STYLES[draft.neckIndex].label} neck`,
       referenceImage:
         draft.uploadedReference ??
         look?.image ??
         (draft.referenceIndex !== null ? (REFERENCE_PHOTOS[draft.referenceIndex] ?? null) : null),
     };
-  }, [draft]);
+  }, [draft, state.user.name]);
 
   const patch = useCallback((p: Partial<BookingDraft>) => dispatch({ type: 'booking/patch', patch: p }), [dispatch]);
 
@@ -164,7 +175,7 @@ export function useBooking() {
     const order: Order = {
       id,
       item: q.customerLines[0].label,
-      people: peopleLabel.replace(' & ', ' · '),
+      people: peopleLabel,
       design: designLabel,
       boutiqueId: boutique.id,
       image: draft.uploadedReference ?? look?.image ?? first?.image ?? boutique.image,
@@ -192,16 +203,6 @@ export function useBooking() {
     patch,
     selectBoutique: useCallback((boutiqueId: string) => dispatch({ type: 'booking/selectBoutique', boutiqueId }), [dispatch]),
     setQty: useCallback((serviceId: string, qty: number) => dispatch({ type: 'booking/setQty', serviceId, qty }), [dispatch]),
-    setMeasurement: useCallback(
-      (personId: string, field: number, value: number) => dispatch({ type: 'booking/setMeasurement', personId, field, value }),
-      [dispatch],
-    ),
-    setPersonValues: useCallback(
-      (personId: string, values: number[]) => dispatch({ type: 'booking/setPersonValues', personId, values }),
-      [dispatch],
-    ),
-    addPerson: useCallback((person: PersonMeasurements) => dispatch({ type: 'booking/addPerson', person }), [dispatch]),
-    removePerson: useCallback((personId: string) => dispatch({ type: 'booking/removePerson', personId }), [dispatch]),
     startFromLook: useCallback((lookId: string) => dispatch({ type: 'booking/startFromLook', lookId }), [dispatch]),
     applyCoupon,
     removeCoupon: useCallback(() => dispatch({ type: 'booking/patch', patch: { couponCode: null } }), [dispatch]),

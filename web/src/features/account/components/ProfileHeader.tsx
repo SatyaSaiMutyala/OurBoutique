@@ -11,7 +11,7 @@ const BAND = `linear-gradient(160deg,${colors.primaryBright} 0%,${colors.primary
 export function ProfileHeader({ user, orderCount, peopleCount }: Props) {
   const stats = [
     { value: String(orderCount), label: 'Orders' },
-    { value: String(peopleCount), label: 'People saved' },
+    { value: String(peopleCount), label: 'People measured' },
     { value: formatINR(user.rewardsBalance), label: 'Rewards' },
   ];
   return (

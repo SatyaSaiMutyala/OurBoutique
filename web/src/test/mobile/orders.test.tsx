@@ -18,6 +18,14 @@ describe('phone UI · orders (track, pay, delivered)', () => {
     expect(screen.getByRole('link', { name: /I’ve received it → Confirm/ })).toHaveAttribute('href', '/orders/MB1024/delivered');
     expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/account/help');
     expect(screen.getByRole('heading', { name: 'Your fabric' })).toBeInTheDocument();
+    // The tailor's measurements from the home visit, one card per person with every row.
+    expect(screen.getByRole('heading', { name: 'Your measurements' })).toBeInTheDocument();
+    expect(screen.getByText('Taken by Lakshmi Devi · Wed, 3 Dec · 4:30 PM')).toBeInTheDocument();
+    const priya = screen.getByRole('region', { name: "Priya's measurements" });
+    const amma = screen.getByRole('region', { name: "Amma's measurements" });
+    expect(within(priya).getAllByRole('term')).toHaveLength(8);
+    expect(within(priya).getByText('Hip').nextElementSibling).toHaveTextContent('38 in');
+    expect(within(amma).getByText('Hip').nextElementSibling).toHaveTextContent('40 in');
     expect(screen.getByLabelText('Out, in progress')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Cancel booking/i })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -31,6 +39,9 @@ describe('phone UI · orders (track, pay, delivered)', () => {
     expect(screen.getByRole('button', { name: 'Cancel booking' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reschedule visit' })).toBeInTheDocument();
     expect(screen.getByText('Accepted by Manju Fashion Hub')).toBeInTheDocument();
+    // Not measured yet: a note instead of the measurements section.
+    expect(screen.getByRole('note')).toHaveTextContent('Your tailor takes measurements at the home visit');
+    expect(screen.queryByRole('heading', { name: 'Your measurements' })).toBeNull();
   });
 
   it('tracks MB0987 delivered without a footer action', async () => {

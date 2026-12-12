@@ -2,13 +2,12 @@ import { useMemo, useState } from 'react';
 import { useMediaQuery } from '@mui/material';
 import { useSnackbar } from '../../../../components/feedback';
 import { paths } from '../../../../constants/routes';
-import { useOrders } from '../../../../store';
+import { useOrders, useProfileMeasurements } from '../../../../store';
 import type { Order } from '../../../../types/models';
 import { formatINR } from '../../../../utils/format';
 import { customerStage, isOrderActive, orderTotal } from '../../../../utils/orders';
 import { AppHeader, AppScreen, IconButton } from '../../../components';
 import { app } from '../../../theme';
-import { savedMeasurementsSummary } from './accountScreenData';
 import { AppTabs, type TabItem } from './AppTabs';
 import { OrderCard, type OrderCardAction } from './OrderCard';
 import { SavedMeasurementsRow } from './SavedMeasurementsRow';
@@ -16,10 +15,11 @@ import { fadeInUp } from './tokens';
 
 type OrdersFilter = 'all' | 'active' | 'completed';
 
-/** Orders tab root (RN screens/Orders): header · All / Active / Completed · order cards · saved measurements. */
+/** Orders tab root (RN screens/Orders): header · All / Active / Completed · order cards · my measurements. */
 export function OrdersTab() {
   const { showInfo } = useSnackbar();
   const { orders } = useOrders();
+  const measured = useProfileMeasurements();
   const [filter, setFilter] = useState<OrdersFilter>('all');
   const columns = useMediaQuery('(min-width:600px)', { noSsr: true }) ? 2 : 1;
 
@@ -91,9 +91,13 @@ export function OrdersTab() {
       </section>
       <div className={fadeInUp(7)} style={{ marginTop: 8 }}>
         <SavedMeasurementsRow
-          title={savedMeasurementsSummary.title}
-          subtitle={savedMeasurementsSummary.subtitle}
-          editTo={paths.account('measurements')}
+          title="My measurements"
+          subtitle={
+            measured.length
+              ? `${measured.map(p => p.person).join(', ')} · taken by your tailor`
+              : 'Taken by your tailor at the home visit'
+          }
+          viewTo={paths.account('measurements')}
         />
       </div>
     </AppScreen>

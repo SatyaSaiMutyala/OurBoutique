@@ -11,7 +11,6 @@ export const Routes = {
   Account: 'Account',
   Boutiques: 'Boutiques',
   BoutiqueDetail: 'BoutiqueDetail',
-  Measurements: 'Measurements',
   ChooseDesign: 'ChooseDesign',
   ScheduleVisit: 'ScheduleVisit',
   Payment: 'Payment',
@@ -19,4 +18,5 @@ export const Routes = {
   TrackOrder: 'TrackOrder',
   ConfirmDelivery: 'ConfirmDelivery',
   DeliveredRate: 'DeliveredRate',
+  MyMeasurements: 'MyMeasurements',
 } as const;

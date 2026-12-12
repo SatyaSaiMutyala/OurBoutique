@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { OrderStatus, WorkStatus } from '../contract';
+import type { OrderMeasurements, OrderStatus, WorkStatus } from '../contract';
 
 /** The logged-in partner (boutique owner / tailor). */
 export type Partner = {
@@ -48,7 +48,6 @@ export type OrderItem = {
   /** Who it is for ("Priya", "Amma"). */
   person: string;
   personAvatar: ImageSourcePropType;
-  measurements: string;
   price: number;
 };
 
@@ -93,7 +92,12 @@ export type VendorOrder = {
   /** Minutes left to respond to a new request. */
   respondMins?: number;
   fabric?: FabricDetails;
-  measuredAt?: string;
+  /**
+   * Taken by the tailor at the home visit (never by the customer while booking).
+   * Absent until then (request / accepted); `people` follow `items` order and every
+   * `values` list follows the contract's MEASUREMENT_FIELDS (inches).
+   */
+  measurements?: OrderMeasurements;
   paidAt?: string;
   deliveredBy?: DeliveredBy;
   deliveredAt?: string;

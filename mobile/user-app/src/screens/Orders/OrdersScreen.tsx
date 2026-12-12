@@ -6,6 +6,7 @@ import { FadeInUp, FadeIn } from '../../components/animations';
 import { IconButton } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { GradientHeader, ResponsiveContainer, ResponsiveGrid, Screen } from '../../components/layout';
+import { profileMeasurements } from '../../contract';
 import { savedMeasurementsSummary } from '../../data/account';
 import { useOrders } from '../../store';
 import { isOrderActive, orderStage, orderTotal } from '../../utils/orders';
@@ -41,6 +42,7 @@ export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'
     [filter, orders],
   );
   const columns = select<number>(COLUMNS);
+  const measurements = useMemo(() => savedMeasurementsSummary(profileMeasurements(orders)), [orders]);
 
   const actionsFor = (order: Order): OrderCardAction[] => {
     const invoice: OrderCardAction = {
@@ -111,9 +113,9 @@ export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'
       </View>
       <FadeInUp index={7} style={styles.saved}>
         <SavedMeasurementsRow
-          title={savedMeasurementsSummary.title}
-          subtitle={savedMeasurementsSummary.subtitle}
-          onEdit={() => navigation.navigate(Routes.Measurements)}
+          title={measurements.title}
+          subtitle={measurements.subtitle}
+          onView={() => navigation.navigate(Routes.MyMeasurements)}
         />
       </FadeInUp>
     </Screen>

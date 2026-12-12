@@ -1,6 +1,6 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
-import { SPEED_OPTIONS } from '../../../data/booking';
+import { MEASURED_AT_VISIT_NOTE, SPEED_OPTIONS } from '../../../data/booking';
 import { visitAddress } from '../../../data/user';
 import { useEmptyCartGuard } from '../../../features/booking/utils/useEmptyCartGuard';
 import { useBooking } from '../../../store';
@@ -16,8 +16,9 @@ import { DetailRow } from './components/DetailRow';
 
 /**
  * `/book/review` on phones. The app confirms straight from "Schedule visit"; this app-styled
- * review screen covers the website's review route: items, people, design, visit, coupon and bill.
- * Booking is free — "Confirm booking" creates the request; payment happens after measurements.
+ * review screen covers the website's review route: items, design, visit, coupon and bill.
+ * Booking is free — "Confirm booking" creates the request; the tailor measures at the home visit
+ * and payment happens after that.
  */
 export function BookReviewScreen() {
   const { draft, summary, confirmBooking } = useBooking();
@@ -77,21 +78,7 @@ export function BookReviewScreen() {
         ))}
       </Section>
 
-      <Section
-        title="Measurements"
-        actionLabel="Edit"
-        actionAriaLabel="Edit measurements"
-        actionTo={bookStepPath('measurements')}
-        animateIndex={1}
-      >
-        <DetailRow
-          icon="ruler"
-          title={summary.peopleLabel}
-          subtitle={`${draft.people.length} ${draft.people.length === 1 ? 'person' : 'people'} · tailor re-measures free at the visit`}
-        />
-      </Section>
-
-      <Section title="Design" actionLabel="Edit" actionAriaLabel="Edit design" actionTo={bookStepPath('design')} animateIndex={2}>
+      <Section title="Design" actionLabel="Edit" actionAriaLabel="Edit design" actionTo={bookStepPath('design')} animateIndex={1}>
         <DetailRow
           leading={
             summary.referenceImage ? (
@@ -110,19 +97,20 @@ export function BookReviewScreen() {
         />
       </Section>
 
-      <Section title="Home visit" actionLabel="Edit" actionAriaLabel="Edit home visit" actionTo={bookStepPath('visit')} animateIndex={3}>
+      <Section title="Home visit" actionLabel="Edit" actionAriaLabel="Edit home visit" actionTo={bookStepPath('visit')} animateIndex={2}>
         <DetailRow icon="calendar" title={summary.visitLabel} subtitle={visitAddress} />
         <DetailRow icon={draft.speed === 'fastrack' ? 'zap' : 'clock'} title={speed.label} subtitle={speed.sub} />
+        <DetailRow icon="ruler" title="Measurements" subtitle={MEASURED_AT_VISIT_NOTE} />
       </Section>
 
-      <CouponSection animateIndex={4} />
-      <BillSection animateIndex={5} />
+      <CouponSection animateIndex={3} />
+      <BillSection animateIndex={4} />
 
-      <Section padded={false} animateIndex={6}>
+      <Section padded={false} animateIndex={5}>
         <InfoBanner
           tone="promo"
           icon="shieldCheck"
-          message="Booking is free. Pay only after the tailor takes your measurements and shares the final bill."
+          message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
         />
       </Section>
     </AppScreen>

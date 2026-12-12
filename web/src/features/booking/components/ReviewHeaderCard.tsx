@@ -8,7 +8,7 @@ const HERO_GRADIENT = `linear-gradient(160deg,${colors.primaryBright} 0%,${color
 
 const BADGES: { icon: IconName; label: string }[] = [
   { icon: 'shieldCheck', label: 'Secure visit code' },
-  { icon: 'ruler', label: 'Free re-measure' },
+  { icon: 'ruler', label: 'Measured at home, free' },
 ];
 
 /** Plum header: "Booking {boutique}" · ₹0 today · pay the total after measurements. */

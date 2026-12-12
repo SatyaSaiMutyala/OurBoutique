@@ -4,12 +4,12 @@ import { paths } from '../../../constants/routes';
 import { useEmptyCartGuard } from '../../../features/booking/utils/useEmptyCartGuard';
 import { useBooking } from '../../../store';
 import { DesignStep } from './components/DesignStep';
-import { MeasurementsStep } from './components/MeasurementsStep';
 import { bookStepPath, DEFAULT_SLEEVE, parseStep } from './components/steps';
 import { VisitStep } from './components/VisitStep';
 
 /**
- * `/book` on phones — the app's 3-step booking: Measurements → Choose design → Schedule visit.
+ * `/book` on phones — the app's 2-step booking: Choose design → Schedule visit (no measurements:
+ * the tailor takes them at the home visit).
  * The step lives in `?step=` so browser back moves between steps. Booking is free: the last step
  * creates the request directly (like the app) and opens the confirmation.
  */
@@ -28,32 +28,23 @@ export function BookScreen() {
 
   if (empty) return <Navigate to={paths.boutique(summary.boutique.id)} replace />;
 
-  switch (step) {
-    case 'design':
-      return (
-        <DesignStep
-          backTo={bookStepPath('measurements')}
-          onNext={() => navigate(bookStepPath('visit'))}
-          sleeve={sleeve}
-          onSleeveChange={setSleeve}
-        />
-      );
-    case 'visit':
-      return (
-        <VisitStep
-          backTo={bookStepPath('design')}
-          onConfirm={() => {
-            const order = confirmBooking();
-            navigate(paths.orderConfirmed(order.id), { replace: true });
-          }}
-        />
-      );
-    default:
-      return (
-        <MeasurementsStep
-          backTo={paths.boutique(summary.boutique.id)}
-          onNext={() => navigate(bookStepPath('design'))}
-        />
-      );
+  if (step === 'visit') {
+    return (
+      <VisitStep
+        backTo={bookStepPath('design')}
+        onConfirm={() => {
+          const order = confirmBooking();
+          navigate(paths.orderConfirmed(order.id), { replace: true });
+        }}
+      />
+    );
   }
+  return (
+    <DesignStep
+      backTo={paths.boutique(summary.boutique.id)}
+      onNext={() => navigate(bookStepPath('visit'))}
+      sleeve={sleeve}
+      onSleeveChange={setSleeve}
+    />
+  );
 }

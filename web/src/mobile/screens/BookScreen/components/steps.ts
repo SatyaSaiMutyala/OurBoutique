@@ -1,11 +1,15 @@
 import { paths } from '../../../../constants/routes';
 
-/** The app's 3-step booking flow, driven by `/book?step=…` so browser back moves between steps. */
-export const BOOK_STEPS = ['measurements', 'design', 'visit'] as const;
+/**
+ * The app's 2-step booking flow (design → visit), driven by `/book?step=…` so browser back moves
+ * between steps. No measurements step — the tailor measures at the home visit. Unknown steps
+ * (including old `?step=measurements` links) open design.
+ */
+export const BOOK_STEPS = ['design', 'visit'] as const;
 export type BookStep = (typeof BOOK_STEPS)[number];
 
 export const parseStep = (value: string | null): BookStep =>
-  BOOK_STEPS.includes(value as BookStep) ? (value as BookStep) : 'measurements';
+  BOOK_STEPS.includes(value as BookStep) ? (value as BookStep) : 'design';
 
 export const bookStepPath = (step: BookStep) => `${paths.book}?step=${step}`;
 
@@ -20,12 +24,6 @@ export const DEFAULT_SLEEVE = 1;
 
 /** "+ Add lining" suggestion chips under the tailor instructions. */
 export const INSTRUCTION_CHIPS = ['Add lining', 'Hooks at front', 'Padded', 'Piping'] as const;
-
-export const REMEASURE_TIP = 'Not sure? Tailor will re-measure at the home visit for free.';
-
-/** Size pills on the measurements form ("Custom" keeps the values as typed). */
-export const SIZE_PILLS = ['Custom', 'S', 'M', 'L'] as const;
-export type SizePill = (typeof SIZE_PILLS)[number];
 
 /** Emoji tile per delivery speed (app `deliverySpeeds`). */
 export const SPEED_TILES = {

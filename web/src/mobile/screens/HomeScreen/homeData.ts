@@ -40,10 +40,10 @@ export const STITCHING_CATEGORIES: HomeCategory[] = [
 
 export type HomeQuickAction = { id: string; label: string; icon: IconName; to: string; badge?: number };
 
-/** "Quick actions" — Home visit / Upload design / My measurements start the booking flow; Rewards opens the tab. */
+/** "Quick actions" — Home visit / Upload design start the booking flow; My measurements and Rewards open the account. */
 export const QUICK_ACTIONS: HomeQuickAction[] = [
   { id: 'home-visit', label: 'Home\nvisit', icon: 'home', to: paths.book },
   { id: 'upload-design', label: 'Upload\ndesign', icon: 'image', to: paths.book },
-  { id: 'measurements', label: 'My\nmeasurements', icon: 'ruler', to: paths.book },
+  { id: 'measurements', label: 'My\nmeasurements', icon: 'ruler', to: paths.account('measurements') },
   { id: 'rewards', label: 'Rewards', icon: 'gift', badge: 3, to: paths.account('rewards') },
 ];

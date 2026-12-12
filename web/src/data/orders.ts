@@ -1,5 +1,5 @@
 import { images } from '../assets/images';
-import { CUSTOMER_ORDERS, CUSTOMER_SNAPSHOT, fixtureStitching, quoteOrder, type OrderFixture } from '../contract';
+import { CUSTOMER_MEASUREMENTS, CUSTOMER_ORDERS, CUSTOMER_SNAPSHOT, fixtureStitching, quoteOrder, type OrderFixture } from '../contract';
 import type { Order } from '../types/models';
 import { visitAddress } from './user';
 
@@ -37,7 +37,7 @@ const EXTRAS: Record<string, SeedExtras> = {
       quantity: '2 pcs · 1 m each',
       photos: [images.fabrics.pink, images.fabrics.blue],
     },
-    measuredOn: 'Wed, 3 Dec · 4:05 PM',
+    measuredOn: 'Wed, 3 Dec · 4:30 PM',
     paidOn: 'Wed, 3 Dec · 4:40 PM',
     paidWith: 'PhonePe UPI',
     transactionId: 'T2612031640118',
@@ -108,6 +108,7 @@ function toOrder(f: OrderFixture): Order {
     bill,
     speed: f.fastrack ? 'fastrack' : 'standard',
     visit: { ...f.visit, address: visitAddress },
+    measurements: CUSTOMER_MEASUREMENTS[f.id],
     ...extras,
   };
 }

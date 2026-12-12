@@ -44,7 +44,7 @@ export function orderJourney(order: Order): TimelineEvent[] {
     },
     {
       title: at <= 2 ? 'Home visit & measurements' : 'Measurements taken & fabric collected',
-      subtitle: at <= 2 ? `${order.visit.date} · ${order.visit.time} · share code ${order.visit.code}` : `${order.measuredOn ?? order.visit.date} · by ${order.tailor.name}`,
+      subtitle: at <= 2 ? `${order.visit.date} · ${order.visit.time} · share code ${order.visit.code}` : `${order.measurements?.takenOn ?? order.visit.date} · by ${order.measurements?.takenBy ?? order.tailor.name}`,
       state: state(2),
     },
     {

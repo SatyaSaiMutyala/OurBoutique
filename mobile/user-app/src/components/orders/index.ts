@@ -16,3 +16,5 @@ export { OrderStatusStepper } from './OrderStatusStepper';
 export type { OrderStatusStepperProps } from './OrderStatusStepper';
 export { OrderTimeline } from './OrderTimeline';
 export type { OrderTimelineProps, TimelineEvent, TimelineState } from './OrderTimeline';
+export { PersonMeasurementCard } from './PersonMeasurementCard';
+export type { PersonMeasurementCardProps } from './PersonMeasurementCard';

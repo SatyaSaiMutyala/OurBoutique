@@ -7,7 +7,7 @@ export type AccountMenuItem = { section: AccountSection; label: string; icon: Ic
 /** Sidebar menu (design order). "Logout" is rendered separately as a button. */
 export const ACCOUNT_MENU: AccountMenuItem[] = [
   { section: 'orders', label: 'My orders', icon: 'clipboard' },
-  { section: 'measurements', label: 'Saved measurements', icon: 'ruler' },
+  { section: 'measurements', label: 'My measurements', icon: 'ruler' },
   { section: 'addresses', label: 'Addresses', icon: 'mapPin' },
   { section: 'rewards', label: 'Rewards & referrals', icon: 'gift' },
   { section: 'payments', label: 'Payment methods', icon: 'creditCard' },
@@ -26,11 +26,6 @@ export const ORDER_FILTERS: { id: OrderFilter; label: string }[] = [
   { id: 'active', label: 'Active' },
   { id: 'delivered', label: 'Delivered' },
 ];
-
-/** Measurement inputs accept 0–80 inches in half-inch steps. */
-export const MEASUREMENT_MIN = 0;
-export const MEASUREMENT_MAX = 80;
-export const MEASUREMENT_STEP = 0.5;
 
 export const ADDRESS_LABELS: Address['label'][] = ['Home', 'Work', 'Other'];
 export const PINCODE_PATTERN = /^\d{6}$/;
@@ -63,7 +58,7 @@ export const HELP_FAQS: Faq[] = [
   },
   {
     q: 'Can I book for more than one person?',
-    a: 'Yes. Add family members under Saved measurements and pick them while booking — the tailor measures everyone in the same visit.',
+    a: 'Yes. The tailor measures everyone in the same home visit — no need to enter anything. Their measurements then appear under My measurements.',
   },
   {
     q: 'How does Fastrack work?',

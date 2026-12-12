@@ -12,8 +12,5 @@ export function formatINR(amount: number): string {
 export const formatPhone = (digits: string) =>
   `+91 ${digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits}`;
 
-/** 3.5 → 3.5"  ·  36 → 36" */
-export const formatInches = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}"`;
-
 /** 1240 → "1,240" */
 export const formatCount = (n: number) => formatINR(n).slice(1);

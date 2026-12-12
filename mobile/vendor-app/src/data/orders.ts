@@ -1,5 +1,7 @@
 import { images } from '../assets/images';
+import type { OrderMeasurements } from '../contract';
 import type { Customer, VendorOrder } from '../types/models';
+import { partner } from './partner';
 
 /** Sample customers (same people & photos as the design). */
 export const customers = {
@@ -10,16 +12,36 @@ export const customers = {
   divya: { name: 'Divya K', firstName: 'Divya', phone: '9885012345', avatar: images.people.priyaSharma, rating: 4.5, pastOrders: 4 },
 } satisfies Record<string, Customer>;
 
+/**
+ * Measurements the partner took at past home visits — all 8 MEASUREMENT_FIELDS, in inches:
+ * bust, waist, hip, shoulder, sleeve length, armhole, blouse length, neck depth front.
+ */
+const measured = {
+  sneha: [34, 28, 36, 13.5, 10, 15, 14, 6],
+  kamala: [40, 34, 42, 15.5, 11, 17.5, 15, 7],
+  anitha: [38, 34, 40, 15, 11, 17, 15, 7],
+  divya: [36, 30, 38, 14, 10, 16, 14, 6],
+};
+
+/** One person measured by this partner at the visit. */
+const takenAt = (takenOn: string, person: string, values: number[]): OrderMeasurements => ({
+  takenBy: partner.ownerName,
+  takenOn,
+  people: [{ person, values }],
+});
+
 const jubileeHills = 'Flat 402, 123 Pearl Plaza, Road No. 36, Jubilee Hills, Hyderabad 500033';
 
 /**
  * One sample order per stage so every screen has realistic content.
  * MB1024 (Priya) is the design's hero order and starts as a NEW REQUEST, so the
- * whole partner flow can be walked: accept → visit → measurements & fabric →
+ * whole partner flow can be walked: accept → visit → take measurements & fabric →
  * customer pays → stitching stages → handover → delivered.
  *
  * Identity (ids, customers, statuses; MB1024's items, visit and code) must equal the
  * cross-app fixtures in `src/contract/fixtures.ts` (`PARTNER_ORDERS`, `CUSTOMER_ORDERS`).
+ * Requests (MB1024, MB1035) have NO measurements — the tailor takes them at the home visit;
+ * every order past the visit (awaitingPayment onwards) carries them.
  * Prices only list the items — home visit / fastrack charges come from the contract's quote.
  */
 export const seedOrders: VendorOrder[] = [
@@ -31,8 +53,8 @@ export const seedOrders: VendorOrder[] = [
     distanceKm: 1.4,
     title: 'Blouse × 2',
     items: [
-      { name: 'Blouse', person: 'Priya', personAvatar: images.people.priyaSharma, measurements: 'Bust 36 · Waist 30 · Hip 38', price: 700 },
-      { name: 'Blouse', person: 'Amma', personAvatar: images.people.kamalaRao, measurements: 'Bust 38 · Waist 32 · Hip 40 · sleeve 11"', price: 700 },
+      { name: 'Blouse', person: 'Priya', personAvatar: images.people.priyaSharma, price: 700 },
+      { name: 'Blouse', person: 'Amma', personAvatar: images.people.kamalaRao, price: 700 },
     ],
     design: 'Round neck, elbow sleeves',
     note: 'Perfect fitting please. Add latkans at the back.',
@@ -52,7 +74,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Banjara Hills',
     distanceKm: 2.8,
     title: 'Kurthi Set',
-    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, measurements: 'Bust 38 · Waist 34 · Length 44"', price: 1000 }],
+    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1000 }],
     design: 'Straight cut, 3/4 sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -69,7 +91,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Gown',
-    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, measurements: 'Bust 34 · Waist 28 · Hip 36 · Length 56"', price: 1800 }],
+    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1800 }],
     design: 'Sweetheart neck, flared',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -77,7 +99,7 @@ export const seedOrders: VendorOrder[] = [
     dueDate: 'Sun, 7 Dec',
     stage: 'awaitingPayment',
     progress: 5,
-    measuredAt: 'Wed, 3 Dec · 12:10 PM',
+    measurements: takenAt('Wed, 3 Dec · 12:10 PM', 'Sneha', measured.sneha),
     fabric: { type: 'Georgette', colour: 'Wine', quantity: '1 pc · 4 m', lining: 'Provided by customer', photos: [images.fabrics.pink] },
   },
   {
@@ -87,7 +109,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Lehenga Choli',
-    items: [{ name: 'Lehenga Choli', person: 'Sneha', personAvatar: images.people.snehaReddy, measurements: 'Bust 34 · Waist 28 · Hip 36', price: 2000 }],
+    items: [{ name: 'Lehenga Choli', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 2000 }],
     design: 'Boat neck, can-can skirt',
     speed: 'fastrack',
     speedLabel: 'Fastrack 24 hrs',
@@ -95,7 +117,7 @@ export const seedOrders: VendorOrder[] = [
     dueDate: 'Mon, 8 Dec',
     stage: 'stitching',
     progress: 25,
-    measuredAt: 'Mon, 1 Dec · 5:20 PM',
+    measurements: takenAt('Mon, 1 Dec · 5:20 PM', 'Sneha', measured.sneha),
     paidAt: 'Mon, 1 Dec · 5:32 PM',
     fabric: { type: 'Silk', colour: 'Peach & Gold', quantity: '3 pcs', lining: 'Use ours (+₹0)', photos: [images.fabrics.pink] },
   },
@@ -106,7 +128,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Film Nagar',
     distanceKm: 2.1,
     title: 'Blouse',
-    items: [{ name: 'Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, measurements: 'Bust 40 · Waist 34 · Hip 42', price: 700 }],
+    items: [{ name: 'Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700 }],
     design: 'Boat neck, short sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -115,7 +137,7 @@ export const seedOrders: VendorOrder[] = [
     dueToday: true,
     stage: 'cutting',
     progress: 40,
-    measuredAt: 'Sat, 29 Nov · 3:20 PM',
+    measurements: takenAt('Sat, 29 Nov · 3:20 PM', 'Kamala', measured.kamala),
     paidAt: 'Sat, 29 Nov · 3:40 PM',
   },
   {
@@ -125,7 +147,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Banjara Hills',
     distanceKm: 2.8,
     title: 'Kurthi Set',
-    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, measurements: 'Bust 38 · Waist 34 · Length 44"', price: 1700 }],
+    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1700 }],
     design: 'A-line, mandarin collar',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -133,7 +155,7 @@ export const seedOrders: VendorOrder[] = [
     dueDate: 'Fri, 5 Dec',
     stage: 'qualityCheck',
     progress: 85,
-    measuredAt: 'Fri, 28 Nov · 12:20 PM',
+    measurements: takenAt('Fri, 28 Nov · 12:20 PM', 'Anitha', measured.anitha),
     paidAt: 'Fri, 28 Nov · 12:35 PM',
   },
   {
@@ -143,7 +165,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Film Nagar',
     distanceKm: 2.1,
     title: 'Saree Blouse',
-    items: [{ name: 'Saree Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, measurements: 'Bust 40 · Waist 34 · Hip 42', price: 700 }],
+    items: [{ name: 'Saree Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700 }],
     design: 'Deep back, elbow sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -153,7 +175,7 @@ export const seedOrders: VendorOrder[] = [
     deliverAt: '6:30 PM',
     stage: 'ready',
     progress: 100,
-    measuredAt: 'Thu, 27 Nov · 4:50 PM',
+    measurements: takenAt('Thu, 27 Nov · 4:50 PM', 'Kamala', measured.kamala),
     paidAt: 'Thu, 27 Nov · 5:05 PM',
   },
   {
@@ -163,7 +185,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Jubilee Hills',
     distanceKm: 1.9,
     title: 'Kurthi',
-    items: [{ name: 'Kurthi', person: 'Divya', personAvatar: images.people.priyaSharma, measurements: 'Bust 36 · Waist 30 · Length 42"', price: 900 }],
+    items: [{ name: 'Kurthi', person: 'Divya', personAvatar: images.people.priyaSharma, price: 900 }],
     design: 'Angrakha, full sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -172,7 +194,7 @@ export const seedOrders: VendorOrder[] = [
     deliverAt: 'Tomorrow 11 AM',
     stage: 'ready',
     progress: 100,
-    measuredAt: 'Wed, 26 Nov · 6:20 PM',
+    measurements: takenAt('Wed, 26 Nov · 6:20 PM', 'Divya', measured.divya),
     paidAt: 'Wed, 26 Nov · 6:31 PM',
   },
   {
@@ -182,7 +204,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Gown',
-    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, measurements: 'Bust 34 · Waist 28 · Hip 36', price: 1900 }],
+    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1900 }],
     design: 'Off-shoulder, floor length',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -190,6 +212,7 @@ export const seedOrders: VendorOrder[] = [
     dueDate: 'Thu, 27 Nov',
     stage: 'delivered',
     progress: 100,
+    measurements: takenAt('Sat, 22 Nov · 2:15 PM', 'Sneha', measured.sneha),
     paidAt: 'Sat, 22 Nov · 2:30 PM',
     deliveredBy: 'partner',
     deliveredAt: 'Thu, 27 Nov · 6:10 PM',

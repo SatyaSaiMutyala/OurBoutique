@@ -50,7 +50,7 @@ export function BookReview() {
                     <ConfirmLabel confirming={confirming} />
                   </Button>
                 }
-                footnote="Free booking · free re-measure at visit"
+                footnote="Free booking · tailor measures you at home"
               />
             </Box>
           </GridItem>

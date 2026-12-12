@@ -93,6 +93,15 @@ describe('phone UI · discovery screens', () => {
     expect(within(footer).getByText('2 items · Sri Vani')).toBeInTheDocument();
     expect(within(footer).getByText('₹1,400')).toBeInTheDocument();
 
+    // Photos come first (default tab), Services second.
+    const tabs = screen.getAllByRole('tab').map(t => t.textContent);
+    expect(tabs).toEqual(['Photos', 'Services', 'Reviews', 'About']);
+    expect(screen.getByRole('tab', { name: 'Photos' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 12$/ })).toHaveLength(12);
+    // Cart has items → "Continue" even on Photos.
+    expect(within(footer).getByRole('button', { name: /^Continue/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Services' }));
     await user.click(screen.getByRole('button', { name: 'Add Gown' }));
     expect(within(footer).getByText('3 items · Sri Vani')).toBeInTheDocument();
     expect(within(footer).getByText('₹3,200')).toBeInTheDocument();
@@ -107,16 +116,40 @@ describe('phone UI · discovery screens', () => {
     expect(await screen.findByText(/Perfect fitting for both me and Amma/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Services' }));
 
-    await user.click(within(footer).getByRole('button', { name: /Add measurements/ }));
+    expect(within(footer).queryByRole('button', { name: /Add measurements/ })).toBeNull();
+    await user.click(within(footer).getByRole('button', { name: /^Continue/ }));
+    await waitFor(() => expect(location()).toBe('/book'));
+  });
+
+  it('detail: Photos with an empty cart → "Choose services" opens Services; add one → Continue → /book', async () => {
+    const user = userEvent.setup();
+    renderApp('/boutiques/sri-vani');
+    await screen.findByRole('heading', { level: 1, name: 'Sri Vani Boutique' });
+    const footer = screen.getByTestId('sticky-footer');
+
+    // Empty the default cart (2 × Blouse), then go back to Photos.
+    await user.click(screen.getByRole('tab', { name: 'Services' }));
+    await user.click(screen.getByRole('button', { name: 'Remove one Blouse' }));
+    await user.click(screen.getByRole('button', { name: 'Remove one Blouse' }));
+    await user.click(screen.getByRole('tab', { name: 'Photos' }));
+
+    await user.click(within(footer).getByRole('button', { name: /^Choose services/ }));
+    expect(screen.getByRole('tab', { name: 'Services' })).toHaveAttribute('aria-selected', 'true');
+    expect(location()).toBe('/boutiques/sri-vani');
+
+    await user.click(screen.getByRole('button', { name: 'Add Kurthi Set' }));
+    expect(within(footer).getByText('1 item · Sri Vani')).toBeInTheDocument();
+    await user.click(within(footer).getByRole('button', { name: /^Continue/ }));
     await waitFor(() => expect(location()).toBe('/book'));
   });
 
   it('detail: an empty cart shows an error instead of continuing', async () => {
     const user = userEvent.setup();
     renderApp('/boutiques/sri-vani');
-    await user.click(await screen.findByRole('button', { name: 'Remove one Blouse' }));
+    await user.click(await screen.findByRole('tab', { name: 'Services' }));
     await user.click(screen.getByRole('button', { name: 'Remove one Blouse' }));
-    await user.click(screen.getByRole('button', { name: /Add measurements/ }));
+    await user.click(screen.getByRole('button', { name: 'Remove one Blouse' }));
+    await user.click(screen.getByRole('button', { name: /^Continue/ }));
     expect(await screen.findByText('Add at least one service to continue')).toBeInTheDocument();
     expect(location()).toBe('/boutiques/sri-vani');
   });

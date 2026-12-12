@@ -1,5 +1,5 @@
 import { images } from '../assets/images';
-import { CUSTOMER_ORDERS, CUSTOMER_SNAPSHOT, fixtureStitching, quoteOrder, type OrderFixture } from '../contract';
+import { CUSTOMER_MEASUREMENTS, CUSTOMER_ORDERS, CUSTOMER_SNAPSHOT, fixtureStitching, hasMeasurements, quoteOrder, type OrderFixture } from '../contract';
 import type { Order } from '../types/models';
 import { findBoutique, tailorFor } from './boutiques';
 import { homeVisitAddress } from './user';
@@ -9,7 +9,6 @@ type SeedExtras = Pick<Order, 'details' | 'image' | 'bookedOn'> &
   Partial<
     Pick<
       Order,
-      | 'measuredOn'
       | 'paidOn'
       | 'transactionId'
       | 'readyBy'
@@ -26,7 +25,6 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     details: 'Priya · Amma · Pink & Blue',
     image: images.orders.blouse,
     bookedOn: 'Wed, 3 Dec · 9:30 AM',
-    measuredOn: 'Wed, 3 Dec · 4:30 PM',
     paidOn: 'Wed, 3 Dec · 4:45 PM',
     transactionId: 'T2612031645102',
     readyBy: 'Tue, 9 Dec',
@@ -38,7 +36,6 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     details: 'Priya · Green georgette',
     image: images.categories.anarkali,
     bookedOn: 'Sun, 7 Dec · 10:00 AM',
-    measuredOn: 'Mon, 8 Dec · 6:20 PM',
     readyBy: 'Fri, 12 Dec',
   },
   MB1031: {
@@ -50,7 +47,6 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     details: 'Priya · Cotton print',
     image: images.orders.kurthiSet,
     bookedOn: 'Fri, 14 Nov',
-    measuredOn: 'Fri, 14 Nov',
     paidOn: 'Fri, 14 Nov',
     deliveredOn: '18 Nov',
     rated: true,
@@ -59,7 +55,6 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     details: 'Priya · Wine net',
     image: images.orders.gown,
     bookedOn: 'Mon, 27 Oct',
-    measuredOn: 'Tue, 28 Oct',
     paidOn: 'Tue, 28 Oct',
     deliveredOn: '2 Nov',
     rated: true,
@@ -86,6 +81,8 @@ function seedOrder(fixture: OrderFixture): Order {
     bill: quote.customerLines,
     visit: { ...fixture.visit, address: homeVisitAddress },
     tailor: tailorFor(fixture.boutiqueId),
+    // The tailor's measurements from the home visit (none before the visit, e.g. MB1031).
+    measurements: hasMeasurements(status) ? CUSTOMER_MEASUREMENTS[fixture.id] : undefined,
   };
 }
 

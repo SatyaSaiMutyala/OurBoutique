@@ -4,9 +4,11 @@ import {
   DEMO_CUSTOMER_CONFIRMS_AFTER_MS,
   DEMO_CUSTOMER_PAYS_AFTER_MS,
   WORK_PROGRESS,
+  isCompleteMeasurement,
   isValidVisitCode,
   nextStatus,
   type OrderEvent,
+  type PersonMeasurement,
 } from '../contract';
 import { seedOrders } from '../data/orders';
 import { seedTransactions, walletSeed } from '../data/money';
@@ -32,10 +34,13 @@ type OrdersContextValue = {
   /** Checks the customer's visit code (the digits after "TV"). */
   verifyVisitCode: (id: string, digits: string) => boolean;
   /**
-   * Tailor has re-checked measurements and collected the fabric → the customer is asked
-   * to pay the order amount in their app. Stitching starts only after payment.
+   * Tailor has taken every person's measurements at the visit and collected the fabric →
+   * the measurements are stored on the order (the customer sees them in her app) and she is
+   * asked to pay the order amount. Stitching starts only after payment.
+   * Returns false — nothing changes — when the order isn't at the visit stage (e.g. already
+   * measured), or when the people don't match the items or aren't all complete.
    */
-  submitMeasurements: (id: string, fabric: FabricDetails) => boolean;
+  submitMeasurements: (id: string, fabric: FabricDetails, people: PersonMeasurement[]) => boolean;
   remindPayment: (id: string) => void;
   setWorkStage: (id: string, stage: WorkStage) => boolean;
   /** Hands the order over and asks the customer to confirm receipt in their app. */
@@ -51,7 +56,7 @@ const stamp = (time = 'now') => `${today.label} · ${time}`;
 /**
  * In-memory order store with sample data (UI-only phase).
  * When the backend lands, swap these actions for API calls — screens stay unchanged.
- * Until then the customer's side (paying after measurements, confirming delivery) is
+ * Until then the customer's side (paying after the tailor's measurements, confirming delivery) is
  * simulated after the contract's demo delays.
  */
 export function OrdersProvider({ children }: { children: ReactNode }) {
@@ -120,10 +125,18 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   );
 
   const submitMeasurements = useCallback(
-    (id: string, fabric: FabricDetails) => {
+    (id: string, fabric: FabricDetails, people: PersonMeasurement[]) => {
+      const current = ordersRef.current.find(o => o.id === id);
+      // Measured once only; one complete person per item.
+      if (!current || current.measurements) return false;
+      if (people.length !== current.items.length || !people.every(isCompleteMeasurement)) return false;
       const order = transition(id, { type: 'partnerSubmitMeasurements' }, () => ({
         fabric,
-        measuredAt: stamp('4:30 PM'),
+        measurements: {
+          takenBy: partner.ownerName,
+          takenOn: stamp('4:30 PM'),
+          people: people.map(p => ({ person: p.person.trim(), values: [...p.values] })),
+        },
         progress: 5,
       }));
       if (order) later(DEMO_CUSTOMER_PAYS_AFTER_MS, () => markPaid(id));

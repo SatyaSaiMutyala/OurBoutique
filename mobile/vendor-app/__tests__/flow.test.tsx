@@ -6,7 +6,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { setDevice } from './helpers/device';
 import { renderApp, settle, stackState, tabState } from './helpers/renderApp';
-import { DEMO_CUSTOMER_CONFIRMS_AFTER_MS, DEMO_CUSTOMER_PAYS_AFTER_MS } from '../src/contract';
+import { DEMO_CUSTOMER_CONFIRMS_AFTER_MS, DEMO_CUSTOMER_PAYS_AFTER_MS, MEASUREMENT_FIELDS } from '../src/contract';
 
 jest.useFakeTimers();
 
@@ -16,6 +16,17 @@ async function tap(matcher: string | RegExp) {
   const nodes = byLabel.length ? byLabel : screen.getAllByText(matcher);
   await fireEvent.press(nodes[nodes.length - 1]);
   await settle();
+}
+
+const PRIYA = ['36', '30', '38', '14', '10', '16', '14', '6'];
+const AMMA = ['38', '32', '40', '15', '11', '17', '15', '7'];
+
+/** Types all 8 measurements for one person on "Take measurements". */
+async function fillMeasurements(person: string, values: string[]) {
+  for (const [i, field] of MEASUREMENT_FIELDS.entries()) {
+    await fireEvent.changeText(screen.getByLabelText(`${person} ${field} in inches`), values[i]);
+  }
+  await settle(100);
 }
 
 const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
@@ -65,12 +76,14 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     seen(/Code matched/);
     await tap('Verify & Collect Fabric');
 
-    // Measurements must all be verified before requesting payment
+    // The tailor takes every person's measurements before requesting payment
     await tap('Submit & Request Payment');
-    seen('Verify all measurements first');
-    await tap(/^Amma measurements, tap to verify/);
+    seen('Fill all 8 measurements for Priya · 8 left');
+    await fillMeasurements('Priya', PRIYA);
+    await fillMeasurements('Amma', AMMA);
     await tap('Submit & Request Payment');
     seen(/Waiting for Priya to pay ₹1,500/);
+    seen('Bust 36 · Waist 30 · Hip 38');
     expect(screen.queryAllByText('Update Stage')).toHaveLength(0);
 
     // Customer pays in her app (simulated) → stitching can start

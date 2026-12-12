@@ -40,3 +40,15 @@ The apps cannot share live state yet, so each simulates the other side:
 
 Sample orders have the same identity (customer, boutique, items, prices, visit code) in every app —
 see `shared/contract/fixtures.ts`. Each app's tests check its seed data against it.
+
+## Measurements (tailor only)
+
+The customer never enters measurements. Booking is: services → design → home-visit slot, and it is free.
+
+1. At the home visit the tailor checks the visit code `TV<n>`. In the partner app's **Collect fabric** screen, they record every person's 8 measurements (`MEASUREMENT_FIELDS`, in inches), plus the fabric.
+2. `partnerSubmitMeasurements` stores an `OrderMeasurements` (`takenBy`, `takenOn`, `people[]`) on the order. That fixes the final bill and moves the order to `awaitingPayment`.
+3. The customer (web and app) sees them:
+   - on the order, under "Your measurements" (`hasMeasurements(status)`);
+   - in Account → My measurements, read-only: the latest values per person across orders (`profileMeasurements(orders)`).
+
+Source of truth: `shared/contract/measurements.ts`. The demo data is `CUSTOMER_MEASUREMENTS`. MB1031 has none yet because its visit is still pending.

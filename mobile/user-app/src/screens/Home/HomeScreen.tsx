@@ -59,7 +59,7 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
       case 'upload-design':
         return navigation.navigate(Routes.ChooseDesign);
       case 'measurements':
-        return navigation.navigate(Routes.Measurements);
+        return navigation.navigate(Routes.MyMeasurements);
       case 'rewards':
         return navigation.navigate(Routes.Rewards);
     }

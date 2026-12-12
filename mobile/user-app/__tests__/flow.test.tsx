@@ -1,15 +1,18 @@
 /**
  * End-to-end user journeys, driven by taps:
- *  sign-in → free booking (request → accepted / cancelled) → pay after measurements → delivery & rating.
+ *  sign-in → free booking with no measurements step (request → accepted / cancelled)
+ *  → the tailor measures at the home visit → pay → delivery & rating.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import { DEMO_PARTNER_ACCEPTS_AFTER_MS, quoteOrder } from '../src/contract';
+import { buildBookingOrder, createBookingDraft } from '../src/store/bookingDraft';
 import { formatINR } from '../src/utils/format';
 import { setDevice } from './helpers/device';
 import { renderApp, settle, tabState } from './helpers/renderApp';
 
 jest.useFakeTimers();
 
+const BLOUSES = quoteOrder({ stitching: 2 * 700, itemsLabel: 'Blouse × 2' });
 const BLOUSES_AND_GOWN = quoteOrder({ stitching: 2 * 700 + 1800, itemsLabel: 'Blouse × 2, Gown' });
 const BLOUSES_AND_GOWN_FASTRACK = quoteOrder({ stitching: 2 * 700 + 1800, fastrack: true, itemsLabel: 'Blouse × 2, Gown' });
 
@@ -22,6 +25,44 @@ async function tap(matcher: string | RegExp) {
 }
 
 const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
+const unseen = (matcher: string | RegExp) => expect(screen.queryAllByText(matcher)).toHaveLength(0);
+
+/** Boutique page (gallery first) → Services tab to add a service → Continue to ChooseDesign. */
+async function continueFromBoutique(addService?: string, expectStitching?: number) {
+  if (addService) {
+    const servicesTab = screen.queryAllByRole('tab', { name: 'Services' });
+    if (servicesTab.length) {
+      await fireEvent.press(servicesTab[servicesTab.length - 1]);
+      await settle();
+    }
+    await tap(`Add ${addService}`);
+  }
+  if (expectStitching !== undefined) seen(formatINR(expectStitching));
+  await tap('Continue');
+  seen('Choose design');
+}
+
+/** ChooseDesign → ScheduleVisit, checking the booking never asks for measurements. */
+async function designThenVisit() {
+  seen(/Step 1 of 2/);
+  seen(/Your tailor takes measurements at the home visit/);
+  unseen(/Bust/);
+  await tap('Next: Schedule Visit');
+  seen(/Step 2 of 2/);
+  seen(/Booking is free/);
+}
+
+describe('booking draft', () => {
+  it('has no measurement state and labels the new order with the customer only', () => {
+    const draft = createBookingDraft();
+    expect(draft).not.toHaveProperty('measurements');
+    expect(draft).not.toHaveProperty('presets');
+    const order = buildBookingOrder(draft, 1045, 'Today');
+    expect(order?.id).toBe('MB1045');
+    expect(order?.details).toBe('Priya · Round neck · Elbow sleeves');
+    expect(order?.measurements).toBeUndefined(); // the tailor adds them at the visit
+  });
+});
 
 describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
   beforeEach(() => setDevice(device));
@@ -47,12 +88,9 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     await tap('Book stitching'); // raised FAB in the tab bar (accessibility label)
     seen('Boutiques near you');
     await tap(/^Sri Vani Boutique, rated/);
-    await tap('Add Gown'); // cart: Blouse × 2 (design default) + Gown
-    seen(formatINR(BLOUSES_AND_GOWN.stitching));
-    await tap('Add measurements');
-    await tap('Save & Choose Design');
-    await tap('Next: Schedule Visit');
-    seen(/Booking is free/);
+    await continueFromBoutique('Gown', BLOUSES_AND_GOWN.stitching); // cart: Blouse × 2 (design default) + Gown
+    seen(/Blouse × 2, Gown/);
+    await designThenVisit();
     await tap(/^Fastrack,/);
     await tap('6:00 PM');
     await tap('Confirm Booking');
@@ -85,9 +123,8 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     const view = await renderApp(tabState('Home'));
     await tap('Book stitching');
     await tap(/^Manju Fashion Hub, rated/);
-    await tap('Add measurements');
-    await tap('Save & Choose Design');
-    await tap('Next: Schedule Visit');
+    await continueFromBoutique();
+    await designThenVisit();
     await tap('Confirm Booking');
     await tap('Track Order');
 
@@ -110,7 +147,24 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
 
     await tap('Book again');
     seen('Manju Fashion Hub');
-    seen('Add measurements');
+    await view.unmount();
+  });
+
+  it('books straight from a design (no measurements step) and creates MB1045 for the customer only', async () => {
+    const view = await renderApp(tabState('Home'));
+    await tap('Upload\ndesign'); // quick action → ChooseDesign with the default cart (Blouse × 2 at Sri Vani)
+    await designThenVisit();
+    await tap('Confirm Booking');
+
+    seen('Booking request sent');
+    seen('#MB1045');
+    seen(formatINR(BLOUSES.customerTotal));
+    seen(/Your tailor measures you at the home visit/);
+
+    await tap('Track Order');
+    seen('#MB1045');
+    seen('Your tailor takes measurements at the home visit');
+    unseen('Your measurements');
     await view.unmount();
   });
 

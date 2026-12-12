@@ -4,8 +4,13 @@
  */
 import {
   canCustomerCancel,
+  CUSTOMER_MEASUREMENTS,
   CUSTOMER_ORDERS,
   CUSTOMER_SNAPSHOT,
+  hasMeasurements,
+  MEASUREMENT_FIELDS,
+  measurementRows,
+  profileMeasurements,
   fixtureStitching,
   NEXT_ORDER_NUMBER,
   nextStatus,
@@ -49,6 +54,25 @@ describe('seed orders match shared/contract/fixtures.ts', () => {
   });
 });
 
+describe('measurements come from the tailor (shared/contract/measurements.ts)', () => {
+  it('seeds every measured order with the contract measurements, and none before the visit', () => {
+    for (const order of seedOrders) {
+      expect(order.measurements).toEqual(hasMeasurements(order.status) ? CUSTOMER_MEASUREMENTS[order.id] : undefined);
+    }
+    expect(seedOrders.find(o => o.id === 'MB1031')?.measurements).toBeUndefined();
+    expect(seedOrders.filter(o => o.measurements).map(o => o.id)).toEqual(['MB1024', 'MB1039', 'MB0987', 'MB0921']);
+  });
+
+  it('builds the profile from the latest visit per person', () => {
+    const profile = profileMeasurements(seedOrders);
+    expect(profile.map(p => [p.person, p.orderId, p.takenBy])).toEqual([
+      ['Priya', 'MB1024', 'Lakshmi Devi'],
+      ['Amma', 'MB1024', 'Lakshmi Devi'],
+    ]);
+    expect(measurementRows(profile[0].values)).toHaveLength(MEASUREMENT_FIELDS.length);
+  });
+});
+
 describe('booking draft → order', () => {
   it('defaults to the design cart (Blouse × 2 at Sri Vani) quoted by the contract', () => {
     const summary = summarizeBooking(createBookingDraft());
@@ -74,7 +98,9 @@ describe('booking draft → order', () => {
       fastrack: true,
       visit: { date: 'Fri, 5 Dec', time: '6:00 PM', code: 'TV1045' },
     });
-    expect(order.details).toBe('Priya · Amma · Round neck · Elbow sleeves');
+    // Only the customer at booking — the tailor records everyone at the visit.
+    expect(order.details).toBe('Priya · Round neck · Elbow sleeves');
+    expect(order.measurements).toBeUndefined();
     expect(order.bill).toEqual(quoteOrder({ stitching: 3200, fastrack: true, itemsLabel: 'Blouse × 2, Gown' }).customerLines);
   });
 

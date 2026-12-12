@@ -14,15 +14,15 @@ import { VisitAddressRow } from './VisitAddressRow';
 
 type Props = { backTo: string; onConfirm: () => void };
 
-/** Step 3 · Schedule home visit (app: ScheduleVisitScreen). Booking is free — confirming creates the request. */
+/** Step 2 · Schedule home visit (app: ScheduleVisitScreen). Booking is free — confirming creates the request. */
 export function VisitStep({ backTo, onConfirm }: Props) {
   const { draft, patch, isSlotFull } = useBooking();
   const { showInfo } = useSnackbar();
 
   const header = (
     <>
-      <AppHeader title="Schedule home visit" subtitle="Step 3 of 3 · tailor takes measurements" backTo={backTo} />
-      <StepProgress step={3} total={3} />
+      <AppHeader title="Schedule home visit" subtitle="Step 2 of 2 · tailor measures you at home" backTo={backTo} />
+      <StepProgress step={2} total={2} />
     </>
   );
 
@@ -90,7 +90,7 @@ export function VisitStep({ backTo, onConfirm }: Props) {
         <InfoBanner
           tone="promo"
           icon="shieldCheck"
-          message="Booking is free. Pay only after the tailor takes your measurements and shares the final bill."
+          message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
         />
       </Section>
     </AppScreen>

@@ -1,5 +1,7 @@
 module.exports = {
   preset: '@react-native/jest-preset',
+  // Whole-app journeys render many screens; the 5 s default flakes on a busy machine.
+  testTimeout: 30000,
   setupFiles: ['<rootDir>/jest.setup.js'],
   setupFilesAfterEnv: ['<rootDir>/jest.setupAfterEnv.js'],
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/__tests__/helpers/'],

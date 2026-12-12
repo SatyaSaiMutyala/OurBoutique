@@ -1,17 +1,20 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { paths } from '../../../constants/routes';
-import { canCustomerCancel, type CustomerStage } from '../../../contract';
+import { canCustomerCancel, hasMeasurements, type CustomerStage } from '../../../contract';
 import { findBoutique } from '../../../data/boutiques';
 import { useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { customerStage, orderTotal } from '../../../utils/orders';
-import { AppButton, AppHeader, AppScreen, IconButton, StickyFooter } from '../../components';
+import { AppButton, AppHeader, AppScreen, AppText, IconButton, StickyFooter } from '../../components';
+import { app } from '../../theme';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { FabricSummary } from './components/FabricSummary';
 import { InfoBanner } from './components/InfoBanner';
+import { MeasurementsSummary } from './components/MeasurementsSummary';
 import { OrderNotice } from './components/OrderNotice';
 import { OrderStatusStepper } from './components/OrderStatusStepper';
 import { OrderTimeline } from './components/OrderTimeline';
@@ -26,6 +29,7 @@ const telHref = (phone: string) => `tel:${phone.startsWith('+') ? phone : `+91${
 function TrackOrderView({ order }: { order: Order }) {
   const { showError, showInfo, showSuccess } = useSnackbar();
   const { cancelOrder } = useOrders();
+  const navigate = useNavigate();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const stage = customerStage(order);
   const amount = formatINR(orderTotal(order));
@@ -143,6 +147,21 @@ function TrackOrderView({ order }: { order: Order }) {
       <Section title="Order journey">
         <OrderTimeline events={orderJourney(order)} />
       </Section>
+
+      {hasMeasurements(order.status) && order.measurements ? (
+        <Section title="Your measurements" actionLabel="My measurements" onActionPress={() => navigate(paths.account('measurements'))}>
+          <MeasurementsSummary measurements={order.measurements} />
+        </Section>
+      ) : stage === 'requested' || stage === 'visitScheduled' ? (
+        <Section>
+          <div role="note" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Icon name="ruler" size={20} color={app.colors.primary} strokeWidth={1.8} />
+            <AppText size={13.5} color="textBody">
+              <b>Your tailor takes measurements at the home visit</b> — nothing to measure yourself.
+            </AppText>
+          </div>
+        </Section>
+      ) : null}
 
       {step >= 1 && stage !== 'cancelled' && order.fabric && (
         <Section title="Your fabric" actionLabel="Details" onActionPress={() => showInfo('Fabric verified at the home visit')}>

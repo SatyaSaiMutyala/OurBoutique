@@ -5,7 +5,6 @@ import VerifyOtpScreen from '../screens/VerifyOtp';
 import SetLocationScreen from '../screens/SetLocation';
 import BoutiquesScreen from '../screens/Boutiques';
 import BoutiqueDetailScreen from '../screens/BoutiqueDetail';
-import MeasurementsScreen from '../screens/Measurements';
 import ChooseDesignScreen from '../screens/ChooseDesign';
 import ScheduleVisitScreen from '../screens/ScheduleVisit';
 import PaymentScreen from '../screens/Payment';
@@ -13,6 +12,7 @@ import BookingConfirmedScreen from '../screens/BookingConfirmed';
 import TrackOrderScreen from '../screens/TrackOrder';
 import ConfirmDeliveryScreen from '../screens/ConfirmDelivery';
 import DeliveredRateScreen from '../screens/DeliveredRate';
+import MyMeasurementsScreen from '../screens/MyMeasurements';
 import { MainTabs } from './MainTabs';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
@@ -34,7 +34,6 @@ export function RootNavigator() {
       {/* Booking flow */}
       <Stack.Screen name={Routes.Boutiques} component={BoutiquesScreen} />
       <Stack.Screen name={Routes.BoutiqueDetail} component={BoutiqueDetailScreen} />
-      <Stack.Screen name={Routes.Measurements} component={MeasurementsScreen} />
       <Stack.Screen name={Routes.ChooseDesign} component={ChooseDesignScreen} />
       <Stack.Screen name={Routes.ScheduleVisit} component={ScheduleVisitScreen} />
       <Stack.Screen name={Routes.BookingConfirmed} component={BookingConfirmedScreen} options={{ animation: 'fade', gestureEnabled: false }} />
@@ -44,6 +43,9 @@ export function RootNavigator() {
       <Stack.Screen name={Routes.TrackOrder} component={TrackOrderScreen} />
       <Stack.Screen name={Routes.ConfirmDelivery} component={ConfirmDeliveryScreen} />
       <Stack.Screen name={Routes.DeliveredRate} component={DeliveredRateScreen} options={{ animation: 'fade', gestureEnabled: false }} />
+
+      {/* Account */}
+      <Stack.Screen name={Routes.MyMeasurements} component={MyMeasurementsScreen} />
     </Stack.Navigator>
   );
 }

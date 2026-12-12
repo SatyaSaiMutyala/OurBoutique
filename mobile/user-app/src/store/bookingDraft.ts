@@ -1,10 +1,11 @@
 /**
  * Booking draft — what the customer picks across the booking flow
- * (Boutique & services → Measurements → Choose design → Schedule visit) and how it becomes an order.
+ * (Boutique & services → Choose design → Schedule visit) and how it becomes an order.
+ * No measurements: the tailor takes them for everyone at the home visit (contract `measurements.ts`).
  * Pure functions only; state lives in `BookingProvider`.
  */
 import { orderIdFor, quoteOrder, visitCodeFor, type OrderQuote } from '../contract';
-import { getBoutique, homeVisitAddress, tailorFor } from '../data';
+import { currentUser, getBoutique, homeVisitAddress, tailorFor } from '../data';
 import {
   boutiqueServices,
   defaultDeliverySpeed,
@@ -15,14 +16,12 @@ import {
   defaultTailorInstructions,
   defaultTimeSlot,
   defaultVisitDate,
-  measurementProfiles,
   neckStyles,
   sleeveStyles,
   timeSlots,
   visitDates,
   type BookingService,
   type DeliverySpeed,
-  type SizePreset,
 } from '../data/booking';
 import type { Order } from '../types/models';
 
@@ -40,9 +39,6 @@ export type BookingDraft = {
   boutiqueId: string;
   /** Quantity per service id. */
   quantities: Record<string, number>;
-  /** Measurement values per person (rows follow `measurementProfiles`, columns `measurementFields`). */
-  measurements: number[][];
-  presets: SizePreset[];
   design: DesignChoice;
   visitDateId: string;
   timeSlotId: string;
@@ -53,8 +49,6 @@ export type BookingDraft = {
 export const createBookingDraft = (boutiqueId = 'sri-vani'): BookingDraft => ({
   boutiqueId,
   quantities: { ...defaultServiceQuantities },
-  measurements: measurementProfiles.map(p => [...p.values]),
-  presets: measurementProfiles.map(() => 'Custom'),
   design: {
     neck: defaultNeckStyle,
     sleeve: defaultSleeveStyle,
@@ -106,17 +100,20 @@ export function designLabel(design: DesignChoice): string {
   return [neck && `${neck} neck`, sleeve && `${sleeve} sleeves`].filter(Boolean).join(' · ');
 }
 
+/** "Priya" — the people label a new booking starts with. */
+export const customerFirstName = () => currentUser.name.trim().split(/\s+/)[0] ?? currentUser.name;
+
 /** The order a confirmed booking creates (status `request` — the boutique still has to accept). */
 export function buildBookingOrder(draft: BookingDraft, orderNumber: number, bookedOn: string): Order | null {
   const summary = summarizeBooking(draft);
   if (summary.count === 0) return null;
   const boutique = getBoutique(draft.boutiqueId);
   const id = orderIdFor(orderNumber);
-  const people = measurementProfiles.map(p => p.shortName);
   return {
     id,
     item: summary.itemsLabel,
-    details: [...people, designLabel(draft.design)].filter(Boolean).join(' · '),
+    // Only the customer is known at booking — the tailor records everyone else at the visit.
+    details: [customerFirstName(), designLabel(draft.design)].filter(Boolean).join(' · '),
     boutique: boutique.name,
     boutiqueId: boutique.id,
     boutiqueImage: boutique.image,

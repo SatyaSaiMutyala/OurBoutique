@@ -24,7 +24,7 @@ export type RootStackParamList = {
   IncomingOrder: OrderParams;
   OrderDetails: OrderParams;
   VerifyVisitCode: OrderParams;
-  /** Re-check measurements + collect fabric → asks the customer to pay. */
+  /** Take measurements + collect fabric at the visit → asks the customer to pay. */
   CollectFabric: OrderParams;
   UpdateStage: OrderParams;
   DeliveryHandover: OrderParams;

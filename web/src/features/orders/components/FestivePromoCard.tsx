@@ -23,7 +23,7 @@ export function FestivePromoCard({ className = 'fu d3' }: { className?: string }
       />
       <div style={{ position: 'relative', padding: 22, maxWidth: '60%' }}>
         <b style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.heading }}>Next: festive lehenga?</b>
-        <div style={{ fontSize: 13, color: colors.heading, marginTop: 4 }}>Your measurements are saved.</div>
+        <div style={{ fontSize: 13, color: colors.heading, marginTop: 4 }}>Your tailor measures you at home — free.</div>
         <Link
           to={paths.festive}
           className="press"

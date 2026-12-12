@@ -7,8 +7,11 @@ import {
   ORDER_STATUSES,
   PARTNER_ORDERS,
   WORK_PROGRESS,
+  MEASUREMENT_FIELDS,
   WORK_STATUSES,
   findFixture,
+  hasMeasurements,
+  isCompleteMeasurement,
   isValidVisitCode,
   nextStatus,
   quoteOrder,
@@ -31,6 +34,7 @@ import {
   orderValue,
   stitchingOf,
 } from '../src/utils/orders';
+import { measurementError, sanitizeInches, stepInches, type MeasurementDraft } from '../src/utils/measurements';
 
 const order = (id: string): VendorOrder => {
   const found = seedOrders.find(o => o.id === id);
@@ -155,5 +159,52 @@ describe('lifecycle through the contract', () => {
     expect(boardColumnOf('cancelled')).toBeUndefined();
     expect(isActiveOrder({ ...order('MB1024'), stage: 'cancelled' })).toBe(false);
     ORDER_STATUSES.forEach(s => expect(typeof orderStepIndex(s)).toBe('number'));
+  });
+});
+
+describe('measurements are taken by the tailor at the visit', () => {
+  it('requests (MB1024, MB1035) and accepted orders have none', () => {
+    expect(order('MB1024').measurements).toBeUndefined();
+    expect(order('MB1035').measurements).toBeUndefined();
+    seedOrders.filter(o => !hasMeasurements(o.stage)).forEach(o => expect(o.measurements).toBeUndefined());
+  });
+
+  it('every order past the visit has all 8 fields for each item person', () => {
+    const measured = seedOrders.filter(o => hasMeasurements(o.stage));
+    expect(measured.length).toBeGreaterThan(0);
+    measured.forEach(o => {
+      expect(o.measurements).toBeDefined();
+      expect(o.measurements?.takenOn).toBeTruthy();
+      expect(o.measurements?.people.map(p => p.person)).toEqual(o.items.map(i => i.person));
+      o.measurements?.people.forEach(p => {
+        expect(p.values).toHaveLength(MEASUREMENT_FIELDS.length);
+        expect(isCompleteMeasurement(p)).toBe(true);
+      });
+    });
+  });
+
+  it('typed values keep digits and one decimal point', () => {
+    expect(sanitizeInches('36.5')).toBe('36.5');
+    expect(sanitizeInches('3a6,5.2')).toBe('36.52');
+    expect(sanitizeInches('123456')).toBe('12345');
+  });
+
+  it('−/+ moves by 0.5 within 1–80 and starts from a typical size', () => {
+    expect(stepInches('', 1, 0)).toBe('34');
+    expect(stepInches('36', 1, 0)).toBe('36.5');
+    expect(stepInches('36.3', -1, 0)).toBe('36');
+    expect(stepInches('80', 1, 0)).toBe('80');
+    expect(stepInches('1', -1, 0)).toBe('1');
+  });
+
+  it('reports the first incomplete person', () => {
+    const full = ['36', '30', '38', '14', '10', '16', '14', '6'];
+    const ok: MeasurementDraft = { person: 'Priya', values: full };
+    expect(measurementError([ok])).toBeNull();
+    expect(measurementError([ok, { person: 'Amma', values: full.map((v, i) => (i < 6 ? v : '')) }])).toBe(
+      'Fill all 8 measurements for Amma · 2 left',
+    );
+    expect(measurementError([{ person: '', values: full }])).toBe('Enter the name of person 1');
+    expect(measurementError([{ person: 'Priya', values: ['0', ...full.slice(1)] }])).toBe('Priya: Bust / Chest must be 1–80 in');
   });
 });

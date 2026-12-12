@@ -1,6 +1,6 @@
 import type { IconName } from '../../../../components/common';
 import { paths, type AccountSection } from '../../../../constants/routes';
-import { addresses, savedPaymentMethods, savedPeople } from '../../../../data/user';
+import { addresses, savedPaymentMethods } from '../../../../data/user';
 
 /*
  * Copy of the customer app's account / rewards screen data (mobile/user-app/src/data/account.ts,
@@ -8,12 +8,6 @@ import { addresses, savedPaymentMethods, savedPeople } from '../../../../data/us
  */
 
 const homeAddress = addresses.find(a => a.isDefault) ?? addresses[0];
-
-/** "Saved measurements" strip under the orders list. */
-export const savedMeasurementsSummary = {
-  title: 'Saved measurements',
-  subtitle: `${savedPeople.map(p => p.name.replace(/\s*\(Me\)/, '')).join(', ')} · reused in 1 tap`,
-};
 
 export type AccountShortcut = { key: string; label: string; icon: IconName; to: string };
 

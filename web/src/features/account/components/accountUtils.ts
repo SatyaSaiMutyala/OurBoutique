@@ -1,11 +1,9 @@
-import type { PersonMeasurements } from '../../../types/models';
+/** "Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM" */
+export const takenAtVisit = (p: { takenBy: string; takenOn: string }) => `Taken by ${p.takenBy} at your home visit on ${p.takenOn}`;
 
-/** 36 → "36" · 10.5 → "10.5" */
-export const formatMeasure = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-
-/** "Bust 36 · Waist 30 · Hip 38" (first three measurement fields). */
-export const measurementSummary = (p: PersonMeasurements) =>
-  `Bust ${formatMeasure(p.values[0])} · Waist ${formatMeasure(p.values[1])} · Hip ${formatMeasure(p.values[2])}`;
+/** Photo for a measured person: the customer's own avatar for herself, initials for everyone else. */
+export const personAvatar = (person: string, user: { name: string; avatar: string }) =>
+  person.trim().toLowerCase() === user.name.trim().toLowerCase() ? user.avatar : '';
 
 /** "Priya (Me)" → "P" — avatar fallback for people added without a photo. */
 export const initials = (name: string) =>

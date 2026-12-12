@@ -18,7 +18,7 @@ export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Boutiques: { category?: string } | undefined;
   BoutiqueDetail: { boutiqueId: string };
-  Measurements: undefined;
+  /** Booking: BoutiqueDetail → ChooseDesign → ScheduleVisit → BookingConfirmed (no measurements step). */
   ChooseDesign: undefined;
   ScheduleVisit: undefined;
   /** Pay after the tailor has taken measurements. */
@@ -27,6 +27,8 @@ export type RootStackParamList = {
   TrackOrder: { orderId: string } | undefined;
   ConfirmDelivery: { orderId: string } | undefined;
   DeliveredRate: { orderId: string } | undefined;
+  /** Read-only measurements the tailors took at home visits (Account → My measurements). */
+  MyMeasurements: undefined;
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

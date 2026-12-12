@@ -41,7 +41,7 @@ function HeaderTag({ icon, bg, fg, children }: { icon: IconName; bg: string; fg:
   );
 }
 
-/** Design "04 · Boutique & services": gallery · owner header · stats · FIRST100 · services · reviews · "Your order". */
+/** Design "04 · Boutique & services": photos (9:16 explore grid) · owner header · stats · FIRST100 · services · reviews · "Your order". */
 export function BoutiqueDetail() {
   const { boutiqueId } = useParams();
   const boutique = findBoutique(boutiqueId);

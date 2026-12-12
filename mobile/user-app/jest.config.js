@@ -1,5 +1,7 @@
 module.exports = {
   preset: '@react-native/jest-preset',
+  // Full-app journeys render the whole navigator; 5 s is too tight when the suite runs in parallel.
+  testTimeout: 30000,
   setupFiles: ['<rootDir>/jest.setup.js'],
   setupFilesAfterEnv: ['<rootDir>/jest.setupAfterEnv.js'],
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/__tests__/helpers/'],

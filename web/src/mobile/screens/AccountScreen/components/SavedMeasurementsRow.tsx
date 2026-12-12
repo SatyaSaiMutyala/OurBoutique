@@ -3,10 +3,10 @@ import { Icon } from '../../../../components/common';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
 
-type Props = { title: string; subtitle: string; editTo: string };
+type Props = { title: string; subtitle: string; viewTo: string };
 
-/** "Saved measurements · Edit" strip under the orders list. */
-export function SavedMeasurementsRow({ title, subtitle, editTo }: Props) {
+/** "My measurements · View" strip under the orders list (read-only — taken by the tailor). */
+export function SavedMeasurementsRow({ title, subtitle, viewTo }: Props) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: app.colors.surface }}>
       <Icon name="ruler" size={24} color={app.colors.primary} strokeWidth={1.8} />
@@ -19,12 +19,12 @@ export function SavedMeasurementsRow({ title, subtitle, editTo }: Props) {
         </AppText>
       </div>
       <Link
-        to={editTo}
-        aria-label="Edit saved measurements"
+        to={viewTo}
+        aria-label="View my measurements"
         className="press"
         style={{ padding: 10, margin: -10, fontFamily: app.fonts.sans, fontSize: 13, fontWeight: 700, color: app.colors.primary, textDecoration: 'none' }}
       >
-        Edit
+        View
       </Link>
     </div>
   );

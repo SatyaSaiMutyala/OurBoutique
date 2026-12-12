@@ -56,7 +56,7 @@ export function ReferralBand() {
         <div style={{ flex: '1 1 300px', minWidth: 0 }}>
           <b style={{ fontSize: 20, fontFamily: fonts.heading }}>Bring your sister, mother &amp; friends</b>
           <div style={{ fontSize: 14.5, color: colors.textBody }}>
-            Add every person to one order — separate measurements, zero mix-ups. Refer a friend and you both get ₹100.
+            Book once for everyone — the tailor measures each person at one home visit, zero mix-ups. Refer a friend and you both get ₹100.
           </div>
         </div>
         <button

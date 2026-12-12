@@ -4,7 +4,7 @@ import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { DateChip, DeliverySpeedOption, StepProgress, TimeSlotGrid } from '../../components/booking';
 import { homeVisitAddress } from '../../data';
-import { deliverySpeeds, timeSlots, visitDates, visitMonth } from '../../data/booking';
+import { BOOKING_STEPS, deliverySpeeds, timeSlots, visitDates, visitMonth } from '../../data/booking';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -28,7 +28,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
   const date = summary.visitDate;
   const slot = summary.timeSlot;
 
-  // Booking is free — the customer pays only after the tailor takes measurements.
+  // Booking is free — the tailor measures everyone at the visit, then the customer pays the final bill.
   const onConfirm = () => {
     const orderId = confirmBooking();
     if (!orderId) {
@@ -40,9 +40,12 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
 
   const header = (
     <>
-      <GradientHeader title="Schedule home visit" subtitle="Step 3 of 3 · tailor takes measurements" />
+      <GradientHeader
+        title="Schedule home visit"
+        subtitle={`Step ${BOOKING_STEPS.visit} of ${BOOKING_STEPS.total} · your tailor measures you at home`}
+      />
       <FadeIn>
-        <StepProgress step={3} total={3} />
+        <StepProgress step={BOOKING_STEPS.visit} total={BOOKING_STEPS.total} />
       </FadeIn>
     </>
   );
@@ -99,7 +102,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
         <InfoBanner
           tone="promo"
           icon="shieldCheck"
-          message="Booking is free. Pay only after the tailor takes your measurements and shares the final bill."
+          message="Booking is free. Your tailor measures you at the home visit and shares the final bill — pay only then."
         />
       </Section>
     </Screen>

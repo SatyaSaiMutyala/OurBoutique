@@ -13,7 +13,7 @@ import { colors, createStyles } from '../../theme';
 import { orderStage } from '../../utils/orders';
 import { BookingActions, type BookingAction } from './components/BookingActions';
 
-/** Booking is free — nothing is charged here. Payment happens after the tailor's measurement visit. */
+/** Booking is free — nothing is charged here. The tailor measures everyone at the home visit; payment happens after that. */
 export default function BookingConfirmedScreen({ navigation, route }: RootStackScreenProps<'BookingConfirmed'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
@@ -83,7 +83,7 @@ export default function BookingConfirmedScreen({ navigation, route }: RootStackS
         <InfoBanner
           tone="promo"
           icon="shieldCheck"
-          message="No payment now. The tailor takes your measurements at the visit, then you pay the final bill to start stitching."
+          message="No payment now. Your tailor measures you at the home visit, then you pay the final bill to start stitching."
         />
       </FadeInUp>
       <ResponsiveContainer>

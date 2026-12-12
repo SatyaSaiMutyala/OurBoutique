@@ -19,8 +19,7 @@ const CASES: Case[] = [
   { name: 'SetLocation', state: stackState('SetLocation'), expectText: /Confirm Location/ },
   { name: 'Home', state: tabState('Home'), expectText: /Book stitching/ },
   { name: 'Boutiques', state: stackState('Boutiques'), expectText: /Sri Vani Boutique/ },
-  { name: 'BoutiqueDetail', state: stackState('BoutiqueDetail', { boutiqueId: 'sri-vani' }), expectText: /Add measurements/ },
-  { name: 'Measurements', state: stackState('Measurements'), expectText: /Bust/ },
+  { name: 'BoutiqueDetail', state: stackState('BoutiqueDetail', { boutiqueId: 'sri-vani' }), expectText: /Photos/ },
   { name: 'ChooseDesign', state: stackState('ChooseDesign'), expectText: /Neck style/ },
   { name: 'ScheduleVisit', state: stackState('ScheduleVisit'), expectText: /Confirm Booking/ },
   { name: 'BookingConfirmed', state: stackState('BookingConfirmed', { orderId: 'MB1031' }), expectText: /Booking confirmed/ },
@@ -34,6 +33,7 @@ const CASES: Case[] = [
   { name: 'Orders', state: tabState('Orders'), expectText: /My orders/ },
   { name: 'Rewards', state: tabState('Rewards'), expectText: /Scratch cards/ },
   { name: 'Account', state: tabState('Account'), expectText: /Priya Sharma/ },
+  { name: 'MyMeasurements', state: stackState('MyMeasurements'), expectText: /Taken by Lakshmi Devi at your home visit/ },
 ];
 
 const DEVICE_NAMES = Object.keys(DEVICES) as DeviceName[];

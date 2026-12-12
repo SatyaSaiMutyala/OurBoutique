@@ -10,8 +10,8 @@ import { NEXT_ORDER_NUMBER, nextStatus, type OrderEvent } from '../contract';
 import { findBoutique } from '../data/boutiques';
 import { findLook } from '../data/looks';
 import { seedOrders } from '../data/orders';
-import { currentUser, savedPeople } from '../data/user';
-import type { Order, PersonMeasurements, Speed, User } from '../types/models';
+import { currentUser } from '../data/user';
+import type { Order, Speed, User } from '../types/models';
 
 /* ─── State ──────────────────────────────────────────────────── */
 
@@ -19,8 +19,6 @@ export type BookingDraft = {
   boutiqueId: string;
   /** serviceId → qty */
   quantities: Record<string, number>;
-  people: PersonMeasurements[];
-  activePersonId: string;
   neckIndex: number;
   /** Index into REFERENCE_PHOTOS, or null when none / own upload used. */
   referenceIndex: number | null;
@@ -46,8 +44,6 @@ export type State = {
 const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
   boutiqueId,
   quantities: { ...DEFAULT_QUANTITIES },
-  people: savedPeople.map(p => ({ ...p, values: [...p.values] })),
-  activePersonId: savedPeople[0].id,
   neckIndex: DEFAULT_NECK,
   referenceIndex: DEFAULT_REFERENCE,
   referenceLookId: null,
@@ -73,10 +69,6 @@ export type Action =
   | { type: 'booking/patch'; patch: Partial<BookingDraft> }
   | { type: 'booking/selectBoutique'; boutiqueId: string }
   | { type: 'booking/setQty'; serviceId: string; qty: number }
-  | { type: 'booking/setMeasurement'; personId: string; field: number; value: number }
-  | { type: 'booking/setPersonValues'; personId: string; values: number[] }
-  | { type: 'booking/addPerson'; person: PersonMeasurements }
-  | { type: 'booking/removePerson'; personId: string }
   | { type: 'booking/startFromLook'; lookId: string }
   | { type: 'booking/reset' }
   | { type: 'orders/add'; order: Order }
@@ -102,33 +94,6 @@ export function reducer(state: State, action: Action): State {
         ...state,
         booking: { ...b, quantities: { ...b.quantities, [action.serviceId]: Math.max(0, Math.min(20, action.qty)) } },
       };
-    case 'booking/setMeasurement':
-      return {
-        ...state,
-        booking: {
-          ...b,
-          people: b.people.map(p =>
-            p.id === action.personId
-              ? { ...p, values: p.values.map((v, i) => (i === action.field ? Math.max(0, action.value) : v)) }
-              : p,
-          ),
-        },
-      };
-    case 'booking/setPersonValues':
-      return {
-        ...state,
-        booking: { ...b, people: b.people.map(p => (p.id === action.personId ? { ...p, values: [...action.values] } : p)) },
-      };
-    case 'booking/addPerson':
-      return { ...state, booking: { ...b, people: [...b.people, action.person], activePersonId: action.person.id } };
-    case 'booking/removePerson': {
-      const people = b.people.filter(p => p.id !== action.personId);
-      if (people.length === 0) return state;
-      return {
-        ...state,
-        booking: { ...b, people, activePersonId: b.activePersonId === action.personId ? people[0].id : b.activePersonId },
-      };
-    }
     case 'booking/startFromLook': {
       const look = findLook(action.lookId);
       if (!look) return state;

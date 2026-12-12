@@ -98,7 +98,8 @@ see [`docs/ORDER_FLOW.md`](../../../docs/ORDER_FLOW.md) (repo root). Its code li
 ## Payment rule (same as the user app)
 
 Booking is **free** for the customer. The partner accepts the request, visits, verifies the visit
-code, re-checks measurements and collects the fabric (`submitMeasurements`). The customer then
+code, takes every person's measurements (customers never enter them while booking) and collects
+the fabric (`submitMeasurements` stores an `OrderMeasurements` on the order). The customer then
 pays the order amount in their app (`awaitingPayment` → `fabricCollected`). Only after payment does
 stitching start. There is **no** advance and **no** balance to collect at delivery.
 Until the backend exists, the customer's payment and delivery confirmation are simulated by

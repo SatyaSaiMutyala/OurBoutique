@@ -5,14 +5,31 @@ import { renderApp, setViewport, VIEWPORTS } from './renderApp';
 
 const first = <T,>(items: T[]) => items[0];
 
+/** No people pickers, measurement inputs, size presets or "re-measure" copy on the booking pages. */
+function expectNoMeasurementsUi() {
+  expect(screen.queryByText(/’s measurements/i)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Add person|Video guide/i })).toBeNull();
+  expect(screen.queryByRole('spinbutton')).toBeNull();
+  expect(screen.queryByText(/re-measure/i)).toBeNull();
+}
+
 describe('customer flows', () => {
-  it('books for free: boutique → measurements → review → request sent → boutique accepts → cancel', async () => {
+  it('books for free without measurements: boutique → design & visit → review → request sent → boutique accepts → cancel', async () => {
     setViewport(VIEWPORTS.desktop);
     const user = userEvent.setup();
     renderApp('/boutiques/sri-vani');
 
-    await user.click(first(await screen.findAllByText(/Continue to measurements/i)));
-    expect(await screen.findByText(/’s measurements/i)).toBeInTheDocument();
+    const cta = (await screen.findAllByRole('link', { name: /^Continue/i })).find(a => a.getAttribute('href') === '/book');
+    expect(cta).toBeDefined();
+    await user.click(cta!);
+    // /book: Design + Schedule visit only — the tailor measures at the home visit.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Design' })).toBeInTheDocument();
+    expect(screen.getByText(/Your tailor measures you at the home visit — free/)).toBeInTheDocument();
+    expectNoMeasurementsUi();
+    const stepper = screen.getByRole('list', { name: 'Booking progress' });
+    expect(within(stepper).queryByText(/Measurements/i)).toBeNull();
+    expect(within(stepper).getByText('Design')).toBeInTheDocument();
+    expect(within(stepper).getByText('Schedule visit')).toBeInTheDocument();
     // Free booking: no advance anywhere.
     expect(screen.queryByText(/40%|advance|₹690/i)).toBeNull();
     // Contract pricing: Blouse × 2 ₹1,400 + home visit ₹100 = ₹1,500 (no platform fee).
@@ -21,6 +38,8 @@ describe('customer flows', () => {
 
     await user.click(first(screen.getAllByRole('link', { name: /^Continue/i })));
     expect(await screen.findByText(/Review your booking/i)).toBeInTheDocument();
+    expect(screen.queryByText(/People & measurements/i)).toBeNull();
+    expectNoMeasurementsUi();
 
     await user.click(first(screen.getAllByRole('button', { name: /Confirm booking/i })));
     // New bookings are requests until the boutique accepts (demo: after DEMO_PARTNER_ACCEPTS_AFTER_MS).
@@ -37,6 +56,9 @@ describe('customer flows', () => {
     expect(trackNew).toBeDefined();
     await user.click(trackNew!);
     expect(await screen.findByText(/Accepted by Sri Vani Boutique/i)).toBeInTheDocument();
+    // Booked for the customer herself; measurements come at the visit.
+    expect(screen.getByText(/Your tailor takes measurements at the home visit/)).toBeInTheDocument();
+    expect(screen.queryByText('Your measurements')).toBeNull();
     await user.click(screen.getByRole('button', { name: /^Cancel booking$/i }));
     const dialog = await screen.findByRole('dialog', { name: /Cancel this booking\?/i });
     expect(within(dialog).getByText(/nothing has been charged/i)).toBeInTheDocument();
@@ -91,6 +113,43 @@ describe('customer flows', () => {
     await user.click(first(screen.getAllByRole('radio', { name: /^5 stars$/i })));
     await user.click(submit);
     expect(await screen.findByText(/Thanks, Priya!/i)).toBeInTheDocument();
+  });
+
+  it('tracks MB1024 with the tailor’s measurements for Priya and Amma', async () => {
+    setViewport(VIEWPORTS.laptop);
+    renderApp('/orders/MB1024');
+    expect(await screen.findByText('Your measurements')).toBeInTheDocument();
+    expect(screen.getByText('Taken by Lakshmi Devi · Wed, 3 Dec · 4:30 PM')).toBeInTheDocument();
+    const priya = screen.getByRole('region', { name: "Priya's measurements" });
+    const amma = screen.getByRole('region', { name: "Amma's measurements" });
+    expect(within(priya).getAllByRole('term')).toHaveLength(8);
+    expect(within(priya).getByText('Bust / Chest').nextElementSibling).toHaveTextContent('36 in');
+    expect(within(priya).getByText('Neck depth front').nextElementSibling).toHaveTextContent('6 in');
+    expect(within(amma).getByText('Bust / Chest').nextElementSibling).toHaveTextContent('38 in');
+    expect(within(amma).getByText('Neck depth front').nextElementSibling).toHaveTextContent('7 in');
+    expect(screen.queryByText(/Your tailor takes measurements at the home visit/)).toBeNull();
+  });
+
+  it('shows the visit note on MB1031 before the tailor has measured', async () => {
+    setViewport(VIEWPORTS.laptop);
+    renderApp('/orders/MB1031');
+    expect(await screen.findByText(/Your tailor takes measurements at the home visit/)).toBeInTheDocument();
+    expect(screen.queryByText('Your measurements')).toBeNull();
+  });
+
+  it('shows the tailor’s measurements read-only under Account → measurements', async () => {
+    setViewport(VIEWPORTS.laptop);
+    renderApp('/account/measurements');
+    expect(await screen.findByRole('heading', { level: 2, name: 'My measurements' })).toBeInTheDocument();
+    const priya = screen.getByRole('listitem', { name: "Priya's measurements" });
+    const amma = screen.getByRole('listitem', { name: "Amma's measurements" });
+    expect(within(priya).getByText(/Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM/)).toBeInTheDocument();
+    expect(within(priya).getByRole('link', { name: 'order #MB1024' })).toHaveAttribute('href', '/orders/MB1024');
+    expect(within(priya).getByText('36 in')).toBeInTheDocument();
+    expect(within(amma).getByText('38 in')).toBeInTheDocument();
+    expect(within(priya).getByText('Sleeve length')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Edit|Add person/i })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('logs out, protects pages, and signs back in with OTP', async () => {

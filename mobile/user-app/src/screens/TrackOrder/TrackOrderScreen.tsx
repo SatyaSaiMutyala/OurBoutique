@@ -5,7 +5,8 @@ import { FadeInUp } from '../../components/animations';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { ConfirmSheet, useSnackbar } from '../../components/feedback';
 import { OrderStatusStepper, OrderTimeline, TailorCard, VisitCodeCard } from '../../components/orders';
-import { canCustomerCancel, type CustomerStage } from '../../contract';
+import { canCustomerCancel, hasMeasurements, type CustomerStage } from '../../contract';
+import { measuredAtVisitNote } from '../../data/booking';
 import { deliveryAgentPhone, orderFabric, orderJourney } from '../../data/tracking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -15,6 +16,7 @@ import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
 import { ORDER_STEPS, orderStage, orderTotal, stageIndex, workProgress } from '../../utils/orders';
 import { FabricSummary } from './components/FabricSummary';
+import { OrderMeasurements } from './components/OrderMeasurements';
 
 /** Stage-specific status strip at the top of the page. */
 function statusBanner(order: Order, stage: CustomerStage, amount: string): Omit<InfoBannerProps, 'right'> {
@@ -173,6 +175,16 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
             onChat={() => showSnackbar({ message: `Chat with ${order.tailor.name} is coming soon`, type: 'info' })}
           />
         </FadeInUp>
+      )}
+
+      {stage !== 'cancelled' && !hasMeasurements(order.status) && (
+        <FadeInUp index={2} style={styles.gap}>
+          <InfoBanner tone="tip" icon="ruler" message={measuredAtVisitNote} />
+        </FadeInUp>
+      )}
+
+      {hasMeasurements(order.status) && order.measurements && (
+        <OrderMeasurements measurements={order.measurements} animateIndex={2} />
       )}
 
       <Section title="Order journey">

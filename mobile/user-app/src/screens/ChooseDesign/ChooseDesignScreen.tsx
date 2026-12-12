@@ -1,10 +1,12 @@
 import { View } from 'react-native';
-import { Button, Section, TextField } from '../../components/common';
+import { Button, InfoBanner, Section, TextField } from '../../components/common';
 import { GradientHeader, ResponsiveGrid, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { PillChip, StepProgress, StyleOptionCard } from '../../components/booking';
 import {
+  BOOKING_STEPS,
   instructionChips,
+  measuredAtVisitNote,
   neckStyles,
   referencePhotos,
   sleeveStyles,
@@ -41,7 +43,7 @@ function StyleGrid({ options, value, onChange }: StyleGridProps) {
 export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<'ChooseDesign'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { draft, updateDesign } = useBooking();
+  const { draft, summary, updateDesign } = useBooking();
   const { neck, sleeve, referencePhoto: photo, instructions, addedChips } = draft.design;
 
   const toggleChip = (chip: string) => {
@@ -63,9 +65,12 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
 
   const header = (
     <>
-      <GradientHeader title="Choose design" subtitle="Step 2 of 3 · for both blouses" />
+      <GradientHeader
+        title="Choose design"
+        subtitle={`Step ${BOOKING_STEPS.design} of ${BOOKING_STEPS.total} · ${summary.itemsLabel || 'your outfit'}`}
+      />
       <FadeIn>
-        <StepProgress step={2} total={3} />
+        <StepProgress step={BOOKING_STEPS.design} total={BOOKING_STEPS.total} />
       </FadeIn>
     </>
   );
@@ -78,7 +83,11 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
 
   return (
     <Screen header={header} footer={footer}>
-      <Section title="Neck style" first>
+      <FadeIn>
+        <InfoBanner tone="tip" icon="ruler" message={`${measuredAtVisitNote} — nothing to measure now.`} />
+      </FadeIn>
+
+      <Section title="Neck style">
         <StyleGrid options={neckStyles} value={neck} onChange={id => updateDesign({ neck: id })} />
       </Section>
 

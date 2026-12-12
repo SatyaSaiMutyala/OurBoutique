@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { IconName } from '../components/common';
-import type { OrderStatus } from '../contract';
+import type { OrderMeasurements, OrderStatus } from '../contract';
 
 export type User = {
   id: string;
@@ -54,7 +54,7 @@ export type Order = {
   id: string;
   /** "Blouse × 2" */
   item: string;
-  /** "Priya · Amma · Pink & Blue" */
+  /** "Priya · Amma · Pink & Blue" — a new booking starts with just the customer's first name. */
   details: string;
   boutique: string;
   boutiqueId: string;
@@ -71,7 +71,8 @@ export type Order = {
   bookedOn: string;
   visit: { date: string; time: string; code: string; address: string };
   tailor: Tailor;
-  measuredOn?: string;
+  /** Taken by the tailor at the home visit (partner app) — never entered by the customer. */
+  measurements?: OrderMeasurements;
   paidOn?: string;
   transactionId?: string;
   readyBy?: string;

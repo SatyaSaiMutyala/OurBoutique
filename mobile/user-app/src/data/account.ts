@@ -1,11 +1,26 @@
 import type { IconName } from '../components/common';
+import type { profileMeasurements } from '../contract';
 import { homeAddress } from './user';
 
-/** "Saved measurements" strip under the orders list. */
-export const savedMeasurementsSummary = {
-  title: 'Saved measurements',
-  subtitle: 'Priya, Amma · reused in 1 tap',
-};
+/** One person on Account → My measurements (latest measurements the tailors took; contract `profileMeasurements`). */
+export type ProfileMeasurement = ReturnType<typeof profileMeasurements>[number];
+
+/** Empty state — customers never enter measurements themselves. */
+export const noMeasurementsMessage = 'No measurements yet — your tailor takes them at the home visit.';
+
+/** "Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM" */
+export const takenAtVisitLabel = (m: Pick<ProfileMeasurement, 'takenBy' | 'takenOn'>) =>
+  `Taken by ${m.takenBy} at your home visit on ${m.takenOn}`;
+
+/** "My measurements" strip under the orders list — read-only, from the tailors' visits. */
+export function savedMeasurementsSummary(profile: ProfileMeasurement[]) {
+  return {
+    title: 'My measurements',
+    subtitle: profile.length
+      ? `${profile.map(p => p.person).join(', ')} · taken by your tailor`
+      : 'Your tailor takes them at the home visit',
+  };
+}
 
 export type AccountShortcutKey = 'orders' | 'sizes' | 'saved' | 'rewards';
 

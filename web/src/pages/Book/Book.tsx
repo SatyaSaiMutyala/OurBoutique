@@ -6,14 +6,14 @@ import { paths } from '../../constants/routes';
 import { BookingStepper } from '../../features/booking/components/BookingStepper';
 import { BookingSummaryCard } from '../../features/booking/components/BookingSummaryCard';
 import { DesignSection } from '../../features/booking/components/DesignSection';
+import { MeasuredAtVisitNote } from '../../features/booking/components/MeasuredAtVisitNote';
 import { MobileCtaBar } from '../../features/booking/components/MobileCtaBar';
-import { PeopleSection } from '../../features/booking/components/PeopleSection';
 import { ScheduleVisitSection } from '../../features/booking/components/ScheduleVisitSection';
 import { BOOKING_COLUMNS_SPACING, BOOKING_PAGE_PB, STICKY_SUMMARY_SX } from '../../features/booking/utils/layout';
 import { useEmptyCartGuard } from '../../features/booking/utils/useEmptyCartGuard';
 import { useBooking } from '../../store';
 
-/** Book — measurements, design & visit (design 05). Booking is free; the CTA leads to Review & confirm. */
+/** Book — design & visit (design 05); the tailor takes measurements at the home visit. Booking is free; the CTA leads to Review & confirm. */
 export function BookingFlow() {
   const { summary } = useBooking();
   const empty = useEmptyCartGuard();
@@ -37,7 +37,7 @@ export function BookingFlow() {
       <Box component="section" className="wrap" sx={{ pt: 3, pb: BOOKING_PAGE_PB }}>
         <GridContainer spacing={BOOKING_COLUMNS_SPACING}>
           <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
-            <PeopleSection />
+            <MeasuredAtVisitNote />
             <DesignSection />
             <ScheduleVisitSection />
           </GridItem>
@@ -49,7 +49,7 @@ export function BookingFlow() {
                     Continue
                   </Button>
                 }
-                footnote="Free booking · free re-measure at visit"
+                footnote="Free booking · tailor measures you at home"
               />
             </Box>
           </GridItem>

@@ -71,8 +71,24 @@ describe('phone UI · account, login & 404', () => {
     expect(await screen.findByRole('group', { name: 'Total won: ₹175' })).toBeInTheDocument();
   });
 
+  it('measurements page shows what the tailor took, read-only, with links to the order', async () => {
+    const user = userEvent.setup();
+    renderApp('/account/measurements');
+    expect(await screen.findByRole('heading', { level: 1, name: 'My measurements' })).toBeInTheDocument();
+    expect(screen.getByText('2 people · taken by your tailor')).toBeInTheDocument();
+    const priya = screen.getByRole('region', { name: "Priya's measurements" });
+    const amma = screen.getByRole('region', { name: "Amma's measurements" });
+    expect(within(priya).getAllByRole('term')).toHaveLength(8);
+    expect(within(priya).getByText('Bust / Chest').nextElementSibling).toHaveTextContent('36 in');
+    expect(within(amma).getByText('Waist').nextElementSibling).toHaveTextContent('32 in');
+    expect(within(amma).getByText(/Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Edit|Add person/ })).toBeNull();
+    expect(screen.queryByTestId('bottom-tab-bar')).toBeNull();
+    await user.click(within(priya).getByRole('link', { name: 'order #MB1024' }));
+    await expectLocation('/orders/MB1024');
+  });
+
   it.each([
-    ['measurements', 'Saved measurements', /Edit measurements for Priya/],
     ['addresses', 'Saved addresses', /Edit Home address/],
     ['payments', 'Payment methods', /Remove PhonePe UPI/],
     ['help', 'Help & support', /Do I pay anything when I book\?/],

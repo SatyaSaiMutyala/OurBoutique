@@ -59,7 +59,7 @@ export default function PaymentScreen({ navigation, route }: RootStackScreenProp
         <InfoBanner
           tone="promo"
           icon="ruler"
-          message={`${order.tailor.name} took your measurements on ${order.measuredOn ?? order.visit.date}. Pay now to start stitching.`}
+          message={`Measured by ${order.measurements?.takenBy ?? order.tailor.name} on ${order.measurements?.takenOn ?? order.visit.date}. Pay now to start stitching.`}
         />
       </FadeInUp>
 
