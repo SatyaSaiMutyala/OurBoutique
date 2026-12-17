@@ -34,6 +34,10 @@ const CASES: Case[] = [
   { name: 'UpdateStage', state: stackState('UpdateStage', { orderId: 'MB1032' }), expectText: /Save stage/ },
   { name: 'DeliveryHandover', state: stackState('DeliveryHandover', { orderId: 'MB1028' }), expectText: /Request Customer Confirmation/ },
   { name: 'OrderDelivered', state: stackState('OrderDelivered', { orderId: 'MB1011' }), expectText: /Order delivered!/ },
+  { name: 'PricesBank (manage)', state: stackState('PricesBank', { mode: 'manage' }), expectText: /Save prices/ },
+  { name: 'KycDocuments (manage)', state: stackState('KycDocuments', { mode: 'manage' }), expectText: /^Done$/ },
+  { name: 'ShopGallery', state: stackState('ShopGallery'), expectText: /Trial room/ },
+  { name: 'Reviews', state: stackState('Reviews'), expectText: /Beautiful gown/ },
 ];
 
 const DEVICE_NAMES = Object.keys(DEVICES) as DeviceName[];

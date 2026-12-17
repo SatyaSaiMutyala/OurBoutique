@@ -1,5 +1,10 @@
 /* Icon paths extracted 1:1 from the design (24×24 viewBox, stroke icons). Shared with the mobile apps. */
 export const iconPaths = {
+  homeFilled: 'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
+  shopFront: 'M3 9.5L4.6 4h14.8L21 9.5M3 9.5h18M3 9.5a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M4.5 12v8.5h15V12M9.5 20.5V15h5v5.5',
+  bag: 'M5.5 8h13l-1 12.5a1 1 0 01-1 .9H7.5a1 1 0 01-1-.9L5.5 8zM9 8V6.5a3 3 0 016 0V8',
+  arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   bank: 'M3 9l9-5 9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
   barChart: 'M4 20V11M10 20V5M16 20v-7M3 20h18',
   bell: 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',

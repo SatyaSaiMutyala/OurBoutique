@@ -5,16 +5,23 @@ import { AppText, Button, Section } from '../../components/common';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
-import { extraCharges, linkedBank, servicePrices, type ServicePrice } from '../../data/onboarding';
+import { extraCharges, linkedBank, type ServicePrice } from '../../data/onboarding';
+import { usePartner } from '../../store';
 import { formatINR } from '../../utils/format';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { BankAccountRow, ServicePriceRow } from './components';
 
-export default function PricesBankScreen({ navigation }: RootStackScreenProps<'PricesBank'>) {
+export default function PricesBankScreen({ navigation, route }: RootStackScreenProps<'PricesBank'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const [services, setServices] = useState<ServicePrice[]>(servicePrices);
+  const { services: saved, saveServices } = usePartner();
+  // From Home / Store once live: edit prices and go back (not sign-up steps 4–5).
+  const managing = route.params?.mode === 'manage';
+  const [services, setServices] = useState<ServicePrice[]>(saved);
+  // Mirrors `services` so a price committed during submit is saved too.
+  const servicesRef = useRef(services);
+  servicesRef.current = services;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   // Mirrors editingId synchronously so blur + submit don't commit twice.
@@ -36,7 +43,9 @@ export default function PricesBankScreen({ navigation }: RootStackScreenProps<'P
       showSnackbar({ message: `Enter a price for ${service?.name ?? 'this service'}`, type: 'error' });
       return;
     }
-    setServices(list => list.map(item => (item.id === id ? { ...item, price } : item)));
+    const next = servicesRef.current.map(item => (item.id === id ? { ...item, price } : item));
+    servicesRef.current = next;
+    setServices(next);
   };
 
   const startEdit = (service: ServicePrice) => {
@@ -46,14 +55,24 @@ export default function PricesBankScreen({ navigation }: RootStackScreenProps<'P
     setEditingId(service.id);
   };
 
-  const toggle = (id: string, enabled: boolean) =>
-    setServices(list => list.map(item => (item.id === id ? { ...item, enabled } : item)));
+  const toggle = (id: string, enabled: boolean) => {
+    const next = servicesRef.current.map(item => (item.id === id ? { ...item, enabled } : item));
+    servicesRef.current = next;
+    setServices(next);
+  };
 
   const handleSubmit = () => {
     if (editingRef.current) commit(editingRef.current);
     Keyboard.dismiss();
-    if (!services.some(item => item.enabled)) {
+    const list = servicesRef.current;
+    if (!list.some(item => item.enabled)) {
       showSnackbar({ message: 'Turn on at least one service to continue', type: 'error' });
+      return;
+    }
+    saveServices(list);
+    if (managing) {
+      showSnackbar({ message: 'Prices saved · customers see them now', type: 'success' });
+      navigation.goBack();
       return;
     }
     navigation.navigate(Routes.Approved);
@@ -61,10 +80,15 @@ export default function PricesBankScreen({ navigation }: RootStackScreenProps<'P
 
   return (
     <Screen
-      header={<GradientHeader title="Services & prices" subtitle="Step 4–5 of 5 · customers see these" />}
+      header={
+        <GradientHeader
+          title="Services & prices"
+          subtitle={managing ? 'Customers see these prices' : 'Step 4–5 of 5 · customers see these'}
+        />
+      }
       footer={
         <StickyFooter>
-          <Button title="Submit for Approval" onPress={handleSubmit} />
+          <Button title={managing ? 'Save prices' : 'Submit for Approval'} onPress={handleSubmit} />
         </StickyFooter>
       }
     >

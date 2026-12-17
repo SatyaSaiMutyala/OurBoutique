@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { app } from '../../../theme';
-import { BORDER_ACCENT, srOnly } from './authStyles';
+import { srOnly } from './authStyles';
 
 type Props = {
   value: string;
@@ -12,7 +12,7 @@ type Props = {
 /**
  * Row of OTP digit boxes (the app's OtpInput) driven by one real one-time-code input laid over
  * the boxes, so SMS autofill and the phone's numeric keyboard work.
- * Active box = brand border, filled = pink tint, empty = soft border.
+ * Active box = plum border, filled = pink tint, empty = soft lavender.
  */
 export function OtpInput({ value, onChange, length = 4 }: Props) {
   const id = useId();
@@ -32,9 +32,10 @@ export function OtpInput({ value, onChange, length = 4 }: Props) {
               style={{
                 flex: 1,
                 height: 60,
-                borderRadius: 12,
-                border: `2px solid ${active ? app.colors.primary : digit ? BORDER_ACCENT : app.colors.borderStrong}`,
-                background: digit ? app.colors.surfaceSelected : app.colors.white,
+                borderRadius: 16,
+                border: `${active ? 2 : 1.5}px solid ${active ? app.brand.plum : digit ? app.colors.borderAccent : app.brand.cardBorder}`,
+                background: digit ? app.brand.pinkCard : active ? '#fff' : app.brand.lavenderCard,
+                boxShadow: active ? `0 0 0 4px ${app.brand.chipTile}` : 'none',
                 boxSizing: 'border-box',
                 display: 'flex',
                 alignItems: 'center',
@@ -42,7 +43,7 @@ export function OtpInput({ value, onChange, length = 4 }: Props) {
                 fontFamily: app.fonts.sans,
                 fontSize: 26,
                 fontWeight: 700,
-                color: app.colors.text,
+                color: app.brand.plum,
               }}
             >
               {digit}

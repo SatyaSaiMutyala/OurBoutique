@@ -1,3 +1,3 @@
 export { RootNavigator } from './RootNavigator';
 export { Routes } from './routes';
-export type { RootStackParamList, MainTabParamList, RootStackScreenProps, MainTabScreenProps } from './types';
+export type { RootStackParamList, MainTabParamList, RootStackScreenProps, MainTabScreenProps, OrdersTabKey, AuthMode } from './types';

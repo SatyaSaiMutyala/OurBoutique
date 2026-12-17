@@ -47,8 +47,9 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
   const [filter, setFilter] = useState<Filter>('all');
 
   const active = useMemo(() => orders.filter(isActiveOrder), [orders]);
+  // The board starts at the visit (awaiting payment); accepted orders wait on Orders → Active.
   const board = useMemo(() => active.filter(o => boardColumnOf(o.stage)), [active]);
-  const dueTodayCount = active.filter(FILTERS.dueToday).length;
+  const dueTodayCount = board.filter(FILTERS.dueToday).length;
 
   const chips: FilterChip<Filter>[] = [
     { key: 'all', label: 'All', count: board.length },
@@ -77,13 +78,13 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
     <>
       <GradientHeader
         title="Work board"
-        subtitle={`${active.length} active orders · ${dueTodayCount} due today`}
+        subtitle={`${board.length} active orders · ${dueTodayCount} due today`}
         showBack={false}
         right={
           <IconButton
             icon="search"
             accessibilityLabel="Search"
-            onPress={() => showSnackbar({ message: 'Search coming soon', type: 'info' })}
+            onPress={() => showSnackbar({ message: 'Search by customer or order # comes with the live app · use the filters below', type: 'info' })}
           />
         }
       />

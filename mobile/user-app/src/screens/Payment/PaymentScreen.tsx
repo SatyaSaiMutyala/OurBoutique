@@ -8,7 +8,7 @@ import { BillDetails, PayButton, PaymentMethodOption } from '../../components/or
 import { billLines, paymentMethods } from '../../data/payments';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import { useAccount, useOrder, useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
 import { orderTotal } from '../../utils/orders';
@@ -20,7 +20,8 @@ export default function PaymentScreen({ navigation, route }: RootStackScreenProp
   const { showSnackbar } = useSnackbar();
   const { payForOrder } = useOrders();
   const order = useOrder(route.params.orderId);
-  const [methodIndex, setMethodIndex] = useState(0);
+  const { defaultPaymentMethodId } = useAccount();
+  const [methodIndex, setMethodIndex] = useState(() => Math.max(0, paymentMethods.findIndex(m => m.id === defaultPaymentMethodId)));
   const method = paymentMethods[methodIndex];
   const amount = formatINR(orderTotal(order));
 

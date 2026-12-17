@@ -27,6 +27,10 @@ export type IconButtonProps = {
   strokeWidth?: number;
   /** Yellow pulsing notification dot. */
   dot?: boolean;
+  /** Toggle buttons (e.g. Save): sets aria-pressed. */
+  pressed?: boolean;
+  /** Icon fill (e.g. a filled heart when saved). */
+  fill?: string;
 };
 
 /** Round icon-only button (header actions, back, call / chat) — mirrors the app's IconButton. */
@@ -42,6 +46,8 @@ export function IconButton({
   color,
   strokeWidth = 2,
   dot,
+  pressed,
+  fill,
 }: IconButtonProps) {
   const fg = appColor(color) ?? (variant === 'glass' || variant === 'plain' ? app.colors.white : app.colors.primary);
   const css: CSSProperties = {
@@ -61,7 +67,7 @@ export function IconButton({
   };
   const inner = (
     <>
-      <Icon name={icon} size={iconSize} color={fg} strokeWidth={strokeWidth} />
+      <Icon name={icon} size={iconSize} color={fg} strokeWidth={strokeWidth} fill={fill} />
       {dot && (
         <span
           className="pulse"
@@ -82,7 +88,7 @@ export function IconButton({
   if (to) return <Link to={to} aria-label={label} className="press" style={css}>{inner}</Link>;
   if (href) return <a href={href} aria-label={label} className="press" style={css}>{inner}</a>;
   return (
-    <button type="button" aria-label={label} className="press" style={css} onClick={onClick}>
+    <button type="button" aria-label={label} aria-pressed={pressed} className="press" style={css} onClick={onClick}>
       {inner}
     </button>
   );

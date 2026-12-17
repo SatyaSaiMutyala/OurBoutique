@@ -92,7 +92,7 @@ export type HowStep = { icon: IconName; title: string; text: string };
 
 export const howItWorksSteps: HowStep[] = [
   { icon: 'store', title: 'Choose a boutique', text: 'Compare ratings, prices and photos of real work.' },
-  { icon: 'image', title: 'Pick your design', text: 'Neck style, a reference photo and notes — no measuring needed.' },
+  { icon: 'image', title: 'Pick your design', text: 'A reference photo and notes — no measuring needed.' },
   {
     icon: 'home',
     title: 'Home visit & measurements',
@@ -138,12 +138,12 @@ export const homePromos: HomePromo[] = [
     badge: 'FESTIVE WEEK',
     badgeIcon: 'gift',
     badgeBg: '#FFD7E8',
-    badgeFg: '#7A0A4E',
+    badgeFg: '#4A0840',
     title: 'Bridal & Festive Edit',
     text: 'Maggam blouses, lehengas & gowns. Up to 25% off at 120+ boutiques.',
     cta: 'Explore the edit →',
-    ctaColor: '#8E1655',
-    bg: 'linear-gradient(160deg,#A3196A 0%,#7A0A4E 70%,#660C33 100%)',
+    ctaColor: '#6E0A5E',
+    bg: 'linear-gradient(160deg,#8E0A78 0%,#6E0A5E 70%,#4A0840 100%)',
     image: images.looks.goldMaggamBride,
     imageAlt: 'Woman in a gold embroidered blouse',
     to: paths.festive,

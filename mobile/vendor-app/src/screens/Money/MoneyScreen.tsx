@@ -11,6 +11,8 @@ import { COMMISSION_RATE, monthlyEarnings } from '../../data/money';
 import { partner } from '../../data/partner';
 import { formatINR } from '../../utils/format';
 import type { MainTabScreenProps } from '../../navigation/types';
+import { Routes } from '../../navigation/routes';
+import type { Transaction } from '../../types/models';
 import { BalanceHeader } from './components/BalanceHeader';
 
 /** The month the live wallet figures belong to (last bar of the chart). */
@@ -19,11 +21,17 @@ const CURRENT_MONTH = monthlyEarnings[monthlyEarnings.length - 1].month;
 const bankShort = `${partner.bank.name.split(' ')[0]} ··${partner.bank.last4}`;
 
 /** Design 17 · Money — balance, monthly earnings chart, summary and transactions. */
-export default function MoneyScreen(_props: MainTabScreenProps<'Money'>) {
+export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>) {
   const styles = useStyles();
   const { select } = useResponsive();
   const { showSnackbar } = useSnackbar();
-  const { wallet, transactions, withdraw } = useOrders();
+  const { wallet, transactions, withdraw, getOrder } = useOrders();
+
+  /** Earnings open their order ("#MB1011 · Sneha Reddy") when it's on this device. */
+  const orderOf = (t: Transaction) => {
+    const id = t.kind === 'earning' ? /#(MB\d+)/.exec(t.title)?.[1] : undefined;
+    return id ? getOrder(id) : undefined;
+  };
   const [selected, setSelected] = useState(CURRENT_MONTH);
 
   // The current month follows the live wallet so delivered orders show up immediately.
@@ -87,11 +95,18 @@ export default function MoneyScreen(_props: MainTabScreenProps<'Money'>) {
           </AppText>
         ) : (
           <ResponsiveGrid columns={{ phone: 1, largeTablet: 2 }}>
-            {transactions.map((t, i) => (
-              <FadeInUp key={t.id} index={Math.min(4 + i, 9)}>
-                <TransactionRow transaction={t} divider={i >= columns} />
-              </FadeInUp>
-            ))}
+            {transactions.map((t, i) => {
+              const order = orderOf(t);
+              return (
+                <FadeInUp key={t.id} index={Math.min(4 + i, 9)}>
+                  <TransactionRow
+                    transaction={t}
+                    divider={i >= columns}
+                    onPress={order ? () => navigation.navigate(Routes.OrderDetails, { orderId: order.id }) : undefined}
+                  />
+                </FadeInUp>
+              );
+            })}
           </ResponsiveGrid>
         )}
       </FadeInUp>

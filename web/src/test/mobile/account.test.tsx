@@ -1,57 +1,105 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { CssBaseline, ThemeProvider } from '@mui/material';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SnackbarProvider } from '../../components/feedback';
+import AppRoutes from '../../routes/AppRoutes';
+import { AppStoreProvider, useShopOrders } from '../../store';
+import theme from '../../theme';
+import { LocationProbe } from '../LocationProbe';
 import { renderApp, setViewport, VIEWPORTS } from '../renderApp';
 
 const location = () => screen.getByTestId('location').getAttribute('data-location');
 const expectLocation = (path: string) => waitFor(() => expect(location()).toBe(path));
 const tabBar = async () => screen.findByTestId('bottom-tab-bar');
 
+/** Places a shop order from the seeded bag (test-only trigger outside the routes). */
+function PlaceShopOrder() {
+  const { placeOrder } = useShopOrders();
+  return (
+    <button type="button" onClick={() => placeOrder('Home · Banjara Hills', 'UPI')}>
+      test: place shop order
+    </button>
+  );
+}
+
+function renderWithShopOrderTrigger(path: string) {
+  return render(
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <SnackbarProvider>
+        <AppStoreProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+            <PlaceShopOrder />
+            <LocationProbe />
+          </MemoryRouter>
+        </AppStoreProvider>
+      </SnackbarProvider>
+    </ThemeProvider>,
+  );
+}
+
 describe('phone UI · account, login & 404', () => {
   beforeEach(() => setViewport(VIEWPORTS.phone));
 
-  it('account tab root shows the app header, menu and bottom tab bar; tabs navigate', async () => {
+  it('My Account tab root: logo header, profile card, tiles, menu, logout pill and tab bar', async () => {
     const user = userEvent.setup();
     renderApp('/account');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Priya Sharma' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Priya Sharma' })).toBeInTheDocument();
     expect(screen.getByText('+91 98765 43210')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit profile' })).toHaveAttribute('href', '/account/addresses');
     expect(screen.getByRole('link', { name: /Saved addresses/ })).toHaveAttribute('href', '/account/addresses');
-    expect(screen.getByRole('link', { name: /Logout/ })).toHaveAttribute('href', '/logout');
+    expect(screen.getByRole('link', { name: 'Logout' })).toHaveAttribute('href', '/logout');
+
+    // My Bag row shows the bag count and opens the bag.
+    expect(screen.getByRole('link', { name: 'My Bag, 2 items' })).toHaveAttribute('href', '/cart');
+
+    const shortcuts = screen.getByRole('navigation', { name: 'Shortcuts' });
+    expect(within(shortcuts).getByRole('link', { name: 'Rewards' })).toHaveAttribute('href', '/account/rewards');
 
     const bar = await tabBar();
-    await user.click(within(bar).getByRole('link', { name: 'Orders' }));
+    expect(within(bar).getByRole('link', { name: 'My Account' })).toHaveAttribute('aria-current', 'page');
+
+    await user.click(within(shortcuts).getByRole('link', { name: 'Orders' }));
     await expectLocation('/account/orders');
-    expect(await screen.findByRole('heading', { level: 1, name: 'My orders' })).toBeInTheDocument();
-    expect(within(await tabBar()).getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'My Orders' })).toBeInTheDocument();
+    expect(within(await tabBar()).getByRole('link', { name: 'My Account' })).toHaveAttribute('aria-current', 'page');
 
-    await user.click(within(await tabBar()).getByRole('link', { name: 'Rewards' }));
-    await expectLocation('/account/rewards');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rewards' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Refer code: PRIYA100' })).toBeInTheDocument();
-
-    await user.click(within(await tabBar()).getByRole('link', { name: 'Account' }));
-    await expectLocation('/account');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Priya Sharma' })).toBeInTheDocument();
-
-    await user.click(within(await tabBar()).getByRole('link', { name: 'Book stitching' }));
-    await expectLocation('/boutiques');
+    await user.click(within(await tabBar()).getByRole('link', { name: 'Tailoring' }));
+    await expectLocation('/tailoring');
   });
 
-  it('"Coming soon" menu rows use the snackbar', async () => {
+  it('settings rows work: notifications toggle, language and privacy explain themselves', async () => {
     const user = userEvent.setup();
     renderApp('/account');
-    await user.click(await screen.findByRole('button', { name: /Notifications/ }));
-    expect(await screen.findByText('Coming soon')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Notifications, on' }));
+    expect(await screen.findByText('Order updates turned off')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications, off' })).toHaveTextContent('WhatsApp & app updates off');
+    await user.click(screen.getByRole('button', { name: /Language/ }));
+    expect(await screen.findByText(/Telugu and Hindi are coming soon/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Privacy & security/ }));
+    expect(await screen.findByText(/Your number stays private/)).toBeInTheDocument();
+    expect(screen.queryByText('Coming soon')).toBeNull();
   });
 
-  it('orders tab filters orders and links cards to tracking and payment', async () => {
+  it('My Orders · Tailoring filters orders and links cards to tracking and payment', async () => {
     const user = userEvent.setup();
     renderApp('/account/orders');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'My orders' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'My Orders' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(await tabBar()).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tailoring' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', screen.getByRole('tab', { name: 'Tailoring' }).id);
     expect(screen.getByRole('link', { name: /Pay ₹[\d,]+ order MB1039/ })).toHaveAttribute('href', '/orders/MB1039/pay');
+    expect(screen.getByRole('link', { name: 'View my measurements' })).toHaveAttribute('href', '/account/measurements');
 
     await user.click(screen.getByRole('tab', { name: 'Completed' }));
     expect(screen.getByRole('tab', { name: 'Completed' })).toHaveAttribute('aria-selected', 'true');
@@ -63,10 +111,39 @@ describe('phone UI · account, login & 404', () => {
     await expectLocation('/orders/MB1024');
   });
 
-  it('rewards tab reveals a scratch card', async () => {
+  it('My Orders · Shop shows past dress orders, then newly placed ones', async () => {
+    const user = userEvent.setup();
+    renderWithShopOrderTrigger('/account/orders');
+
+    await user.click(await screen.findByRole('tab', { name: 'Shop' }));
+    await expectLocation('/account/orders?tab=shop');
+    expect(screen.getByRole('tab', { name: 'Shop' })).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByRole('link', { name: /Order #SO2038/ })).toHaveAttribute('href', '/shop/orders/SO2038');
+
+    await user.click(screen.getByRole('button', { name: 'test: place shop order' }));
+    await waitFor(() => expect(within(panel).queryByRole('link', { name: /Order #SO2041/ })).not.toBeNull());
+    const links = within(screen.getByRole('region', { name: 'Dress orders' })).getAllByRole('link');
+    expect(links.some(a => a.getAttribute('href') === '/shop/orders/SO2041')).toBe(true);
+
+    // Tailoring tab still lists the stitching orders.
+    await user.click(screen.getByRole('tab', { name: 'Tailoring' }));
+    await expectLocation('/account/orders');
+    expect(screen.getByText('#MB1024')).toBeInTheDocument();
+  });
+
+  it('?tab=shop opens the Shop tab directly', async () => {
+    renderApp('/account/orders?tab=shop');
+    expect(await screen.findByRole('tab', { name: 'Shop' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: /Order #SO2038/ })).toHaveAttribute('href', '/shop/orders/SO2038');
+  });
+
+  it('rewards section reveals a scratch card', async () => {
     const user = userEvent.setup();
     renderApp('/account/rewards');
-    await user.click(await screen.findByRole('button', { name: /Tap to scratch, from order #MB1024/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rewards' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Refer code: PRIYA100' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Tap to scratch, from order #MB1024/ }));
     expect(await screen.findByText(/You won ₹50 cashback!/)).toBeInTheDocument();
     expect(await screen.findByRole('group', { name: 'Total won: ₹175' })).toBeInTheDocument();
   });
@@ -83,7 +160,6 @@ describe('phone UI · account, login & 404', () => {
     expect(within(amma).getByText('Waist').nextElementSibling).toHaveTextContent('32 in');
     expect(within(amma).getByText(/Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Edit|Add person/ })).toBeNull();
-    expect(screen.queryByTestId('bottom-tab-bar')).toBeNull();
     await user.click(within(priya).getByRole('link', { name: 'order #MB1024' }));
     await expectLocation('/orders/MB1024');
   });
@@ -92,13 +168,13 @@ describe('phone UI · account, login & 404', () => {
     ['addresses', 'Saved addresses', /Edit Home address/],
     ['payments', 'Payment methods', /Remove PhonePe UPI/],
     ['help', 'Help & support', /Do I pay anything when I book\?/],
-  ])('renders the %s section as a pushed app screen', async (section, title, control) => {
+  ])('renders the %s section as a pushed screen with one h1', async (section, title, control) => {
     renderApp(`/account/${section}`);
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: control })).toBeInTheDocument();
-    expect(screen.queryByTestId('bottom-tab-bar')).toBeNull();
+    expect(await tabBar()).toBeInTheDocument();
   });
 
   it('adds a UPI ID with snackbar validation', async () => {
@@ -115,9 +191,9 @@ describe('phone UI · account, login & 404', () => {
     expect(await screen.findByText('priya@okaxis saved')).toBeInTheDocument();
   });
 
-  it('unknown account sections fall back to the account tab', async () => {
+  it('unknown account sections fall back to My Account', async () => {
     renderApp('/account/nope');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Priya Sharma' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
     await expectLocation('/account');
   });
 
@@ -125,13 +201,15 @@ describe('phone UI · account, login & 404', () => {
     const user = userEvent.setup();
     renderApp('/account');
 
-    await user.click(await screen.findByRole('link', { name: /Logout/ }));
+    await user.click(await screen.findByRole('link', { name: 'Logout' }));
     await expectLocation('/');
     expect(await screen.findByText('You’re logged out')).toBeInTheDocument();
 
-    await user.click(within(await tabBar()).getByRole('link', { name: 'Orders' }));
-    await expectLocation('/login?next=%2Faccount%2Forders');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Login or sign up' })).toBeInTheDocument();
+    await user.click(within(await tabBar()).getByRole('link', { name: 'My Account' }));
+    await expectLocation('/login?next=%2Faccount');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByTestId('bottom-tab-bar')).toBeNull();
 
     // Validation errors go to the snackbar.
     await user.click(screen.getByRole('button', { name: 'Continue' }));
@@ -143,8 +221,9 @@ describe('phone UI · account, login & 404', () => {
     expect(phone).toHaveValue('98765 43210');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Verify number' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Verify OTP' })).toBeInTheDocument();
     expect(screen.getByText('Code sent to +91 98765 43210')).toBeInTheDocument();
+    expect(screen.getByText(/Demo OTP:/)).toBeInTheDocument();
     const otp = screen.getByLabelText('4-digit one-time password');
     expect(otp).toHaveAttribute('autocomplete', 'one-time-code');
 
@@ -153,17 +232,24 @@ describe('phone UI · account, login & 404', () => {
     expect(await screen.findByText('Incorrect OTP. Please try again.')).toBeInTheDocument();
     expect(otp).toHaveValue('');
 
-    await user.type(otp, '1234');
+    // "Change number" goes back to the phone step with the number kept.
+    await user.click(screen.getByRole('button', { name: 'Change number' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Mobile number')).toHaveValue('98765 43210');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await user.type(await screen.findByLabelText('4-digit one-time password'), '1234');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
-    await expectLocation('/account/orders');
-    expect(await screen.findByRole('heading', { level: 1, name: 'My orders' })).toBeInTheDocument();
+    await expectLocation('/account');
+    expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
   });
 
   it('an unknown route shows the app-styled 404', async () => {
     renderApp('/no-such-page');
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('link', { name: /Go home/ })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /Find a tailor/ })).toHaveAttribute('href', '/tailoring');
     expect(screen.getByTestId('mobile-shell')).toBeInTheDocument();
-    expect(screen.queryByTestId('bottom-tab-bar')).toBeNull();
   });
 });

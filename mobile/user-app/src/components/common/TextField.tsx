@@ -36,6 +36,7 @@ export function TextField({ ref, label, containerStyle, style, multiline, onFocu
         }}
         style={[styles.input, multiline && styles.multiline, focused && styles.focused, style]}
         maxFontSizeMultiplier={1.3}
+        accessibilityLabel={label}
         {...rest}
       />
     </View>

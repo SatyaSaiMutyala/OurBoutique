@@ -10,8 +10,6 @@ export { DashedTile } from './DashedTile';
 export type { DashedTileProps } from './DashedTile';
 export { PillChip } from './PillChip';
 export type { PillChipProps } from './PillChip';
-export { StyleOptionCard } from './StyleOptionCard';
-export type { StyleOptionCardProps } from './StyleOptionCard';
 export { DateChip } from './DateChip';
 export type { DateChipProps } from './DateChip';
 export { TimeSlotGrid } from './TimeSlotGrid';

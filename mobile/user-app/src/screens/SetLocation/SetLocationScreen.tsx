@@ -6,7 +6,8 @@ import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layo
 import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
 import { addressLabelOptions } from '../../data/auth';
-import { currentUser, homeAddress } from '../../data/user';
+import { homeAddress } from '../../data/user';
+import { useAccount } from '../../store';
 import type { Address } from '../../types/models';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -15,21 +16,37 @@ import { AddressSummary, LocationMap } from './components';
 /** Readable form width on tablets (unscaled px). */
 const FORM_MAX_WIDTH = 600;
 
-export default function SetLocationScreen({ navigation }: RootStackScreenProps<'SetLocation'>) {
+/**
+ * Onboarding (after OTP): confirm → Home. From Saved addresses / booking (`add` / `edit`):
+ * saves the address, makes it the visit address and goes back to where the customer was.
+ */
+export default function SetLocationScreen({ navigation, route }: RootStackScreenProps<'SetLocation'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
+  const { profile, updateProfile, addresses, selectedAddress, saveAddress } = useAccount();
+  const mode = route.params?.mode ?? 'onboarding';
+  const editing = mode === 'edit' ? addresses.find(a => a.id === route.params?.addressId) : undefined;
+  // A new address starts at the pinned map location with an empty flat.
+  const base: Address = editing ?? (mode === 'add' ? { ...homeAddress, id: '', flat: '', label: 'Other' } : selectedAddress);
   const searchRef = useRef<TextInputInstance>(null);
   const flatRef = useRef<TextInputInstance>(null);
-  const [name, setName] = useState(currentUser.name);
-  const [flat, setFlat] = useState(homeAddress.flat);
-  const [label, setLabel] = useState<Address['label']>(homeAddress.label);
+  const [name, setName] = useState(profile.name);
+  const [flat, setFlat] = useState(base.flat);
+  const [label, setLabel] = useState<Address['label']>(base.label);
 
   const handleConfirm = () => {
     if (!name.trim() || !flat.trim()) {
       showSnackbar({ message: 'Please add your name and flat / floor', type: 'error' });
       return;
     }
-    navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs }] });
+    updateProfile({ name: name.trim() });
+    saveAddress({ ...base, id: base.id || undefined, flat: flat.trim(), label });
+    if (mode === 'onboarding' || !navigation.canGoBack()) {
+      navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs }] });
+      return;
+    }
+    showSnackbar({ message: `${label} address saved · tailor visits here`, type: 'success' });
+    navigation.goBack();
   };
 
   return (
@@ -40,19 +57,20 @@ export default function SetLocationScreen({ navigation }: RootStackScreenProps<'
       contentStyle={styles.scrollContent}
       footer={
         <StickyFooter>
-          <Button title="Confirm Location & Continue" onPress={handleConfirm} />
+          <Button title={mode === 'onboarding' ? 'Confirm Location & Continue' : 'Save Address'} onPress={handleConfirm} />
         </StickyFooter>
       }
     >
       <LocationMap
         searchRef={searchRef}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
         onUseCurrentLocation={() => showSnackbar({ message: 'Using your current location', type: 'success' })}
       />
 
       <View style={styles.sheet}>
         <ResponsiveContainer maxWidth={FORM_MAX_WIDTH} style={styles.sheetInner}>
           <FadeInUp>
-            <AddressSummary address={homeAddress} onChange={() => searchRef.current?.focus()} />
+            <AddressSummary address={base} onChange={() => searchRef.current?.focus()} />
           </FadeInUp>
 
           <FadeInUp index={1} style={styles.fields}>

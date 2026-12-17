@@ -10,7 +10,7 @@ import { LoginBrandPanel } from '../../features/auth/components/LoginBrandPanel'
 import { OtpStep } from '../../features/auth/components/OtpStep';
 import { PhoneStep } from '../../features/auth/components/PhoneStep';
 import { useAuth } from '../../store';
-import { colors, shadows } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 
 /** Only same-site paths are allowed as the post-login redirect. */
 const safeNext = (next: string | null) => (next && next.startsWith('/') && !next.startsWith('//') ? next : null);
@@ -49,7 +49,7 @@ export function Login() {
   return (
     <Box component="section" sx={{ background: colors.page, py: { xs: 3, sm: 5, md: 7 } }}>
       <div className="wrap">
-        <Card className="fu" sx={{ overflow: 'hidden', borderRadius: { xs: '22px', md: '28px' }, boxShadow: shadows.card, maxWidth: 1040, mx: 'auto' }}>
+        <Card className="fu" sx={{ overflow: 'hidden', borderRadius: { xs: '22px', md: '28px' }, boxShadow: brand.cardShadow, maxWidth: 1040, mx: 'auto' }}>
           <GridContainer spacing={0}>
             <GridItem size={{ xs: 12, md: 6 }}>
               <LoginBrandPanel />

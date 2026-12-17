@@ -13,11 +13,12 @@ type Props = {
   children: ReactNode;
 };
 
-/** White 22px-radius booking card with the design's 24px padding and 18px rhythm. */
+/** Lavender booking card (redesign: cardBorder + soft shadow) with 24px padding and 18px rhythm. */
 export function BookingPanel({ id, title, delay, children }: Props) {
   const headingId = id && title ? `${id}-title` : undefined;
   return (
     <Card
+      tint
       component="section"
       id={id}
       aria-labelledby={headingId}

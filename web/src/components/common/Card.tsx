@@ -1,12 +1,23 @@
 import { Box, type BoxProps } from '@mui/material';
-import { colors } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 
-/** White card: 1px #F1D9E4 border, 22px radius (design default). Accepts all Box/sx props. */
-export function Card({ sx, ...rest }: BoxProps) {
+type CardProps = BoxProps & {
+  /** Lavender tint (redesign cards) instead of white. */
+  tint?: boolean;
+};
+
+/** Redesign card: white (or lavender) · 1px brand card border · 18px radius · very light plum shadow. Accepts all Box/sx props. */
+export function Card({ sx, tint, ...rest }: CardProps) {
   return (
     <Box
       sx={[
-        { background: colors.white, border: `1px solid ${colors.border}`, borderRadius: '22px', color: colors.text },
+        {
+          background: tint ? brand.lavenderCard : colors.white,
+          border: `1px solid ${brand.cardBorder}`,
+          borderRadius: '18px',
+          boxShadow: brand.cardShadow,
+          color: colors.text,
+        },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
       {...rest}

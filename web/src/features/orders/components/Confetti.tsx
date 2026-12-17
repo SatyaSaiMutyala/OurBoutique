@@ -1,7 +1,7 @@
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 /** Design 07 confetti colours, in the order they cycle. */
-const PALETTE = [colors.accent, colors.primary, colors.star, colors.violetBright, colors.successBright, colors.pink400, colors.blue];
+const PALETTE = [brand.magenta, brand.plum, brand.star, brand.badge, colors.successBright, colors.pink400, colors.violetSoft];
 const SIZES: [number, number][] = [
   [8, 5],
   [6, 11],

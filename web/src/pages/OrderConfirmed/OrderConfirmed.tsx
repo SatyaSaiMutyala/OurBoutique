@@ -7,7 +7,8 @@ import { ConfirmedHero } from '../../features/booking/components/ConfirmedHero';
 import { ConfirmedTips } from '../../features/booking/components/ConfirmedTips';
 import { buildReceipt, downloadTextFile } from '../../features/booking/utils/receipt';
 import { useAuth, useOrders } from '../../store';
-import { colors, fonts } from '../../theme/tokens';
+import { brand, colors, fonts } from '../../theme/tokens';
+import { openInNewTab, orderChatHref } from '../../utils/contact';
 
 function OrderNotFound() {
   return (
@@ -20,7 +21,7 @@ function OrderNotFound() {
           style={{
             width: 64,
             height: 64,
-            borderRadius: 20,
+            borderRadius: 18,
             background: colors.tintPink,
             display: 'flex',
             alignItems: 'center',
@@ -29,7 +30,7 @@ function OrderNotFound() {
         >
           <Icon name="search" size={30} strokeWidth={1.8} />
         </span>
-        <h1 style={{ margin: 0, fontFamily: fonts.heading, fontSize: 28, fontWeight: 600 }}>Order not found</h1>
+        <h1 style={{ margin: 0, fontFamily: fonts.heading, fontSize: 28, fontWeight: 700, color: brand.heading }}>Order not found</h1>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: colors.textBody }}>
           We couldn’t find this booking. It may belong to another account — your bookings are listed under My orders.
         </p>
@@ -46,7 +47,7 @@ export function OrderConfirmed() {
   const { orderId } = useParams<{ orderId: string }>();
   const { getOrder } = useOrders();
   const { user } = useAuth();
-  const { showSuccess, showError } = useSnackbar();
+  const { showSuccess, showError, showInfo } = useSnackbar();
   const order = getOrder(orderId);
 
   if (!order) return <OrderNotFound />;
@@ -73,6 +74,10 @@ export function OrderConfirmed() {
         userName={user.name}
         onDownloadReceipt={downloadReceipt}
         onCopyCode={copyCode}
+        onChat={() => {
+          openInNewTab(orderChatHref(order));
+          showInfo(`Opening WhatsApp chat with ${boutique?.name ?? 'your boutique'}`);
+        }}
       />
       <ConfirmedTips order={order} />
     </>

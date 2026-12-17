@@ -91,7 +91,7 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     seen('Priya paid ₹1,500 · start stitching');
     await tap('Update Stage');
     await tap(/^Ready for delivery, /);
-    await tap('Go to Handover');
+    await tap('Mark Ready for Delivery');
 
     // Handover: nothing to collect, checklist required
     seen(/Paid in app after measurements/);

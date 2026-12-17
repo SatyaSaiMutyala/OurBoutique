@@ -1,11 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../../components/common';
 import { GridContainer, GridItem } from '../../components/layout';
 import { paths, type AccountSection } from '../../constants/routes';
 import { isAccountSection } from '../../data/account';
-import { addresses, savedPaymentMethods } from '../../data/user';
 import { AccountPills, AccountSidebar } from '../../features/account/components/AccountMenu';
 import { AddressesSection } from '../../features/account/components/AddressesSection';
 import { HelpSection } from '../../features/account/components/HelpSection';
@@ -14,21 +13,28 @@ import { PaymentMethodsSection } from '../../features/account/components/Payment
 import { ProfileHeader } from '../../features/account/components/ProfileHeader';
 import { RewardsSection } from '../../features/account/components/RewardsSection';
 import { MeasurementsOverview, MeasurementsSection } from '../../features/account/components/SavedMeasurements';
+import { MyBagCard } from '../../features/account/components/MyBagCard';
 import { ScratchCard } from '../../features/account/components/ScratchCard';
-import { useAuth, useOrders, useProfileMeasurements } from '../../store';
+import { useAddresses, useAuth, useCart, useOrders, useProfileMeasurements, useSavedPayments, useShopOrders } from '../../store';
+import { brand } from '../../theme/tokens';
 
-/** /account (overview, design 09) and /account/:section (one section in the main column). */
+/**
+ * /account (overview) and /account/:section (one section in the main column), redesign v2:
+ * pink profile hero, sidebar with the pink nav pill + My Bag, My orders with Tailoring / Shop tabs (`?tab=shop`).
+ */
 export function Account() {
   const { section } = useParams<{ section?: string }>();
   const { user } = useAuth();
   const { orders } = useOrders();
+  const { orders: shopOrders } = useShopOrders();
+  const { count: bagCount } = useCart();
   const navigate = useNavigate();
 
   // Measured by tailors at home visits — read-only here.
   const people = useProfileMeasurements();
-  // Local copies until the profile APIs exist.
-  const [addressList, setAddressList] = useState(() => addresses.map(a => ({ ...a })));
-  const [methods, setMethods] = useState(() => [...savedPaymentMethods]);
+  // Shared with checkout (in memory until the profile APIs exist).
+  const { addresses: addressList, setAddresses: setAddressList } = useAddresses();
+  const { methods, setMethods } = useSavedPayments();
 
   if (section !== undefined && !isAccountSection(section)) return <Navigate to={paths.account()} replace />;
 
@@ -48,7 +54,7 @@ export function Account() {
 
   return (
     <>
-      <ProfileHeader user={user} orderCount={orders.length} peopleCount={people.length} />
+      <ProfileHeader user={user} orderCount={orders.length + shopOrders.length} peopleCount={people.length} bagCount={bagCount} />
       <Box component="section" className="wrap" sx={{ pt: { xs: 2.5, md: 3.75 }, pb: { xs: 7, md: 10 } }}>
         <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 2.5 }}>
           <AccountPills active={active} onLogout={logout} />
@@ -65,9 +71,9 @@ export function Account() {
                 <Link
                   to={paths.account()}
                   className="fade"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, alignSelf: 'flex-start', fontSize: 14, fontWeight: 700 }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, alignSelf: 'flex-start', fontSize: 14.5, fontWeight: 700, color: brand.magenta }}
                 >
-                  <Icon name="chevronLeft" size={16} />
+                  <Icon name="chevronLeft" size={16} color={brand.magenta} />
                   Account overview
                 </Link>
                 {sections[section]}
@@ -83,6 +89,7 @@ export function Account() {
                     <ScratchCard />
                   </GridItem>
                 </GridContainer>
+                <MyBagCard />
               </Box>
             )}
           </GridItem>

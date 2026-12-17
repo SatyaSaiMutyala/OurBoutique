@@ -5,38 +5,42 @@ import { useSnackbar } from '../../../components/feedback';
 import { paths } from '../../../constants/routes';
 import { canCustomerCancel, hasMeasurements, type CustomerStage } from '../../../contract';
 import { findBoutique } from '../../../data/boutiques';
-import { useOrders } from '../../../store';
+import { RescheduleVisitDialog } from '../../../features/orders/components/RescheduleVisitDialog';
+import { canReschedule, useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
+import { openInNewTab, orderChatHref, telHref } from '../../../utils/contact';
 import { formatINR } from '../../../utils/format';
 import { customerStage, orderTotal } from '../../../utils/orders';
-import { AppButton, AppHeader, AppScreen, AppText, IconButton, StickyFooter } from '../../components';
+import { AppHeader, AppScreen, AppText, IconButton, StickyFooter } from '../../components';
+import { PillButton } from '../../components/brand';
 import { app } from '../../theme';
+import { KeyValueRow } from '../BookingConfirmedScreen/components/KeyValueRow';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { FabricSummary } from './components/FabricSummary';
-import { InfoBanner } from './components/InfoBanner';
 import { MeasurementsSummary } from './components/MeasurementsSummary';
 import { OrderNotice } from './components/OrderNotice';
 import { OrderStatusStepper } from './components/OrderStatusStepper';
 import { OrderTimeline } from './components/OrderTimeline';
 import { Section } from './components/Section';
+import { StatusHero } from './components/StatusHero';
 import { TailorCard } from './components/TailorCard';
 import { VisitCodeCard } from './components/VisitCodeCard';
-import { boutiqueName, ORDER_STEPS, orderJourney, statusBanner, stepIndex } from './journey';
-import { fadeUp } from './tokens';
-
-const telHref = (phone: string) => `tel:${phone.startsWith('+') ? phone : `+91${phone}`}`;
+import { boutiqueName, ORDER_STEPS, orderJourney, statusHero, stepIndex } from './journey';
+import { fadeUp, iconTile, ORDER_BODY_PADDING } from './ui';
 
 function TrackOrderView({ order }: { order: Order }) {
   const { showError, showInfo, showSuccess } = useSnackbar();
   const { cancelOrder } = useOrders();
   const navigate = useNavigate();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
+  const reschedulable = canReschedule(order);
   const stage = customerStage(order);
   const amount = formatINR(orderTotal(order));
   const step = stepIndex(stage);
   const cancellable = canCustomerCancel(order.status);
   const boutique = findBoutique(order.boutiqueId);
-  const banner = statusBanner(order, stage, amount);
+  const hero = statusHero(order, stage, amount);
   const agentName = order.deliveryAgent?.name ?? 'delivery partner';
 
   const closeSheet = useCallback(() => setConfirmCancel(false), []);
@@ -62,43 +66,61 @@ function TrackOrderView({ order }: { order: Order }) {
   };
 
   const cancelButton = (
-    <AppButton variant="outline" shine={false} onClick={() => setConfirmCancel(true)}>
+    <PillButton variant="outline" icon={null} fullWidth size="lg" onClick={() => setConfirmCancel(true)}>
       Cancel booking
-    </AppButton>
+    </PillButton>
+  );
+
+  const beforeVisit = (
+    <div style={{ display: 'flex', gap: 10 }}>
+      {cancellable ? <div style={{ flex: 1, minWidth: 0 }}>{cancelButton}</div> : null}
+      {reschedulable ? (
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <PillButton icon={null} fullWidth size="lg" onClick={() => setRescheduling(true)}>
+            Reschedule visit
+          </PillButton>
+        </div>
+      ) : null}
+    </div>
   );
 
   const footerAction: Record<CustomerStage, ReactNode> = {
-    requested: cancellable ? cancelButton : null,
-    visitScheduled: (
-      <div style={{ display: 'flex', gap: 10 }}>
-        {cancellable ? <div style={{ flex: 1, minWidth: 0 }}>{cancelButton}</div> : null}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <AppButton variant="outline" onClick={() => showInfo('Rescheduling is coming soon')}>
-            Reschedule visit
-          </AppButton>
-        </div>
-      </div>
+    requested: beforeVisit,
+    visitScheduled: beforeVisit,
+    paymentDue: (
+      <PillButton to={paths.pay(order.id)} fullWidth size="lg">
+        {`Pay ${amount}`}
+      </PillButton>
     ),
-    paymentDue: <AppButton to={paths.pay(order.id)}>{`Pay ${amount}`}</AppButton>,
     stitching: null,
-    outForDelivery: <AppButton to={paths.delivered(order.id)}>I’ve received it → Confirm</AppButton>,
-    delivered: order.rating ? null : <AppButton to={paths.delivered(order.id)}>Rate your order</AppButton>,
-    cancelled: <AppButton to={paths.boutique(order.boutiqueId)}>Book again</AppButton>,
+    outForDelivery: (
+      <PillButton to={paths.delivered(order.id)} fullWidth size="lg">
+        I’ve received it · Confirm
+      </PillButton>
+    ),
+    delivered: order.rating ? null : (
+      <PillButton to={paths.delivered(order.id)} fullWidth size="lg" icon="star">
+        Rate your order
+      </PillButton>
+    ),
+    cancelled: (
+      <PillButton to={paths.boutiqueServices(order.boutiqueId)} fullWidth size="lg">
+        Book again
+      </PillButton>
+    ),
   };
   const action = footerAction[stage];
 
   return (
     <AppScreen
-      padding="0 0 16px"
+      padding={ORDER_BODY_PADDING}
       header={
         <AppHeader
-          title={`#${order.id}`}
+          title={`Order #${order.id}`}
           subtitle={`${order.item} · ${boutiqueName(order)}`}
           backTo={paths.account('orders')}
-          right={<IconButton icon="helpCircle" label="Help" to={paths.account('help')} />}
-        >
-          {stage === 'cancelled' ? null : <OrderStatusStepper steps={ORDER_STEPS} currentIndex={step} />}
-        </AppHeader>
+          right={<IconButton icon="helpCircle" label="Help" variant="tint" color={app.brand.plum} size={38} iconSize={20} to={paths.account('help')} />}
+        />
       }
       footer={
         action ? (
@@ -108,70 +130,100 @@ function TrackOrderView({ order }: { order: Order }) {
         ) : undefined
       }
     >
-      <div className={fadeUp(0)}>
-        <InfoBanner
-          {...banner}
-          right={
-            stage === 'outForDelivery' && order.deliveryAgent ? (
-              <IconButton
-                icon="phone"
-                variant="white"
-                size={40}
-                iconSize={18}
-                color="warning"
-                href={telHref(order.deliveryAgent.phone)}
-                label={`Call ${agentName}`}
-              />
-            ) : undefined
-          }
-        />
-      </div>
+      <StatusHero
+        {...hero}
+        right={
+          stage === 'outForDelivery' && order.deliveryAgent ? (
+            <IconButton
+              icon="phone"
+              variant="white"
+              size={42}
+              iconSize={19}
+              color={app.brand.plum}
+              href={telHref(order.deliveryAgent.phone)}
+              label={`Call ${agentName}`}
+            />
+          ) : undefined
+        }
+      >
+        {stage === 'cancelled' ? null : <OrderStatusStepper steps={ORDER_STEPS} currentIndex={step} />}
+      </StatusHero>
 
       {stage === 'visitScheduled' && (
-        <div className={fadeUp(1)} style={{ marginTop: 8 }}>
+        <div className={fadeUp(1)} style={{ marginTop: 14 }}>
           <VisitCodeCard code={order.visit.code} onCopy={copyCode} />
         </div>
       )}
 
       {stage !== 'cancelled' && (
-        <div className={fadeUp(1)} style={{ marginTop: 8 }}>
+        <div className={fadeUp(2)} style={{ marginTop: 14 }}>
           <TailorCard
             name={order.tailor.name}
-            subtitle={`Your tailor${boutique ? ` · ${boutique.rating}★` : ''}`}
+            role="Your tailor"
+            rating={boutique?.rating}
             avatar={order.tailor.avatar}
-            onChat={() => showInfo(`Chat with ${order.tailor.name} is coming soon`)}
+            phoneHref={stage === 'delivered' ? undefined : telHref(order.tailor.phone)}
+            onChat={() => {
+              openInNewTab(orderChatHref(order));
+              showInfo(`Opening WhatsApp chat with ${order.tailor.name}`);
+            }}
           />
         </div>
       )}
 
-      <Section title="Order journey">
-        <OrderTimeline events={orderJourney(order)} />
-      </Section>
-
       {hasMeasurements(order.status) && order.measurements ? (
-        <Section title="Your measurements" actionLabel="My measurements" onActionPress={() => navigate(paths.account('measurements'))}>
+        <Section title="Your measurements" actionLabel="My measurements" onActionPress={() => navigate(paths.account('measurements'))} animateIndex={3}>
           <MeasurementsSummary measurements={order.measurements} />
         </Section>
       ) : stage === 'requested' || stage === 'visitScheduled' ? (
-        <Section>
-          <div role="note" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Icon name="ruler" size={20} color={app.colors.primary} strokeWidth={1.8} />
-            <AppText size={13.5} color="textBody">
-              <b>Your tailor takes measurements at the home visit</b> — nothing to measure yourself.
-            </AppText>
-          </div>
-        </Section>
+        <div
+          role="note"
+          className={fadeUp(3)}
+          style={{
+            marginTop: 14,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '12px 14px',
+            borderRadius: 14,
+            background: app.brand.promoLavender,
+            border: `1px solid ${app.brand.cardBorder}`,
+          }}
+        >
+          <span aria-hidden style={iconTile(36, app.colors.white)}>
+            <Icon name="ruler" size={18} color={app.brand.plum} strokeWidth={1.9} />
+          </span>
+          <AppText size={13.5} lineHeight={19} color={app.brand.textMuted}>
+            <b style={{ color: app.brand.text }}>Your tailor takes measurements at the home visit</b> — nothing to measure yourself.
+          </AppText>
+        </div>
       ) : null}
 
       {step >= 1 && stage !== 'cancelled' && order.fabric && (
-        <Section title="Your fabric" actionLabel="Details" onActionPress={() => showInfo('Fabric verified at the home visit')}>
+        <Section title="Your fabric" actionLabel="Details" onActionPress={() => showInfo('Fabric verified at the home visit')} animateIndex={4}>
           <FabricSummary
             photos={order.fabric.photos}
             lines={[`${order.fabric.type} · ${order.fabric.colour}`, order.fabric.quantity]}
-            verifiedLabel="✓ Verified by you"
+            verifiedLabel="Verified by you"
           />
         </Section>
       )}
+
+      <Section title="Order details" animateIndex={5}>
+        <KeyValueRow label="Items" value={order.people ? `${order.item} · ${order.people}` : order.item} size={13.5} />
+        <KeyValueRow label="Design" value={order.design} size={13.5} />
+        <KeyValueRow label="Home visit" value={`${order.visit.date} · ${order.visit.time}`} size={13.5} />
+        <KeyValueRow label="Visit address" value={order.visit.address} size={13.5} />
+        <KeyValueRow
+          label={order.paidOn ? 'Paid' : stage === 'paymentDue' ? 'To pay' : stage === 'cancelled' ? 'Charged' : 'Estimate'}
+          value={stage === 'cancelled' ? 'Nothing' : order.paidOn ? `${amount}${order.paidWith ? ` · ${order.paidWith}` : ''}` : amount}
+          size={13.5}
+        />
+      </Section>
+
+      <Section title="Order journey" animateIndex={6}>
+        <OrderTimeline events={orderJourney(order)} />
+      </Section>
 
       <ConfirmSheet
         open={confirmCancel}
@@ -183,11 +235,12 @@ function TrackOrderView({ order }: { order: Order }) {
         onCancel={closeSheet}
         onConfirm={cancelBooking}
       />
+      {rescheduling && <RescheduleVisitDialog order={order} open onClose={() => setRescheduling(false)} />}
     </AppScreen>
   );
 }
 
-/** Track order (app TrackOrderScreen) — stage-aware banner, stepper, journey, tailor, visit code, cancel / pay CTA. */
+/** Track order — stage-aware status card with progress, tailor, visit code, measurements, fabric, journey, cancel / pay CTA. */
 export function TrackOrderScreen() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();

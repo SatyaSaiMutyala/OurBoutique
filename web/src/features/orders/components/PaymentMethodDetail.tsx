@@ -2,7 +2,7 @@ import { useId, useState, type CSSProperties } from 'react';
 import { Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { NET_BANKS, type PaymentMethod } from '../../../data/payments';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { isValidUpiId } from '../utils/payment';
 
 const label: CSSProperties = { display: 'block', fontSize: 13, fontWeight: 700, color: colors.textBody, marginBottom: 6 };
@@ -91,7 +91,7 @@ function UpiDetail({ vpa, onChange }: { vpa: string; onChange: (vpa: string) => 
           type="button"
           className="press"
           onClick={save}
-          style={{ ...field, flex: '0 0 auto', border: 'none', background: colors.purple, color: colors.white, fontWeight: 700, cursor: 'pointer' }}
+          style={{ ...field, flex: '0 0 auto', border: 'none', background: brand.plum, color: colors.white, fontWeight: 700, cursor: 'pointer' }}
         >
           Save
         </button>

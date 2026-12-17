@@ -14,13 +14,21 @@ export type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
   VerifyOtp: { phone: string };
-  SetLocation: undefined;
+  /**
+   * onboarding (default): after OTP → confirm resets to Home.
+   * add / edit: from Saved addresses / booking → saves the address and goes back.
+   */
+  SetLocation: { mode?: 'onboarding' | 'add' | 'edit'; addressId?: string } | undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
-  Boutiques: { category?: string } | undefined;
-  BoutiqueDetail: { boutiqueId: string };
-  /** Booking: BoutiqueDetail → ChooseDesign → ScheduleVisit → BookingConfirmed (no measurements step). */
+  /** `category` from Home's category tiles; `saved` lists the boutiques saved with the heart. */
+  Boutiques: { category?: string; saved?: boolean } | undefined;
+  /** `serviceId` (from a category) opens the Services tab with that service in the cart. */
+  BoutiqueDetail: { boutiqueId: string; serviceId?: string };
+  /** Booking: BoutiqueDetail → ChooseDesign → ScheduleVisit → ReviewBooking → BookingConfirmed (no measurements step). */
   ChooseDesign: undefined;
   ScheduleVisit: undefined;
+  /** Summary, coupon and estimated bill (no platform fee); confirming is free. */
+  ReviewBooking: undefined;
   /** Pay after the tailor has taken measurements. */
   Payment: { orderId: string };
   BookingConfirmed: { orderId: string };
@@ -29,6 +37,11 @@ export type RootStackParamList = {
   DeliveredRate: { orderId: string } | undefined;
   /** Read-only measurements the tailors took at home visits (Account → My measurements). */
   MyMeasurements: undefined;
+  /** `pick`: choosing the visit address (booking / Home) — tapping one selects it and goes back. */
+  Addresses: { pick?: boolean } | undefined;
+  EditProfile: undefined;
+  PaymentMethods: undefined;
+  Help: { orderId?: string } | undefined;
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

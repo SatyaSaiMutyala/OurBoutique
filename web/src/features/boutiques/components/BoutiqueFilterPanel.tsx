@@ -8,7 +8,7 @@ import {
   STYLE_FILTERS,
   VISIT_FILTERS,
 } from '../../../data/boutiqueFilters';
-import { colors } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 import { toggleIn, type BoutiqueFilters } from '../hooks/useBoutiqueFilters';
 
@@ -27,7 +27,7 @@ const linkButton = {
   cursor: 'pointer',
   fontSize: 13,
   fontWeight: 700,
-  color: colors.primary,
+  color: brand.magenta,
 } as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -40,11 +40,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         padding: '18px 0',
         margin: 0,
         border: 'none',
-        borderTop: `1px solid ${colors.border}`,
+        borderTop: `1px solid ${brand.divider}`,
         minWidth: 0,
       }}
     >
-      <legend style={{ float: 'left', padding: 0, fontSize: 15, fontWeight: 700 }}>{title}</legend>
+      <legend style={{ float: 'left', padding: 0, fontSize: 15, fontWeight: 700, color: brand.heading }}>{title}</legend>
       {children}
     </fieldset>
   );
@@ -53,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: () => void }) {
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14.5, color: colors.textBody, cursor: 'pointer' }}>
-      <input type="checkbox" checked={checked} onChange={onChange} style={{ width: 18, height: 18, margin: 0, accentColor: colors.primary }} />
+      <input type="checkbox" checked={checked} onChange={onChange} style={{ width: 18, height: 18, margin: 0, accentColor: brand.plum }} />
       {label}
     </label>
   );
@@ -68,7 +68,7 @@ export function BoutiqueFilterPanel({ filters, update, onClear, onClose }: Props
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '14px 0' }}>
-        <b style={{ fontSize: 17 }}>Filters</b>
+        <b style={{ fontSize: 19, fontFamily: fonts.heading, color: brand.heading }}>Filters</b>
         <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <button type="button" onClick={onClear} style={linkButton}>
             Clear
@@ -151,11 +151,11 @@ export function BoutiqueFilterPanel({ filters, update, onClear, onClose }: Props
           onChange={e => update({ maxPrice: Number(e.target.value) })}
           aria-label="Maximum price"
           aria-valuetext={`up to ${formatINR(filters.maxPrice)}`}
-          style={{ accentColor: colors.primary, width: '100%', margin: 0 }}
+          style={{ accentColor: brand.plum, width: '100%', margin: 0 }}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: colors.textMuted }}>
           <span>{formatINR(PRICE_RANGE.min)}</span>
-          <b style={{ color: colors.text }}>up to {formatINR(filters.maxPrice)}</b>
+          <b style={{ color: brand.plum }}>up to {formatINR(filters.maxPrice)}</b>
           <span>{formatINR(PRICE_RANGE.max)}</span>
         </div>
       </Section>

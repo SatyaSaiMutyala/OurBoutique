@@ -6,7 +6,7 @@ import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layo
 import { useSnackbar } from '../../components/feedback';
 import { SuccessHero } from '../../components/orders';
 import { ratingDefaults, ratingLabels, ratingTags } from '../../data/payments';
-import { useOrder, useOrders } from '../../store';
+import { useAccount, useOrder, useOrders } from '../../store';
 import { orderTotal } from '../../utils/orders';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -20,13 +20,15 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
   const { showSnackbar } = useSnackbar();
   const order = useOrder(route.params?.orderId);
   const { rateOrder } = useOrders();
+  const { addScratchCard } = useAccount();
   const [rating, setRating] = useState(ratingDefaults.rating);
   const [tags, setTags] = useState<number[]>(ratingDefaults.tags);
 
-  const goToOrders = useCallback(
-    () => navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs, params: { screen: Routes.Orders } }] }),
+  const goToTab = useCallback(
+    (screen: 'Orders' | 'Rewards') => navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs, params: { screen } }] }),
     [navigation],
   );
+  const goToOrders = useCallback(() => goToTab(Routes.Orders), [goToTab]);
 
   // The order is complete — back leaves the flow instead of returning to "Confirm delivery".
   useEffect(() => {
@@ -40,14 +42,18 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
 
   const toggleTag = (i: number) => setTags(prev => (prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]));
 
-  const submit = () => {
+  /** Rating unlocks the scratch card; "View" on the banner rates too and opens Rewards. */
+  const submit = (then: 'Orders' | 'Rewards' = Routes.Orders) => {
     if (!rating) {
       showSnackbar({ message: 'Tap a star to rate your experience', type: 'info' });
       return;
     }
-    rateOrder(order.id);
-    goToOrders();
-    showSnackbar({ message: `Thanks for rating ${order.boutique}!`, type: 'success' });
+    if (!order.rated) {
+      rateOrder(order.id);
+      addScratchCard(order.id);
+    }
+    goToTab(then);
+    showSnackbar({ message: `Thanks for rating ${order.boutique}! Your scratch card is in Rewards`, type: 'success' });
   };
 
   return (
@@ -55,7 +61,7 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
       constrain={false}
       footer={
         <StickyFooter>
-          <Button title="Submit Rating" onPress={submit} />
+          <Button title="Submit Rating" onPress={() => submit()} />
         </StickyFooter>
       }
     >
@@ -82,7 +88,7 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
           <ScratchCardBanner
             title="You won a scratch card!"
             subtitle="Rate to unlock it"
-            onView={() => navigation.navigate(Routes.MainTabs, { screen: Routes.Rewards })}
+            onView={() => submit(Routes.Rewards)}
           />
         </FadeInUp>
       </ResponsiveContainer>

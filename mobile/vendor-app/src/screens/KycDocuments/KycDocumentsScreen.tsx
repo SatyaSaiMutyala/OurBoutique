@@ -14,11 +14,25 @@ import { KycDocumentRow } from './components';
 const UPLOAD_TICK_MS = 120;
 const UPLOAD_STEP = 2;
 
-export default function KycDocumentsScreen({ navigation }: RootStackScreenProps<'KycDocuments'>) {
+export default function KycDocumentsScreen({ navigation, route }: RootStackScreenProps<'KycDocuments'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const [docs, setDocs] = useState<KycDocument[]>(kycDocuments);
   const uploading = docs.some(d => d.status === 'uploading');
+  // From the Store once live: a documents page (Done → back), not sign-up step 3.
+  const managing = route.params?.mode === 'manage';
+
+  const onNext = () => {
+    if (!managing) {
+      navigation.navigate(Routes.PricesBank);
+      return;
+    }
+    showSnackbar({
+      message: uploading ? 'Upload continues · we’ll verify it within 24 hrs' : 'Your KYC documents are up to date',
+      type: 'success',
+    });
+    navigation.goBack();
+  };
 
   // Dummy upload progress.
   useEffect(() => {
@@ -46,10 +60,12 @@ export default function KycDocumentsScreen({ navigation }: RootStackScreenProps<
 
   return (
     <Screen
-      header={<GradientHeader title="KYC documents" subtitle="Step 3 of 5" />}
+      header={
+        <GradientHeader title="KYC documents" subtitle={managing ? 'Verified documents · re-upload anytime' : 'Step 3 of 5'} />
+      }
       footer={
         <StickyFooter>
-          <Button title="Save & Next" onPress={() => navigation.navigate(Routes.PricesBank)} />
+          <Button title={managing ? 'Done' : 'Save & Next'} onPress={onNext} />
         </StickyFooter>
       }
     >

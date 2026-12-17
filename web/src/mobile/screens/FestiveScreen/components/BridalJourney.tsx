@@ -1,29 +1,22 @@
 import { Icon } from '../../../../components/common';
 import { bridalSteps } from '../../../../data/campaign';
-import { AppText } from '../../../components';
+import { TagChip } from '../../../components/brand';
 import { app } from '../../../theme';
 
-const PINK_400 = '#F9A1BA';
-
-/** "BRIDAL JOURNEY" plum band — the 5 steps as a vertical list. */
+/** "Bridal journey" — the 5 steps as soft pink cards with a plum step number. */
 export function BridalJourney() {
   return (
-    <section
-      aria-labelledby="festive-journey"
-      className="fu d1"
-      style={{ marginTop: 8, padding: '20px 16px', background: app.gradients.header, display: 'flex', flexDirection: 'column', gap: 14 }}
-    >
-      <div>
-        <AppText size={11} weight="bold" color={PINK_400} letterSpacing={1.2}>
-          BRIDAL JOURNEY
-        </AppText>
-        <AppText as="h2" id="festive-journey" size={19} weight="bold" color="white" style={{ marginTop: 4 }}>
-          Your outfit, planned to the day
-        </AppText>
-        <AppText size={13} color="whiteMuted" style={{ marginTop: 2 }}>
-          An extra trial fitting is included in every bridal booking.
-        </AppText>
-      </div>
+    <section aria-labelledby="festive-journey" className="fu d1">
+      <TagChip>Bridal journey</TagChip>
+      <h2
+        id="festive-journey"
+        style={{ margin: '8px 0 2px', fontFamily: app.fonts.serif, fontWeight: 700, fontSize: 22, letterSpacing: -0.2, color: app.brand.heading }}
+      >
+        Your outfit, planned to the day
+      </h2>
+      <p style={{ margin: '0 0 12px', fontFamily: app.fonts.sans, fontSize: 13.5, color: app.brand.textMuted }}>
+        An extra trial fitting is included in every bridal booking.
+      </p>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {bridalSteps.map((s, i) => (
           <li
@@ -35,8 +28,9 @@ export function BridalJourney() {
               alignItems: 'flex-start',
               padding: 14,
               borderRadius: 14,
-              background: 'rgba(255,255,255,0.08)',
-              border: '1px solid rgba(255,255,255,0.14)',
+              background: i % 2 ? app.brand.lavenderCard : app.brand.pinkCard,
+              border: `1px solid ${app.brand.cardBorder}`,
+              boxShadow: app.brand.cardShadow,
             }}
           >
             <span
@@ -44,25 +38,19 @@ export function BridalJourney() {
                 width: 40,
                 height: 40,
                 flex: '0 0 40px',
-                borderRadius: 12,
-                background: 'rgba(249,161,186,0.2)',
+                borderRadius: 20,
+                background: '#fff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Icon name={s.icon} size={20} color={PINK_400} strokeWidth={1.8} />
+              <Icon name={s.icon} size={20} color={app.brand.plum} strokeWidth={1.8} />
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <AppText as="span" size={11} weight="bold" color="white" style={{ opacity: 0.7, display: 'block' }}>
-                STEP {i + 1}
-              </AppText>
-              <AppText as="h3" size={15} weight="bold" color="white">
-                {s.title}
-              </AppText>
-              <AppText size={13} color="white" lineHeight={19} style={{ opacity: 0.85 }}>
-                {s.text}
-              </AppText>
+            <span style={{ flex: 1, minWidth: 0, fontFamily: app.fonts.sans }}>
+              <span style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: 0.6, color: app.brand.magenta }}>STEP {i + 1}</span>
+              <h3 style={{ margin: '1px 0 2px', fontSize: 15, fontWeight: 600, color: app.brand.text }}>{s.title}</h3>
+              <span style={{ display: 'block', fontSize: 13, lineHeight: 1.45, color: app.brand.textMuted }}>{s.text}</span>
             </span>
           </li>
         ))}

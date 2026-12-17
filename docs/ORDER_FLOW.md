@@ -45,6 +45,11 @@ see `shared/contract/fixtures.ts`. Each app's tests check its seed data against 
 
 The customer never enters measurements. Booking is: services → design → home-visit slot, and it is free.
 
+The website's design step asks only for an optional reference photo and notes for the tailor — no neck or
+sleeve style questions (the tailor settles those with the customer at the visit). A new order's `design` is
+"As per reference photo" when a photo was chosen, otherwise "Design discussed at home visit". On the website,
+both desktop and phone go services → design → visit → review (coupon, estimate, no platform fee) → confirm.
+
 1. At the home visit the tailor checks the visit code `TV<n>`. In the partner app's **Collect fabric** screen, they record every person's 8 measurements (`MEASUREMENT_FIELDS`, in inches), plus the fabric.
 2. `partnerSubmitMeasurements` stores an `OrderMeasurements` (`takenBy`, `takenOn`, `people[]`) on the order. That fixes the final bill and moves the order to `awaitingPayment`.
 3. The customer (web and app) sees them:

@@ -1,7 +1,6 @@
 import { Box } from '@mui/material';
 import { Icon, type IconName } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
-import { PLUM_BANNER } from './ActionBanner';
+import { brand, colors, fonts } from '../../../theme/tokens';
 
 const BADGES: { icon: IconName; label: string }[] = [
   { icon: 'shieldCheck', label: 'Secure' },
@@ -10,7 +9,7 @@ const BADGES: { icon: IconName; label: string }[] = [
 
 type Props = { boutiqueName: string; amount: string; measuredOn?: string };
 
-/** "Paying Sri Vani Boutique ₹1,500" plum header (design 06). */
+/** "Paying Sri Vani Boutique ₹1,500" pink hero card (redesign). */
 export function PaymentHeader({ boutiqueName, amount, measuredOn }: Props) {
   return (
     <Box
@@ -21,17 +20,19 @@ export function PaymentHeader({ boutiqueName, amount, measuredOn }: Props) {
         gap: '18px',
         alignItems: 'center',
         p: { xs: '20px 18px', sm: '22px 24px' },
-        borderRadius: '22px',
-        background: PLUM_BANNER,
-        color: colors.white,
+        borderRadius: '18px',
+        background: brand.heroPink,
+        border: `1px solid ${brand.cardBorder}`,
+        boxShadow: brand.cardShadow,
+        color: brand.heading,
       }}
     >
       <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
-        <span style={{ fontSize: 14, opacity: 0.85 }}>Paying {boutiqueName}</span>
-        <Box component="h1" sx={{ m: 0, fontSize: { xs: 36, sm: 44 }, fontWeight: 700, lineHeight: 1.25 }}>
+        <span style={{ fontSize: 14, color: colors.textBody }}>Paying {boutiqueName}</span>
+        <Box component="h1" sx={{ m: 0, fontFamily: fonts.heading, fontSize: { xs: 36, sm: 44 }, fontWeight: 700, lineHeight: 1.25, color: brand.plum }}>
           {amount}
         </Box>
-        <span style={{ fontSize: 13.5, opacity: 0.9 }}>
+        <span style={{ fontSize: 13.5, color: colors.textBody }}>
           Final bill after measurements{measuredOn ? ` on ${measuredOn}` : ''} · stitching starts right after
         </span>
       </Box>
@@ -44,12 +45,15 @@ export function PaymentHeader({ boutiqueName, amount, measuredOn }: Props) {
               alignItems: 'center',
               gap: 6,
               padding: '8px 12px',
-              borderRadius: 12,
-              background: 'rgba(255,255,255,0.14)',
+              borderRadius: 999,
+              background: colors.white,
+              border: `1px solid ${brand.cardBorder}`,
+              color: brand.heading,
               fontSize: 13,
+              fontWeight: 600,
             }}
           >
-            <Icon name={b.icon} size={16} color={colors.pink400} />
+            <Icon name={b.icon} size={16} color={brand.magenta} />
             {b.label}
           </span>
         ))}

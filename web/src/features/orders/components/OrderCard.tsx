@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card } from '../../../components/common';
+import { brand, fonts } from '../../../theme/tokens';
 
 type Props = {
   title?: ReactNode;
@@ -12,10 +13,11 @@ type Props = {
   gap?: number;
 };
 
-/** White design card used across the order pages: 22px radius, #F1D9E4 border, 20px bold title. */
+/** Redesign card used across the order pages: lavender tint, brand card border + soft shadow, serif plum-heading title. */
 export function OrderCard({ title, children, className, padding = 26, gap }: Props) {
   return (
     <Card
+      tint
       className={className}
       sx={{
         p: { xs: '18px', sm: `${padding}px` },
@@ -23,7 +25,7 @@ export function OrderCard({ title, children, className, padding = 26, gap }: Pro
         ...(gap !== undefined && { display: 'flex', flexDirection: 'column', gap: `${gap}px` }),
       }}
     >
-      {title && <b style={{ fontSize: padding === 26 ? 20 : 17 }}>{title}</b>}
+      {title && <b style={{ fontFamily: fonts.heading, fontSize: padding === 26 ? 22 : 18, color: brand.heading }}>{title}</b>}
       {children}
     </Card>
   );

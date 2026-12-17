@@ -1,106 +1,47 @@
-import { useMediaQuery } from '@mui/material';
 import { paths } from '../../../constants/routes';
-import { addresses } from '../../../data/user';
-import { homePromos } from '../../../data/home';
-import { boutiques } from '../../../data/boutiques';
-import { useSnackbar } from '../../../components/feedback';
-import { useAuth, useOrders } from '../../../store';
-import { appImages } from '../../assets';
-import { AppScreen } from '../../components';
-import { ActionTile } from './components/ActionTile';
-import { BoutiqueCard } from './components/BoutiqueCard';
-import { HomeHeader } from './components/HomeHeader';
-import { OrderStatusBanner } from './components/OrderStatusBanner';
-import { PromoBanner } from './components/PromoBanner';
-import { Section } from './components/Section';
+import { app } from '../../theme';
+import { v2Images } from '../../assetsV2';
+import { AppHeader, AppScreen } from '../../components';
+import { CategoryTile, SectionTitle } from '../../components/brand';
+import { ActionCards } from './components/ActionCards';
+import { CustomPromo } from './components/CustomPromo';
+import { HeroCard } from './components/HeroCard';
+import { OrderSpotlight } from './components/OrderSpotlight';
+import { TopBoutiques } from './components/TopBoutiques';
 import { fadeInUp } from './components/anim';
-import { STITCHING_CATEGORIES, QUICK_ACTIONS } from './homeData';
-import { liveSpotlight, spotlightCopy, spotlightProgress, spotlightTo } from './spotlight';
+import { visuallyHidden } from './components/visuallyHidden';
 
-const TABLET = '(min-width: 600px)';
-const fastrackPromo = homePromos[0];
+/** "Customise by Category" (design 01) → Book Tailor filtered by style. */
+const CUSTOMISE = [
+  { name: 'Blouses', image: v2Images.categories.blouses, style: 'blouse' },
+  { name: 'Kurtis', image: v2Images.categories.kurtis, style: 'kurti-set' },
+  { name: 'Lehengas', image: v2Images.categories.lehengas, style: 'lehenga' },
+  { name: 'Long Gowns', image: v2Images.categories.gowns, style: 'gown' },
+];
 
-/** Customer app Home: header · live order strip · categories · promo · quick actions · top boutiques. */
+/** Home (web/design/mobile-v2/01-home.png): logo bar · hero · 3 actions · categories · custom promo · top boutiques. */
 export function HomeScreen() {
-  const tablet = useMediaQuery(TABLET, { noSsr: true });
-  const { showInfo } = useSnackbar();
-  const { user } = useAuth();
-  const { spotlight: storeSpotlight } = useOrders();
-  const spotlight = liveSpotlight(storeSpotlight);
-  const address = addresses.find(a => a.isDefault) ?? addresses[0];
-  const copy = spotlight ? spotlightCopy(spotlight) : null;
-
-  const header = (
-    <HomeHeader
-      title={`Hi ${user.name}`}
-      avatar={appImages.people.priya}
-      address={address}
-      notificationsTo={spotlight ? paths.track(spotlight.id) : null}
-      onLocationPress={() => showInfo('Changing your location is coming soon')}
-      onNotificationsPress={() => showInfo('No new notifications')}
-      onHelpPress={() => showInfo('Help & support is coming soon')}
-      onVoicePress={() => showInfo('Voice search is coming soon')}
-    />
-  );
-
   return (
-    <AppScreen header={header} padding="0 0 16px">
-      {spotlight && copy && (
-        <OrderStatusBanner
-          title={copy.title}
-          actionLabel={copy.action}
-          progress={spotlightProgress(spotlight)}
-          to={spotlightTo(spotlight)}
-        />
-      )}
+    // The header scrolls with the page: the hero photo rises into the logo bar like the design.
+    <AppScreen header={<AppHeader />} stickyHeader={false} padding={`0 ${app.brand.gutter}px 24px`}>
+      <h1 style={visuallyHidden}>My Style Boutique — tailoring, dresses and boutiques</h1>
+      <HeroCard ctaLabel="Book Tailor" ctaTo={paths.tailoring} ringIcon />
+      <OrderSpotlight />
+      <ActionCards />
 
-      <Section title="Book stitching" actionLabel="See all" actionTo={paths.boutiques} first>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${tablet ? 8 : 4}, minmax(0, 1fr))`, rowGap: 16 }}>
-          {STITCHING_CATEGORIES.map((c, i) => (
-            <ActionTile
-              key={c.id}
-              label={c.name}
-              to={c.to}
-              image={c.image}
-              icon={c.icon}
-              tint={c.tint}
-              iconColor={c.iconColor}
-              tileSize={54}
-              gap={6}
-              className={fadeInUp(i + 1)}
-            />
+      <section aria-labelledby="customise-title" style={{ marginTop: 20 }}>
+        <SectionTitle id="customise-title" viewAllTo={paths.tailoring}>
+          Customise by Category
+        </SectionTitle>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+          {CUSTOMISE.map((c, i) => (
+            <CategoryTile key={c.style} name={c.name} image={c.image} to={paths.tailoringFor(c.style)} className={fadeInUp(i + 1)} />
           ))}
         </div>
-      </Section>
+      </section>
 
-      <PromoBanner
-        title={fastrackPromo.title}
-        subtitle="Perfect fit in 24 working hours"
-        ctaLabel="Book for +₹300"
-        image={appImages.banners.fastrack}
-        to={fastrackPromo.to}
-        imageWidth={tablet ? 160 : 110}
-      />
-
-      <Section title="Quick actions" animateIndex={1}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', rowGap: 18 }}>
-          {QUICK_ACTIONS.map((a, i) => (
-            <ActionTile key={a.id} label={a.label} to={a.to} icon={a.icon} badge={a.badge} className={fadeInUp(i + 1)} />
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Top boutiques near you" actionLabel="View all" actionTo={paths.boutiques} animateIndex={2}>
-        <div
-          className="no-scrollbar"
-          style={{ display: 'flex', gap: 10, overflowX: 'auto', marginRight: -16, WebkitOverflowScrolling: 'touch' }}
-        >
-          {boutiques.map(b => (
-            <BoutiqueCard key={b.id} boutique={b} width={tablet ? 180 : 150} />
-          ))}
-          <span aria-hidden style={{ flex: `0 0 6px` }} />
-        </div>
-      </Section>
+      <CustomPromo showTag />
+      <TopBoutiques />
     </AppScreen>
   );
 }

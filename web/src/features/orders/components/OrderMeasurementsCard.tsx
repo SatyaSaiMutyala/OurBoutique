@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../../components/common';
 import { paths } from '../../../constants/routes';
 import { hasMeasurements, measurementRows } from '../../../contract';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { OrderCard } from './OrderCard';
 
@@ -22,7 +22,7 @@ export function OrderMeasurementsCard({ order }: { order: Order }) {
     return (
       <OrderCard className="fu d2" padding={26}>
         <div role="note" style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 15 }}>
-          <Icon name="ruler" size={22} color={colors.purple} strokeWidth={1.8} />
+          <Icon name="ruler" size={22} color={brand.plum} strokeWidth={1.8} />
           <span>
             <b>{VISIT_MEASUREMENTS_NOTE}.</b> Nothing to measure yourself — they appear here once taken.
           </span>
@@ -43,7 +43,7 @@ export function OrderMeasurementsCard({ order }: { order: Order }) {
             component="section"
             key={p.person}
             aria-label={`${p.person}'s measurements`}
-            sx={{ border: `1px solid ${colors.border}`, borderRadius: '16px', p: 2, background: colors.tintSoft, minWidth: 0 }}
+            sx={{ border: `1px solid ${brand.cardBorder}`, borderRadius: '16px', p: 2, background: colors.tintSoft, minWidth: 0 }}
           >
             <b style={{ fontSize: 16 }}>{p.person}</b>
             <Box component="dl" sx={{ m: '10px 0 0', display: 'grid', gridTemplateColumns: '1fr auto', rowGap: '6px', columnGap: 2, fontSize: 14 }}>

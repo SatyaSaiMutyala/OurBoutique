@@ -10,6 +10,7 @@ import { AppText } from '../../../components';
 import { app } from '../../../theme';
 import { AppSection } from './AppSection';
 import { SectionScreen } from './SectionScreen';
+import { serifTitle } from './tokens';
 
 /** /account/measurements — every person the tailors measured at home visits, all values, read-only. */
 export function MeasurementsPage() {
@@ -24,7 +25,7 @@ export function MeasurementsPage() {
       {people.length === 0 && (
         <AppSection first animateIndex={1}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-            <Icon name="ruler" size={20} color={app.colors.primary} />
+            <Icon name="ruler" size={20} color={app.brand.plum} />
             <AppText size={14}>
               <b>No measurements yet.</b> {MEASURED_AT_VISIT_NOTE} — they appear here after your first visit.
             </AppText>
@@ -37,9 +38,7 @@ export function MeasurementsPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <PersonAvatar name={p.person} src={personAvatar(p.person, user)} size={50} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <AppText as="h2" size={15} weight="bold" lines={1}>
-                  {p.person}
-                </AppText>
+                <h2 style={{ ...serifTitle(18), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.person}</h2>
                 <AppText size={12.5} color="textMuted" lines={1}>
                   {measurementSummary(p.values)}
                 </AppText>
@@ -49,12 +48,12 @@ export function MeasurementsPage() {
               {measurementRows(p.values).map(row => (
                 <div
                   key={row.label}
-                  style={{ padding: '8px 12px', borderRadius: 12, background: app.colors.surfaceSelected, border: `1px solid ${app.colors.border}` }}
+                  style={{ padding: '8px 12px', borderRadius: 12, background: app.brand.lavenderCard, border: `1px solid ${app.brand.cardBorder}` }}
                 >
                   <AppText as="dt" size={12} color="textMuted" lines={1}>
                     {row.label}
                   </AppText>
-                  <AppText as="dd" size={15} weight="bold">
+                  <AppText as="dd" size={15} weight="bold" color={app.brand.plum}>
                     {row.value}
                   </AppText>
                 </div>
@@ -62,16 +61,26 @@ export function MeasurementsPage() {
             </dl>
             <AppText size={12.5} color="textMuted" style={{ marginTop: 10 }}>
               {takenAtVisit(p)} ·{' '}
-              <Link to={paths.track(p.orderId)} style={{ color: app.colors.primary, fontWeight: 700 }}>
+              <Link to={paths.track(p.orderId)} style={{ color: app.brand.magenta, fontWeight: 700 }}>
                 order #{p.orderId}
               </Link>
             </AppText>
           </section>
         </AppSection>
       ))}
-      <AppSection animateIndex={people.length + 1}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Icon name="info" size={15} color={app.colors.textMuted} />
+      <AppSection card={false} animateIndex={people.length + 1}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            padding: '12px 14px',
+            borderRadius: 14,
+            background: app.brand.pinkCard,
+            border: `1px solid ${app.brand.cardBorder}`,
+          }}
+        >
+          <Icon name="info" size={16} color={app.brand.plum} />
           <AppText size={12.5} color="textMuted">
             Your tailor measures every person at the home visit and saves it here — nothing to enter yourself.
           </AppText>

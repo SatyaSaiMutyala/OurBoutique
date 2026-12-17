@@ -1,11 +1,12 @@
 /**
  * End-to-end user journeys, driven by taps:
- *  sign-in → free booking with no measurements step (request → accepted / cancelled)
+ *  sign-in → free booking with no measurements step and no neck / sleeve questions
+ *  (design → visit → review → request → accepted / cancelled)
  *  → the tailor measures at the home visit → pay → delivery & rating.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import { DEMO_PARTNER_ACCEPTS_AFTER_MS, quoteOrder } from '../src/contract';
-import { buildBookingOrder, createBookingDraft } from '../src/store/bookingDraft';
+import { buildBookingOrder, createBookingDraft, designLabel } from '../src/store/bookingDraft';
 import { formatINR } from '../src/utils/format';
 import { setDevice } from './helpers/device';
 import { renderApp, settle, tabState } from './helpers/renderApp';
@@ -42,14 +43,28 @@ async function continueFromBoutique(addService?: string, expectStitching?: numbe
   seen('Choose design');
 }
 
-/** ChooseDesign → ScheduleVisit, checking the booking never asks for measurements. */
+/** ChooseDesign → ScheduleVisit, checking the booking never asks for measurements or neck / sleeve styles. */
 async function designThenVisit() {
-  seen(/Step 1 of 2/);
+  seen(/Step 1 of 3/);
   seen(/Your tailor takes measurements at the home visit/);
   unseen(/Bust/);
+  unseen(/Neck style/);
+  unseen(/Sleeve style/);
+  seen('Reference photo');
+  seen('Instructions for tailor');
   await tap('Next: Schedule Visit');
-  seen(/Step 2 of 2/);
+  seen(/Step 2 of 3/);
   seen(/Booking is free/);
+}
+
+/** ScheduleVisit → Review (estimate, no platform fee) → Confirm Booking. */
+async function reviewAndConfirm() {
+  await tap('Next: Review Booking');
+  seen('Review booking');
+  seen(/Step 3 of 3/);
+  seen('Estimated bill');
+  unseen(/Platform fee/i);
+  await tap('Confirm Booking');
 }
 
 describe('booking draft', () => {
@@ -59,8 +74,19 @@ describe('booking draft', () => {
     expect(draft).not.toHaveProperty('presets');
     const order = buildBookingOrder(draft, 1045, 'Today');
     expect(order?.id).toBe('MB1045');
-    expect(order?.details).toBe('Priya · Round neck · Elbow sleeves');
+    expect(order?.details).toBe('Priya · As per reference photo');
+    expect(order?.design).toBe('As per reference photo');
     expect(order?.measurements).toBeUndefined(); // the tailor adds them at the visit
+  });
+
+  it('asks no neck / sleeve questions — the design is the reference photo or a chat at the visit', () => {
+    const draft = createBookingDraft();
+    expect(draft.design).not.toHaveProperty('neck');
+    expect(draft.design).not.toHaveProperty('sleeve');
+    expect(designLabel(draft.design)).toBe('As per reference photo');
+    const noPhoto = { ...draft, design: { ...draft.design, referencePhoto: null } };
+    expect(designLabel(noPhoto.design)).toBe('Design discussed at home visit');
+    expect(buildBookingOrder(noPhoto, 1045, 'Today')?.details).toBe('Priya · Design discussed at home visit');
   });
 });
 
@@ -93,7 +119,7 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     await designThenVisit();
     await tap(/^Fastrack,/);
     await tap('6:00 PM');
-    await tap('Confirm Booking');
+    await reviewAndConfirm();
 
     // Free booking starts as a request — the boutique still has to accept.
     seen('Booking request sent');
@@ -115,6 +141,8 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     seen(/Tailor visit ·/);
     seen('Accepted by Sri Vani Boutique');
     seen('Reschedule visit');
+    seen('As per reference photo'); // design summary
+    unseen(/neck/i);
     expect(screen.queryAllByText(/^Pay ₹/)).toHaveLength(0);
     await view.unmount();
   });
@@ -125,7 +153,7 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     await tap(/^Manju Fashion Hub, rated/);
     await continueFromBoutique();
     await designThenVisit();
-    await tap('Confirm Booking');
+    await reviewAndConfirm();
     await tap('Track Order');
 
     seen('Waiting for Manju Fashion Hub to accept');
@@ -153,8 +181,9 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
   it('books straight from a design (no measurements step) and creates MB1045 for the customer only', async () => {
     const view = await renderApp(tabState('Home'));
     await tap('Upload\ndesign'); // quick action → ChooseDesign with the default cart (Blouse × 2 at Sri Vani)
+    seen(/Blouse × 2 · Sri Vani Boutique/);
     await designThenVisit();
-    await tap('Confirm Booking');
+    await reviewAndConfirm();
 
     seen('Booking request sent');
     seen('#MB1045');
@@ -196,6 +225,8 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     await tap('Submit Rating');
     seen(/Thanks for rating/);
     seen('My orders');
+    await tap('Rewards');
+    seen(/MB1024/); // rating unlocked a scratch card for this order
     await view.unmount();
   });
 });

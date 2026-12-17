@@ -54,7 +54,7 @@ export function orderStatusTone(stage: CustomerStage): { bg: string; fg: string 
     case 'outForDelivery':
       return { bg: '#FDEBD6', fg: '#C2610C' };
     case 'paymentDue':
-      return { bg: '#FBE3EE', fg: '#B4184E' };
+      return { bg: '#FCD9EA', fg: '#A0156E' };
     case 'visitScheduled':
       return { bg: '#DDEBFB', fg: '#2563A8' };
     case 'stitching':

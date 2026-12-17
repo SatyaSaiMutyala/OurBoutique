@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import { Icon, type IconName } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 
 type Tip = { icon: IconName; tint: string; tone: string; title: string; text: string };
@@ -25,15 +25,15 @@ const tipsFor = (order: Order): Tip[] => {
     },
     {
       icon: 'camera',
-      tint: '#EAF0FD',
-      tone: '#2F5FB8',
+      tint: brand.lavenderCard,
+      tone: brand.plum,
       title: 'See fabric photos',
       text: 'Photos and details appear on your order page right after pickup.',
     },
     {
       icon: 'messageCircle',
-      tint: colors.violetTint,
-      tone: colors.purple,
+      tint: brand.lavenderCard,
+      tone: brand.plum,
       title: 'Chat anytime',
       text: 'Message your tailor about design changes during stitching.',
     },
@@ -72,9 +72,9 @@ const cardSx = {
   gap: '12px',
   height: '100%',
   p: { xs: 2.5, sm: 3 },
-  borderRadius: '22px',
+  borderRadius: '18px',
   background: colors.white,
-  border: `1px solid ${colors.border}`,
+  border: `1px solid ${brand.cardBorder}`,
 } as const;
 
 /** "What happens next" tips under the hero (4 design cards + the pay-after-measurements tip). */

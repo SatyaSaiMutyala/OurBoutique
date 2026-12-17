@@ -27,6 +27,8 @@ export type Category = {
   icon?: IconName;
   tint?: string;
   iconColor?: string;
+  /** Boutique service this category books (pre-selected on the boutique page). */
+  serviceId?: string;
 };
 
 export type Boutique = {
@@ -66,6 +68,12 @@ export type Order = {
    */
   status: OrderStatus;
   fastrack?: boolean;
+  /** Design summary: "As per reference photo" / "Design discussed at home visit". */
+  design?: string;
+  /** Notes for the tailor from the design step. */
+  instructions?: string;
+  /** Coupon applied at booking (its discount is a negative bill line). */
+  coupon?: string;
   /** Line items; final after measurements (an estimate before that). */
   bill: BillItem[];
   bookedOn: string;

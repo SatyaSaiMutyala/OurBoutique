@@ -1,50 +1,23 @@
 import { View } from 'react-native';
-import { Button, InfoBanner, Section, TextField } from '../../components/common';
-import { GradientHeader, ResponsiveGrid, Screen, StickyFooter } from '../../components/layout';
+import { AppText, Button, InfoBanner, Section, TextField } from '../../components/common';
+import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
-import { PillChip, StepProgress, StyleOptionCard } from '../../components/booking';
-import {
-  BOOKING_STEPS,
-  instructionChips,
-  measuredAtVisitNote,
-  neckStyles,
-  referencePhotos,
-  sleeveStyles,
-  type StyleOption,
-} from '../../data/booking';
+import { PillChip, StepProgress } from '../../components/booking';
+import { getBoutique } from '../../data';
+import { BOOKING_STEPS, instructionChips, measuredAtVisitNote, referencePhotos } from '../../data/booking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useBooking } from '../../store';
+import { designLabel, useBooking } from '../../store';
 import { createStyles } from '../../theme';
 import { ReferencePhotoRow } from './components/ReferencePhotoRow';
 import { FadeIn } from '../../components/animations';
-
-/** Tablets show more (not bigger) option cards per row. */
-const OPTION_COLUMNS = { phone: 4, tablet: 6, largeTablet: 8 };
-
-type StyleGridProps = { options: StyleOption[]; value: string; onChange: (id: string) => void };
-
-function StyleGrid({ options, value, onChange }: StyleGridProps) {
-  return (
-    <ResponsiveGrid columns={OPTION_COLUMNS} gap={10}>
-      {options.map(o => (
-        <StyleOptionCard
-          key={o.id}
-          label={o.label}
-          path={o.path}
-          selected={o.id === value}
-          onPress={() => onChange(o.id)}
-        />
-      ))}
-    </ResponsiveGrid>
-  );
-}
 
 export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<'ChooseDesign'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { draft, summary, updateDesign } = useBooking();
-  const { neck, sleeve, referencePhoto: photo, instructions, addedChips } = draft.design;
+  const { referencePhoto: photo, instructions, addedChips } = draft.design;
+  const boutique = getBoutique(draft.boutiqueId);
 
   const toggleChip = (chip: string) => {
     if (addedChips.includes(chip)) {
@@ -63,11 +36,21 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
 
   const comingSoon = (what: string) => showSnackbar({ message: `${what} is coming soon`, type: 'info' });
 
+  // Reached from Home's "Upload design" with an emptied cart → pick services first.
+  const onNext = () => {
+    if (summary.count === 0) {
+      showSnackbar({ message: 'Add at least one service to continue', type: 'error' });
+      navigation.navigate(Routes.BoutiqueDetail, { boutiqueId: boutique.id });
+      return;
+    }
+    navigation.navigate(Routes.ScheduleVisit);
+  };
+
   const header = (
     <>
       <GradientHeader
         title="Choose design"
-        subtitle={`Step ${BOOKING_STEPS.design} of ${BOOKING_STEPS.total} · ${summary.itemsLabel || 'your outfit'}`}
+        subtitle={`Step ${BOOKING_STEPS.design} of ${BOOKING_STEPS.total} · ${summary.itemsLabel || 'your outfit'} · ${boutique.name}`}
       />
       <FadeIn>
         <StepProgress step={BOOKING_STEPS.design} total={BOOKING_STEPS.total} />
@@ -77,7 +60,7 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
 
   const footer = (
     <StickyFooter>
-      <Button title="Next: Schedule Visit" onPress={() => navigation.navigate(Routes.ScheduleVisit)} />
+      <Button title="Next: Schedule Visit" onPress={onNext} />
     </StickyFooter>
   );
 
@@ -87,29 +70,24 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
         <InfoBanner tone="tip" icon="ruler" message={`${measuredAtVisitNote} — nothing to measure now.`} />
       </FadeIn>
 
-      <Section title="Neck style">
-        <StyleGrid options={neckStyles} value={neck} onChange={id => updateDesign({ neck: id })} />
-      </Section>
-
-      <Section title="Sleeve style" animateIndex={1}>
-        <StyleGrid options={sleeveStyles} value={sleeve} onChange={id => updateDesign({ sleeve: id })} />
-      </Section>
-
       <Section
         title="Reference photo"
         actionLabel="Gallery"
-        onActionPress={() => comingSoon('Design gallery')}
-        animateIndex={2}
+        onActionPress={() => navigation.popTo(Routes.BoutiqueDetail, { boutiqueId: boutique.id })}
+        first
       >
         <ReferencePhotoRow
           photos={referencePhotos}
           selectedId={photo}
           onSelect={id => updateDesign({ referencePhoto: photo === id ? null : id })}
-          onUpload={() => comingSoon('Photo upload')}
+          onUpload={() => comingSoon('Uploading your own photo')}
         />
+        <AppText size={12.5} color="textMuted" style={styles.designNote}>
+          {`Design: ${designLabel(draft.design)}${photo ? '' : ' · tap a photo to share your style'}`}
+        </AppText>
       </Section>
 
-      <Section title="Instructions for tailor" animateIndex={3}>
+      <Section title="Instructions for tailor" animateIndex={1}>
         <TextField
           value={instructions}
           onChangeText={text => updateDesign({ instructions: text })}
@@ -143,5 +121,6 @@ const useStyles = createStyles(({ s, fs, fonts }) => ({
     fontSize: fs(14),
     lineHeight: fs(20),
   },
+  designNote: { marginTop: s(10) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: s(6), marginTop: s(8) },
 }));

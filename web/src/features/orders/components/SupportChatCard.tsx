@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import { images } from '../../../assets/images';
 import { Button } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 /** "Questions before you pay? Meera from our team is online now." */
 export function SupportChatCard({ onChat }: { onChat: () => void }) {
@@ -14,9 +14,9 @@ export function SupportChatCard({ onChat }: { onChat: () => void }) {
         alignItems: 'center',
         flexWrap: 'wrap',
         p: { xs: '18px', sm: '18px 22px' },
-        borderRadius: '22px',
+        borderRadius: '18px',
         background: colors.white,
-        border: `1px solid ${colors.border}`,
+        border: `1px solid ${brand.cardBorder}`,
       }}
     >
       <img

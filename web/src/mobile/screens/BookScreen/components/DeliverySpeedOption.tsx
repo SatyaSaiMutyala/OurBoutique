@@ -21,10 +21,10 @@ export function DeliverySpeedOption({ option, selected, onClick }: Props) {
         display: 'flex',
         alignItems: 'center',
         gap: 14,
-        padding: '12px 16px',
-        background: app.colors.surface,
+        padding: '12px 14px',
+        background: selected ? app.brand.pinkCard : 'transparent',
         border: 'none',
-        borderTop: `1px solid ${app.colors.border}`,
+        borderTop: `1px solid ${app.brand.cardBorder}`,
         cursor: 'pointer',
         textAlign: 'left',
         WebkitTapHighlightColor: 'transparent',
@@ -47,7 +47,7 @@ export function DeliverySpeedOption({ option, selected, onClick }: Props) {
         {tile.emoji}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <AppText as="span" size={15} weight="bold" style={{ display: 'block' }}>
+        <AppText as="span" size={15} weight="bold" color={app.brand.heading} style={{ display: 'block' }}>
           {option.label}
         </AppText>
         <AppText as="span" size={12.5} color="textMuted" style={{ display: 'block' }}>
@@ -65,13 +65,13 @@ export function DeliverySpeedOption({ option, selected, onClick }: Props) {
           flexShrink: 0,
           boxSizing: 'border-box',
           borderRadius: 10,
-          border: `2px solid ${selected ? app.colors.primary : bookingColors.borderMuted}`,
+          border: `2px solid ${selected ? app.brand.plum : bookingColors.borderMuted}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {selected ? <span style={{ width: 10, height: 10, borderRadius: 5, background: app.colors.primary }} /> : null}
+        {selected ? <span style={{ width: 10, height: 10, borderRadius: 5, background: app.brand.plum }} /> : null}
       </span>
     </button>
   );

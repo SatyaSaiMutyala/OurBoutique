@@ -4,6 +4,7 @@ import { lookbookTiles } from '../../../../data/campaign';
 import { findLook } from '../../../../data/looks';
 import { useBooking } from '../../../../store';
 import { AppText } from '../../../components';
+import { app } from '../../../theme';
 
 /** Masonry lookbook (2 columns, 3 on tablets). Each look starts a booking with it as the reference photo. */
 export function LookbookGrid({ columns }: { columns: number }) {
@@ -25,6 +26,7 @@ export function LookbookGrid({ columns }: { columns: number }) {
               display: 'block',
               overflow: 'hidden',
               borderRadius: 14,
+              boxShadow: app.brand.cardShadow,
               gridColumn: `span ${t.colSpan}`,
               gridRow: `span ${t.rowSpan}`,
               textDecoration: 'none',
@@ -42,7 +44,7 @@ export function LookbookGrid({ columns }: { columns: number }) {
                 right: 0,
                 bottom: 0,
                 padding: '28px 10px 10px',
-                background: 'linear-gradient(180deg, rgba(60,10,40,0) 0%, rgba(60,10,40,0.85) 100%)',
+                background: 'linear-gradient(180deg, rgba(74,8,64,0) 0%, rgba(74,8,64,0.85) 100%)',
               }}
             >
               <AppText as="span" size={13} weight="bold" color="white" lines={1} style={{ display: 'block' }}>

@@ -7,7 +7,7 @@ import { useBooking } from '../../../store';
 import { colors } from '../../../theme/tokens';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const UPLOAD_BORDER = '#D99AB6';
+const UPLOAD_BORDER = colors.borderAccent;
 
 const tile: CSSProperties = { width: 120, height: 150, borderRadius: 16, flexShrink: 0 };
 

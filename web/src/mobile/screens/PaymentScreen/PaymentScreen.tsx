@@ -13,10 +13,10 @@ import { app } from '../../theme';
 import { InfoBanner } from '../TrackOrderScreen/components/InfoBanner';
 import { OrderNotice } from '../TrackOrderScreen/components/OrderNotice';
 import { boutiqueName } from '../TrackOrderScreen/journey';
-import { fadeUp } from '../TrackOrderScreen/tokens';
+import { fadeUp, ORDER_BODY_PADDING } from '../TrackOrderScreen/ui';
 import { BillDetails, type BillLine } from './components/BillDetails';
 import { PayButton } from './components/PayButton';
-import { PaymentHero, PaymentTitleRow } from './components/PaymentHeader';
+import { PaymentAmountCard } from './components/PaymentAmountCard';
 import { PaymentMethodOption } from './components/PaymentMethodOption';
 
 /** Final bill after measurements: stored bill lines, coupon, total (no platform fee). */
@@ -48,42 +48,38 @@ function PaymentView({ order }: { order: Order }) {
 
   return (
     <AppScreen
-      padding="0 0 16px"
-      header={
-        <AppHeader decoration={false} titleRow={<PaymentTitleRow backTo={paths.track(order.id)} />}>
-          <PaymentHero
-            avatar={boutique?.image ?? order.tailor.avatar}
-            payee={boutiqueName(order)}
-            amount={amount}
-            note={`Measurements done · Order #${order.id}`}
-          />
-        </AppHeader>
-      }
+      padding={ORDER_BODY_PADDING}
+      header={<AppHeader title="Pay for stitching" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter>
           <PayButton title={`Pay ${amount} with ${method.shortName}`} onClick={pay} />
         </StickyFooter>
       }
     >
-      <div className={fadeUp(0)}>
+      <PaymentAmountCard
+        avatar={boutique?.image ?? order.tailor.avatar}
+        payee={boutiqueName(order)}
+        amount={amount}
+        note={`Measurements done · Order #${order.id}`}
+      />
+
+      <div className={fadeUp(1)} style={{ marginTop: 14 }}>
         <InfoBanner
-          tone="promo"
+          tone="success"
           icon="ruler"
           message={`${order.tailor.name} took your measurements on ${order.measuredOn ?? order.visit.date}. Pay now to start stitching.`}
         />
       </div>
 
-      <div className={fadeUp(1)} style={{ marginTop: 8 }}>
+      <div className={fadeUp(2)} style={{ marginTop: 14 }}>
         <BillDetails lines={billLines(order)} />
       </div>
 
-      <div className={fadeUp(2)} style={{ marginTop: 8, background: app.colors.surface }}>
-        <div style={{ padding: '14px 16px 6px' }}>
-          <AppText as="h2" id={headingId} size={15} weight="bold">
-            Pay using
-          </AppText>
-        </div>
-        <div role="radiogroup" aria-labelledby={headingId}>
+      <section className={fadeUp(3)} aria-labelledby={headingId} style={{ marginTop: 18 }}>
+        <AppText as="h2" id={headingId} family="serif" size={19} weight="bold" color={app.brand.heading} style={{ marginBottom: 10 }}>
+          Pay using
+        </AppText>
+        <div role="radiogroup" aria-labelledby={headingId} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {PAYMENT_METHODS.map((m, i) => (
             <PaymentMethodOption
               key={m.id}
@@ -97,7 +93,7 @@ function PaymentView({ order }: { order: Order }) {
             />
           ))}
         </div>
-      </div>
+      </section>
     </AppScreen>
   );
 }
@@ -114,7 +110,7 @@ function nothingToPayReason(order: Order): string {
   }
 }
 
-/** Pay for stitching (app PaymentScreen) — reached only after the tailor's home measurement. */
+/** Pay for stitching — reached only after the tailor's home measurement. No platform fee. */
 export function PaymentScreen() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();

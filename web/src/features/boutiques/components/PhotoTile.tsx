@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box, type SxProps, type Theme } from '@mui/material';
+import { brand, colors } from '../../../theme/tokens';
 
 type Props = {
   src: string;
@@ -33,10 +34,10 @@ export function PhotoTile({ src, index, total, boutiqueName, onOpen, className, 
           border: 'none',
           borderRadius: 0,
           overflow: 'hidden',
-          background: '#EEE3E8',
+          background: brand.chipTile,
           cursor: 'zoom-in',
           WebkitTapHighlightColor: 'transparent',
-          '&:focus-visible': { outline: '3px solid #8E1655', outlineOffset: -3 },
+          '&:focus-visible': { outline: `3px solid ${brand.magenta}`, outlineOffset: -3 },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
@@ -58,8 +59,8 @@ export function PhotoTile({ src, index, total, boutiqueName, onOpen, className, 
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(26,15,28,0.55)',
-            color: '#fff',
+            background: 'rgba(59,10,54,0.55)',
+            color: colors.white,
             fontWeight: 700,
             fontSize: 22,
           }}

@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { createStyles } from '../../theme';
 import { AppText, Section } from '../../components/common';
 import { Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
-import { useOrders } from '../../store';
+import { useOrders, usePartner } from '../../store';
+import { callPartnerSupport } from '../../utils/support';
 import { partner } from '../../data/partner';
 import { Routes } from '../../navigation/routes';
-import type { MainTabScreenProps } from '../../navigation/types';
+import type { MainTabScreenProps, OrdersTabKey } from '../../navigation/types';
 import type { VendorOrder } from '../../types/models';
 import { HomeHeader, ManageGrid, NewRequestBanner, ScheduleRow, type ManageTile } from './components';
 
@@ -17,7 +18,7 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { orders, wallet } = useOrders();
-  const [online, setOnline] = useState(true);
+  const { online, setOnline } = usePartner();
 
   const requests = useMemo(() => orders.filter(o => o.stage === 'request'), [orders]);
   const firstRequest = requests[0];
@@ -32,7 +33,12 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
     [orders],
   );
 
-  const goTab = (screen: 'Orders' | 'Work' | 'Money' | 'Store') => navigation.navigate(Routes.MainTabs, { screen });
+  const goTab = (screen: 'Work' | 'Money' | 'Store') => navigation.navigate(Routes.MainTabs, { screen });
+  /** Orders tab, opened on the matching segment. */
+  const goOrders = (tab: OrdersTabKey) => navigation.navigate(Routes.Orders, { tab });
+
+  // Accepted visits still to do today (requests aren't confirmed yet).
+  const visitsToday = schedule.filter(i => i.kind === 'visit' && i.order.stage === 'accepted').length;
 
   const toggleOnline = () => {
     const next = !online;
@@ -50,13 +56,13 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   };
 
   const tiles: ManageTile[] = [
-    { key: 'new', label: 'New\norders', icon: 'clipboard', badge: requests.length, onPress: () => goTab(Routes.Orders) },
-    { key: 'visits', label: 'Today’s\nvisits', icon: 'calendar', onPress: () => goTab(Routes.Orders) },
+    { key: 'new', label: 'New\norders', icon: 'clipboard', badge: requests.length, onPress: () => goOrders('new') },
+    { key: 'visits', label: 'Today’s\nvisits', icon: 'calendar', badge: visitsToday, onPress: () => goOrders('active') },
     { key: 'work', label: 'Work\nboard', icon: 'scissors', onPress: () => goTab(Routes.Work) },
     { key: 'deliveries', label: 'Deliveries', icon: 'truck', onPress: () => goTab(Routes.Work) },
     { key: 'payouts', label: 'Payouts', icon: 'wallet', onPress: () => goTab(Routes.Money) },
-    { key: 'prices', label: 'Prices', icon: 'rupee', onPress: () => navigation.navigate(Routes.PricesBank) },
-    { key: 'reviews', label: 'Reviews', icon: 'star', onPress: () => goTab(Routes.Store) },
+    { key: 'prices', label: 'Prices', icon: 'rupee', onPress: () => navigation.navigate(Routes.PricesBank, { mode: 'manage' }) },
+    { key: 'reviews', label: 'Reviews', icon: 'star', onPress: () => navigation.navigate(Routes.Reviews) },
     { key: 'insights', label: 'Insights', icon: 'barChart', onPress: () => goTab(Routes.Money) },
   ];
 
@@ -71,9 +77,9 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
           onToggleOnline={toggleOnline}
           hasNewRequest={!!firstRequest}
           onNotifications={() =>
-            firstRequest ? navigation.navigate(Routes.IncomingOrder, { orderId: firstRequest.id }) : goTab(Routes.Orders)
+            firstRequest ? navigation.navigate(Routes.IncomingOrder, { orderId: firstRequest.id }) : goOrders('active')
           }
-          onSupport={() => showSnackbar({ message: 'Partner support chat opens here', type: 'info' })}
+          onSupport={() => callPartnerSupport(showSnackbar)}
         />
       }
     >
@@ -89,7 +95,7 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
       <Section
         title="Today’s schedule"
         actionLabel="See all"
-        onActionPress={() => goTab(Routes.Orders)}
+        onActionPress={() => goOrders('active')}
         padded={false}
         animateIndex={4}
       >

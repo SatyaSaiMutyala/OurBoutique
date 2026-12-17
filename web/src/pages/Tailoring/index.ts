@@ -1,0 +1,1 @@
+export { Tailoring } from './Tailoring';

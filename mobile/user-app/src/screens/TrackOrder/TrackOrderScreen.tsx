@@ -4,7 +4,7 @@ import { Button, IconButton, InfoBanner, Section, type InfoBannerProps } from '.
 import { FadeInUp } from '../../components/animations';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { ConfirmSheet, useSnackbar } from '../../components/feedback';
-import { OrderStatusStepper, OrderTimeline, TailorCard, VisitCodeCard } from '../../components/orders';
+import { KeyValueRow, OrderStatusStepper, OrderTimeline, TailorCard, VisitCodeCard } from '../../components/orders';
 import { canCustomerCancel, hasMeasurements, type CustomerStage } from '../../contract';
 import { measuredAtVisitNote } from '../../data/booking';
 import { deliveryAgentPhone, orderFabric, orderJourney } from '../../data/tracking';
@@ -103,7 +103,10 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
         <Button
           title="Reschedule visit"
           variant="outline"
-          onPress={() => showSnackbar({ message: 'Rescheduling is coming soon', type: 'info' })}
+          onPress={() => {
+            showSnackbar({ message: `Call or WhatsApp us to move your visit with ${order.boutique}`, type: 'info' });
+            navigation.navigate(Routes.Help, { orderId: order.id });
+          }}
           style={styles.half}
         />
       </View>
@@ -131,7 +134,7 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
           right={
             <IconButton
               icon="helpCircle"
-              onPress={() => showSnackbar({ message: 'Help & support is coming soon', type: 'info' })}
+              onPress={() => navigation.navigate(Routes.Help, { orderId: order.id })}
               accessibilityLabel="Help"
             />
           }
@@ -161,7 +164,7 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
       {stage === 'visitScheduled' && (
         <FadeInUp index={1}>
           <View style={styles.gap}>
-            <VisitCodeCard code={order.visit.code} onCopy={() => showSnackbar({ message: 'Visit code copied', type: 'success' })} />
+            <VisitCodeCard code={order.visit.code} onCopy={() => showSnackbar({ message: `Visit code ${order.visit.code} — share it only with your tailor at the door`, type: 'info' })} />
           </View>
         </FadeInUp>
       )}
@@ -172,7 +175,7 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
             name={order.tailor.name}
             subtitle={`Your tailor · ${order.tailor.rating}★`}
             avatar={order.tailor.avatar}
-            onChat={() => showSnackbar({ message: `Chat with ${order.tailor.name} is coming soon`, type: 'info' })}
+            onChat={() => navigation.navigate(Routes.Help, { orderId: order.id })}
           />
         </FadeInUp>
       )}
@@ -186,6 +189,16 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
       {hasMeasurements(order.status) && order.measurements && (
         <OrderMeasurements measurements={order.measurements} animateIndex={2} />
       )}
+
+      <Section title="Booking details">
+        <KeyValueRow label="Items" value={order.item} />
+        {order.design ? <KeyValueRow label="Design" value={order.design} /> : null}
+        {order.instructions ? <KeyValueRow label="Notes for tailor" value={order.instructions} /> : null}
+        <KeyValueRow label="Home visit" value={`${order.visit.date} · ${order.visit.time}`} />
+        <KeyValueRow label="Address" value={order.visit.address} />
+        {order.coupon ? <KeyValueRow label="Coupon" value={order.coupon} valueColor="success" /> : null}
+        <KeyValueRow label={order.paidOn ? 'Paid' : stage === 'paymentDue' ? 'Final bill' : 'Estimated bill'} value={amount} />
+      </Section>
 
       <Section title="Order journey">
         <OrderTimeline events={orderJourney(order)} />

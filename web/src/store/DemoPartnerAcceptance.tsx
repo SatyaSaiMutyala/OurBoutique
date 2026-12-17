@@ -1,19 +1,27 @@
 import { useEffect, useRef } from 'react';
 import { useSnackbar } from '../components/feedback';
-import { DEMO_PARTNER_ACCEPTS_AFTER_MS } from '../contract';
 import { findBoutique } from '../data/boutiques';
 import type { Order } from '../types/models';
+import { formatINR } from '../utils/format';
+import { orderTotal } from '../utils/orders';
 import { useStore } from './context';
+import { demoPartnerStep, demoPatchFor } from './demo';
+import { initialState } from './state';
+
+/** Sample orders keep their snapshot status; everything else was booked in this session. */
+const SEEDED = new Set(initialState.orders.map(o => o.id));
 
 /**
- * DEMO ONLY (until the backend sends real events, see docs/ORDER_FLOW.md): the boutique
- * accepts every new booking request after `DEMO_PARTNER_ACCEPTS_AFTER_MS`.
- * One timer per order id; timers are cleared when the request is no longer pending or on unmount.
+ * DEMO ONLY (until the backend sends real events, see docs/ORDER_FLOW.md and `./demo.ts`):
+ * the boutique accepts every new booking request; for orders booked in this session the tailor then
+ * visits and measures (→ payment due), and after the customer pays works through cutting → stitching
+ * → quality check → ready → out for delivery. One timer per order + status; timers are cleared when
+ * the order moves on (cancelled, paid …) or on unmount.
  */
 export function DemoPartnerAcceptance() {
   const { state, dispatch } = useStore();
   const { showSuccess } = useSnackbar();
-  /** order id → pending timer */
+  /** `${orderId}:${status}` → pending timer */
   const timers = useRef(new Map<string, number>());
   const latest = useRef({ orders: state.orders, showSuccess });
 
@@ -23,26 +31,35 @@ export function DemoPartnerAcceptance() {
 
   useEffect(() => {
     const pending = timers.current;
-    for (const order of state.orders) {
-      const scheduled = pending.has(order.id);
-      if (order.status === 'request' && !scheduled) {
-        const id = order.id;
-        pending.set(
-          id,
-          window.setTimeout(() => {
-            pending.delete(id);
-            const current = latest.current.orders.find(o => o.id === id);
-            if (current?.status !== 'request') return;
-            dispatch({ type: 'orders/event', id, event: { type: 'partnerAccept' } });
-            latest.current.showSuccess(acceptedMessage(current));
-          }, DEMO_PARTNER_ACCEPTS_AFTER_MS),
-        );
-      } else if (order.status !== 'request' && scheduled) {
-        // Cancelled (or otherwise moved on) before the boutique answered.
-        window.clearTimeout(pending.get(order.id));
-        pending.delete(order.id);
-      }
+    const due = new Map<string, Order>();
+    for (const o of state.orders) {
+      const step = demoPartnerStep(o.status);
+      if (!step) continue;
+      // The boutique answers every request; later partner steps only run for this session's bookings.
+      if (o.status !== 'request' && SEEDED.has(o.id)) continue;
+      due.set(`${o.id}:${o.status}`, o);
     }
+    pending.forEach((timer, key) => {
+      if (!due.has(key)) {
+        window.clearTimeout(timer);
+        pending.delete(key);
+      }
+    });
+    due.forEach((order, key) => {
+      const step = demoPartnerStep(order.status);
+      if (pending.has(key) || !step) return;
+      pending.set(
+        key,
+        window.setTimeout(() => {
+          pending.delete(key);
+          const current = latest.current.orders.find(o => o.id === order.id);
+          if (current?.status !== order.status) return;
+          dispatch({ type: 'orders/event', id: current.id, event: step.event, patch: demoPatchFor(current, step.event) });
+          const message = announce(current, step.event.type === 'partnerSetWorkStatus' ? step.event.status : step.event.type);
+          if (message) latest.current.showSuccess(message);
+        }, step.afterMs),
+      );
+    });
   }, [dispatch, state.orders]);
 
   useEffect(() => {
@@ -56,5 +73,21 @@ export function DemoPartnerAcceptance() {
   return null;
 }
 
-const acceptedMessage = (o: Order) =>
-  `${findBoutique(o.boutiqueId)?.name ?? 'Your boutique'} accepted your booking · visit ${o.visit.date}, ${o.visit.time}`;
+/** Snackbar for the key moments of the demo journey (null = silent step). */
+function announce(o: Order, what: string): string | null {
+  const boutique = findBoutique(o.boutiqueId)?.name ?? 'Your boutique';
+  switch (what) {
+    case 'partnerAccept':
+      return `${boutique} accepted your booking · visit ${o.visit.date}, ${o.visit.time}`;
+    case 'partnerSubmitMeasurements':
+      return `Measurements added by ${o.tailor.name} · pay ${formatINR(orderTotal(o))} to start stitching`;
+    case 'stitching':
+      return `#${o.id} · stitching has started`;
+    case 'ready':
+      return `#${o.id} is stitched and quality-checked · ready for delivery`;
+    case 'partnerHandover':
+      return `#${o.id} is out for delivery · arriving in ~20 mins`;
+    default:
+      return null;
+  }
+}

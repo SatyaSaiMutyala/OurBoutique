@@ -1,7 +1,7 @@
-import { colors } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 import { Icon } from './Icon';
 
-/** Green "4.8★" badge from the boutique cards. */
+/** "★ 4.8" rating pill of the redesign (gold star on a soft pink tile). */
 export function RatingBadge({ value, size = 'md' }: { value: number; size?: 'sm' | 'md' }) {
   return (
     <span
@@ -11,16 +11,16 @@ export function RatingBadge({ value, size = 'md' }: { value: number; size?: 'sm'
         alignItems: 'center',
         gap: 3,
         padding: size === 'md' ? '3px 8px' : '2px 6px',
-        borderRadius: 8,
-        background: colors.success,
-        color: colors.white,
+        borderRadius: 999,
+        background: brand.tagBg,
+        color: brand.heading,
         fontWeight: 700,
         fontSize: size === 'md' ? 13 : 12,
         flexShrink: 0,
       }}
     >
+      <Icon name="star" size={size === 'md' ? 13 : 12} color={brand.star} fill={brand.star} strokeWidth={1.2} />
       {value.toFixed(1)}
-      <Icon name="star" size={size === 'md' ? 12 : 11} color={colors.white} fill={colors.white} strokeWidth={1.5} />
     </span>
   );
 }
@@ -42,8 +42,8 @@ export function Stars({
           <Icon
             name="star"
             size={size}
-            color={n <= value ? colors.star : colors.borderMuted}
-            fill={n <= value ? colors.star : 'none'}
+            color={n <= value ? brand.star : colors.borderMuted}
+            fill={n <= value ? brand.star : 'none'}
             strokeWidth={1}
           />
         );

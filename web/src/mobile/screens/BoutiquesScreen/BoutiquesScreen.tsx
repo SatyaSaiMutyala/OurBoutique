@@ -1,45 +1,45 @@
 import { useMemo, useState } from 'react';
 import { useMediaQuery } from '@mui/material';
-import { useSnackbar } from '../../../components/feedback';
-import { MORE_STYLE_FILTERS, STYLE_FILTERS } from '../../../data/boutiqueFilters';
-import { BOUTIQUES_NEARBY } from '../../../data/boutiques';
-import { addresses } from '../../../data/user';
+import { useAddresses } from '../../../store';
 import { toggleIn, useBoutiqueFilters } from '../../../features/boutiques/hooks/useBoutiqueFilters';
-import { AppButton, AppHeader, AppScreen, AppText, IconButton } from '../../components';
+import { AppHeader, AppScreen } from '../../components';
+import { PillButton } from '../../components/brand';
 import { app } from '../../theme';
-import { fadeInUp } from '../HomeScreen/components/anim';
-import { BoutiqueListItem } from './components/BoutiqueListItem';
-import { BoutiqueSearchBar } from './components/BoutiqueSearchBar';
+import { FilterSheet } from '../TailoringScreen/components/FilterSheet';
+import { SearchFilterBar } from '../TailoringScreen/components/SearchFilterBar';
+import { STYLE_NAMES } from '../TailoringScreen/tailorData';
+import { BoutiqueStoreCard } from './components/BoutiqueStoreCard';
 import { FilterChipsBar, type FilterChip } from './components/FilterChipsBar';
 
-const STYLE_LABEL = Object.fromEntries([...STYLE_FILTERS, ...MORE_STYLE_FILTERS].map(s => [s.id, s.label]));
+const fu = (i: number) => `fu d${Math.min(Math.max(i, 1), 9)}`;
 
-/** "Boutiques near you": search in the header, filter chips, boutique rows (2 columns on tablets). */
+/**
+ * Boutiques tab — "Find Boutiques" near you: search + Filters sheet, quick filter pills and store cards
+ * (2 columns on tablets). Search, sort, style and filters live in the URL (`?q=`, `?style=`, `?fastrack=1` …).
+ */
 export function BoutiquesScreen() {
-  const { showInfo } = useSnackbar();
   const tablet = useMediaQuery('(min-width: 600px)', { noSsr: true });
-  const columns = tablet ? 2 : 1;
-  // Search, sort and filters live in the URL (shared with the website) — `?style=` from Home preselects a style.
-  const { filters, results, update, clearAll } = useBoutiqueFilters();
+  const { filters, results, activeCount, update, clearAll } = useBoutiqueFilters();
   const [offersOnly, setOffersOnly] = useState(false);
-  const area = (addresses.find(a => a.isDefault) ?? addresses[0]).area;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const { addresses } = useAddresses();
+  const area = (addresses.find(a => a.isDefault) ?? addresses[0])?.area ?? 'Jubilee Hills';
 
   const list = useMemo(() => (offersOnly ? results.filter(b => b.offer) : results), [offersOnly, results]);
+  const toggleOffers = () => setOffersOnly(v => !v);
+  const clear = () => {
+    clearAll();
+    setOffersOnly(false);
+  };
 
   const chips: FilterChip[] = [
     ...filters.styles.map(id => ({
       id: `style-${id}`,
-      label: STYLE_LABEL[id] ?? id,
+      label: STYLE_NAMES[id] ?? id,
       selected: true,
       removable: true,
       onToggle: () => update({ styles: filters.styles.filter(s => s !== id) }),
     })),
-    {
-      id: 'sort',
-      label: 'Sort ▾',
-      selected: filters.sort === 'nearest',
-      onToggle: () => update({ sort: filters.sort === 'nearest' ? 'recommended' : 'nearest' }),
-    },
     {
       id: 'fastrack',
       label: 'Fastrack',
@@ -58,54 +58,57 @@ export function BoutiquesScreen() {
       selected: filters.visits.includes('today'),
       onToggle: () => update({ visits: toggleIn(filters.visits, 'today') }),
     },
-    { id: 'offers', label: 'Offers', selected: offersOnly, onToggle: () => setOffersOnly(v => !v) },
+    { id: 'offers', label: 'Offers', selected: offersOnly, onToggle: toggleOffers },
   ];
 
-  const header = (
-    <>
-      <AppHeader
-        title="Boutiques near you"
-        subtitle={`${BOUTIQUES_NEARBY} open now · ${area}`}
-        right={<IconButton icon="mapPin" label="Map view" onClick={() => showInfo('Map view is coming soon')} />}
-      >
-        <BoutiqueSearchBar value={filters.query} onChange={query => update({ query })} />
-      </AppHeader>
-      <FilterChipsBar chips={chips} />
-    </>
-  );
-
   return (
-    <AppScreen header={header} background={app.colors.surface} padding="0 0 16px">
+    <AppScreen header={<AppHeader title="Find Boutiques" subtitle={`Near you · ${area}`} showBack={false} />} padding={`6px ${app.brand.gutter}px 20px`}>
+      <SearchFilterBar
+        className="fu"
+        value={filters.query}
+        onChange={query => update({ query })}
+        placeholder="Search by location or boutique name..."
+        label="Search boutiques"
+        onOpenFilters={() => setSheetOpen(true)}
+        activeCount={activeCount + (offersOnly ? 1 : 0)}
+      />
+      <div style={{ marginTop: 12 }}>
+        <FilterChipsBar className={fu(1)} chips={chips} />
+      </div>
+
       {list.length > 0 ? (
-        <div role="list" aria-label="Boutiques" style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        <div
+          role="list"
+          aria-label="Boutiques"
+          style={{ marginTop: 14, display: 'grid', gridTemplateColumns: `repeat(${tablet ? 2 : 1}, minmax(0, 1fr))`, gap: 12 }}
+        >
           {list.map((b, i) => (
-            <div role="listitem" key={b.id} className={fadeInUp(i + 2)}>
-              <BoutiqueListItem boutique={b} divider={i >= columns} />
+            <div role="listitem" key={b.id} className={fu(i + 2)}>
+              <BoutiqueStoreCard boutique={b} />
             </div>
           ))}
         </div>
       ) : (
-        <div className="fu" style={{ padding: '48px 24px', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
-          <AppText as="h2" size={15} weight="bold" align="center">
-            No boutiques match
-          </AppText>
-          <AppText size={13} color="textMuted" align="center">
-            Try removing a filter or searching for something else.
-          </AppText>
-          <AppButton
-            variant="soft"
-            size="sm"
-            fullWidth={false}
-            style={{ marginTop: 12 }}
-            onClick={() => {
-              clearAll();
-              setOffersOnly(false);
-            }}
-          >
+        <div className="fu" style={{ padding: '40px 16px', textAlign: 'center', fontFamily: app.fonts.sans }}>
+          <h2 style={{ margin: 0, fontFamily: app.fonts.serif, fontSize: 19, color: app.brand.heading }}>No boutiques match</h2>
+          <p style={{ margin: '6px 0 14px', fontSize: 14, color: app.brand.textMuted }}>Try removing a filter or searching for something else.</p>
+          <PillButton variant="outline" size="sm" icon={null} onClick={clear}>
             Clear filters
-          </AppButton>
+          </PillButton>
         </div>
       )}
+
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        filters={filters}
+        update={update}
+        onClear={clear}
+        resultCount={list.length}
+        noun="boutique"
+        showStyles
+        extra={[{ id: 'offers', label: 'Offers', selected: offersOnly, onToggle: toggleOffers }]}
+      />
     </AppScreen>
   );
 }

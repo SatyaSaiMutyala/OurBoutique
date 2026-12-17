@@ -15,7 +15,8 @@ const SHEET_MAX_WIDTH = 520;
 export default function SplashScreen({ navigation }: RootStackScreenProps<'Splash'>) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const goToLogin = () => navigation.navigate(Routes.Login);
+  const register = () => navigation.navigate(Routes.Login, { mode: 'register' });
+  const login = () => navigation.navigate(Routes.Login, { mode: 'login' });
 
   return (
     <GradientView gradient="partnerHero" style={styles.root}>
@@ -32,8 +33,8 @@ export default function SplashScreen({ navigation }: RootStackScreenProps<'Splas
         <FadeInUp index={4} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, styles.sheetBottom.height) }]}>
           <ResponsiveContainer maxWidth={SHEET_MAX_WIDTH}>
             <SplashStats stats={splashStats} />
-            <Button title="Register your boutique" iconRight="chevronRight" onPress={goToLogin} style={styles.cta} />
-            <PressableScale onPress={goToLogin} accessibilityLabel="Already a partner? Login" style={styles.loginLink}>
+            <Button title="Register your boutique" iconRight="chevronRight" onPress={register} style={styles.cta} />
+            <PressableScale onPress={login} accessibilityLabel="Already a partner? Login" style={styles.loginLink}>
               <AppText size={15} color="textBody" align="center">
                 Already a partner?{' '}
                 <AppText size={15} weight="bold" color="primary">

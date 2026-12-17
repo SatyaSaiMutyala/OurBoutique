@@ -1,6 +1,6 @@
 import { Card, Icon, type IconName } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 type Step = { icon: IconName; title: string; text: string; tint: string; tone: string };
 
@@ -10,8 +10,8 @@ const STEPS: Step[] = [
     icon: 'ruler',
     title: 'Tailor measures & confirms bill',
     text: 'At the home visit the tailor measures, collects fabric and confirms the final bill.',
-    tint: colors.violetTint,
-    tone: colors.purple,
+    tint: brand.lavenderCard,
+    tone: brand.plum,
   },
   {
     icon: 'wallet',
@@ -40,7 +40,7 @@ export function PaymentStepsCard() {
                 gap: 8,
                 padding: 14,
                 borderRadius: 16,
-                background: colors.tintMuted,
+                background: brand.chipTile,
               }}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

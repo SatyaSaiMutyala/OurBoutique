@@ -1,39 +1,42 @@
+import { useState } from 'react';
 import { useSnackbar } from '../../../../components/feedback';
 import { SPEED_OPTIONS, VISIT_DAYS, VISIT_SLOTS } from '../../../../data/booking';
-import { visitAddress } from '../../../../data/user';
+import { VisitAddressDialog } from '../../../../features/booking/components/VisitAddressDialog';
 import { useBooking } from '../../../../store';
-import { AppButton, AppHeader, AppScreen, StickyFooter } from '../../../components';
+import { AppHeader, AppScreen, StickyFooter } from '../../../components';
+import { BrandStepper, PillButton, TAILOR_STEPS } from '../../../components/brand';
+import { app } from '../../../theme';
 import { DateChip } from './DateChip';
 import { DeliverySpeedOption } from './DeliverySpeedOption';
 import { InfoBanner } from './InfoBanner';
 import { Section } from './Section';
-import { StepProgress } from './StepProgress';
 import { TimeSlotGrid } from './TimeSlotGrid';
 import { VISIT_MONTH } from './steps';
 import { VisitAddressRow } from './VisitAddressRow';
 
-type Props = { backTo: string; onConfirm: () => void };
+type Props = { backTo: string; onNext: () => void };
 
-/** Step 2 · Schedule home visit (app: ScheduleVisitScreen). Booking is free — confirming creates the request. */
-export function VisitStep({ backTo, onConfirm }: Props) {
-  const { draft, patch, isSlotFull } = useBooking();
+/** Step 3 of the tailoring flow · Book Appointment (home visit). Next: review (coupon + estimate) and confirm — booking is free. */
+export function VisitStep({ backTo, onNext }: Props) {
+  const { draft, summary, patch, setAddress, isSlotFull } = useBooking();
   const { showInfo } = useSnackbar();
+  const [pickingAddress, setPickingAddress] = useState(false);
 
-  const header = (
-    <>
-      <AppHeader title="Schedule home visit" subtitle="Step 2 of 2 · tailor measures you at home" backTo={backTo} />
-      <StepProgress step={2} total={2} />
-    </>
-  );
+  const header = <AppHeader title="Book Appointment" subtitle="Step 3 of 3 · tailor measures you at home" backTo={backTo} />;
 
   const footer = (
     <StickyFooter caption={VISIT_DAYS[draft.dayIndex].label} value={VISIT_SLOTS[draft.slotIndex]}>
-      <AppButton onClick={onConfirm}>Confirm Booking</AppButton>
+      <PillButton fullWidth size="lg" onClick={onNext} style={{ boxSizing: 'border-box' }}>
+        Review Booking
+      </PillButton>
     </StickyFooter>
   );
 
   return (
-    <AppScreen header={header} footer={footer} padding="0 0 16px">
+    <AppScreen header={header} footer={footer} padding="0 0 20px">
+      <div className="fu" style={{ margin: '2px 20px 12px' }}>
+        <BrandStepper steps={TAILOR_STEPS} active={2} />
+      </div>
       <Section
         title="Date"
         actionLabel={VISIT_MONTH}
@@ -81,18 +84,25 @@ export function VisitStep({ backTo, onConfirm }: Props) {
 
       <Section padded={false} animateIndex={3}>
         <VisitAddressRow
-          address={visitAddress}
-          onChange={() => showInfo('Changing the visit address is coming soon')}
+          label={summary.address?.label}
+          address={summary.visitAddress || 'Add an address for the home visit'}
+          onChange={() => setPickingAddress(true)}
         />
       </Section>
 
-      <Section padded={false} animateIndex={4}>
-        <InfoBanner
-          tone="promo"
-          icon="shieldCheck"
-          message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
-        />
-      </Section>
+      <InfoBanner
+        tone="promo"
+        icon="shieldCheck"
+        className="fu d4"
+        style={{ margin: `12px ${app.brand.gutter}px 0` }}
+        message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
+      />
+      <VisitAddressDialog
+        open={pickingAddress}
+        selectedId={summary.address?.id}
+        onClose={() => setPickingAddress(false)}
+        onSelect={setAddress}
+      />
     </AppScreen>
   );
 }

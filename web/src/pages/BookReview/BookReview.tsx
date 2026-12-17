@@ -24,7 +24,7 @@ export function BookReview() {
   const empty = useEmptyCartGuard();
   const { confirming, confirm } = useConfirmBooking();
 
-  if (empty) return <Navigate to={paths.boutique(summary.boutique.id)} replace />;
+  if (empty) return <Navigate to={paths.boutiqueServices(summary.boutique.id)} replace />;
 
   return (
     <>

@@ -1,0 +1,95 @@
+import { useRef, useState } from 'react';
+import { View, type TextInputInstance } from 'react-native';
+import { AppText, Avatar, Button, Icon, Section, TextField } from '../../components/common';
+import { useSnackbar } from '../../components/feedback';
+import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { currentUser } from '../../data/user';
+import type { RootStackScreenProps } from '../../navigation/types';
+import { useAccount } from '../../store';
+import { createStyles } from '../../theme';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Account → edit (pencil): name and email. The phone number is the verified login and can't be changed here. */
+export default function EditProfileScreen({ navigation }: RootStackScreenProps<'EditProfile'>) {
+  const styles = useStyles();
+  const { showSnackbar } = useSnackbar();
+  const { profile, updateProfile } = useAccount();
+  const emailRef = useRef<TextInputInstance>(null);
+  const [name, setName] = useState(profile.name);
+  const [email, setEmail] = useState(profile.email);
+
+  const save = () => {
+    if (!name.trim()) {
+      showSnackbar({ message: 'Please enter your name', type: 'error' });
+      return;
+    }
+    if (email.trim() && !EMAIL_RE.test(email.trim())) {
+      showSnackbar({ message: 'Please enter a valid email address', type: 'error' });
+      return;
+    }
+    updateProfile({ name: name.trim(), email: email.trim() });
+    showSnackbar({ message: 'Profile updated', type: 'success' });
+    navigation.goBack();
+  };
+
+  return (
+    <Screen
+      header={<GradientHeader title="Edit profile" subtitle="Used on your bookings and invoices" />}
+      footer={
+        <StickyFooter>
+          <Button title="Save Profile" onPress={save} />
+        </StickyFooter>
+      }
+    >
+      <Section first contentStyle={styles.form}>
+        <View style={styles.avatar}>
+          <Avatar source={currentUser.avatar} size={72} />
+        </View>
+        <TextField
+          label="Full name"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+          textContentType="name"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => emailRef.current?.focus()}
+        />
+        <TextField
+          ref={emailRef}
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="emailAddress"
+          returnKeyType="done"
+          onSubmitEditing={save}
+        />
+        <View style={styles.phone}>
+          <AppText size={12.5} color="textMuted">
+            Mobile number
+          </AppText>
+          <View style={styles.phoneRow}>
+            <AppText size={15} weight="semibold">
+              {profile.phone}
+            </AppText>
+            <Icon name="shieldCheck" size={16} color="success" strokeWidth={2} />
+            <AppText size={12.5} weight="semibold" color="success">
+              Verified
+            </AppText>
+          </View>
+        </View>
+      </Section>
+    </Screen>
+  );
+}
+
+const useStyles = createStyles(({ s }) => ({
+  form: { gap: s(14) },
+  avatar: { alignItems: 'center', paddingVertical: s(6) },
+  phone: { gap: s(6) },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: s(6) },
+}));

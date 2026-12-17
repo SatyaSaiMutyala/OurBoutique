@@ -14,7 +14,7 @@ export function ReferencePhotoRow({ options, onUpload }: Props) {
       role="radiogroup"
       aria-label="Reference photo"
       className="no-scrollbar"
-      style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px' }}
+      style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -14px', padding: '2px 14px' }}
     >
       <DashedTile
         icon="uploadCloud"
@@ -40,8 +40,8 @@ export function ReferencePhotoRow({ options, onUpload }: Props) {
             padding: 0,
             overflow: 'hidden',
             boxSizing: 'border-box',
-            border: `2px solid ${o.selected ? app.colors.accent : 'transparent'}`,
-            background: app.colors.tintPink,
+            border: `2.5px solid ${o.selected ? app.brand.magenta : 'transparent'}`,
+            background: app.brand.chipTile,
             cursor: 'pointer',
             WebkitTapHighlightColor: 'transparent',
           }}

@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
-import { colors, shadows } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Boutique, Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { orderTotal } from '../../../utils/orders';
@@ -21,19 +21,19 @@ export function PaymentSummaryCard({ order, boutique, processing, onPay }: Props
       className="fu d2"
       sx={{
         background: colors.white,
-        border: `1px solid ${colors.border}`,
-        borderRadius: '20px',
+        border: `1px solid ${brand.cardBorder}`,
+        borderRadius: '18px',
         overflow: 'hidden',
-        boxShadow: shadows.card,
+        boxShadow: brand.cardShadow,
       }}
     >
       {boutique && (
-        <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 18, background: colors.tintMuted }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 18, background: brand.chipTile }}>
           <img src={boutique.image} alt="" style={{ width: 56, height: 56, borderRadius: 14, objectFit: 'cover', flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
             <b style={{ fontSize: 16 }}>{boutique.name}</b>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', fontSize: 13, color: colors.textMuted }}>
-              <Icon name="star" size={13} color={colors.star} fill={colors.star} strokeWidth={1} />
+              <Icon name="star" size={13} color={brand.star} fill={brand.star} strokeWidth={1} />
               {boutique.rating} · {boutique.distanceKm} km · {boutique.area}
             </div>
           </div>
@@ -48,8 +48,8 @@ export function PaymentSummaryCard({ order, boutique, processing, onPay }: Props
             justifyContent: 'space-between',
             padding: '10px 12px',
             borderRadius: 10,
-            background: colors.violetTint,
-            color: '#4B1D5E',
+            background: brand.lavenderCard,
+            color: brand.heading,
             fontWeight: 700,
           }}
         >

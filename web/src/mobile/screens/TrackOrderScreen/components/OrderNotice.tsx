@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../../../../components/common';
 import { paths } from '../../../../constants/routes';
-import { AppButton, AppHeader, AppScreen, AppText } from '../../../components';
+import { AppHeader, AppScreen, AppText } from '../../../components';
+import { PillButton } from '../../../components/brand';
 import { app } from '../../../theme';
+import { iconTile, ORDER_BODY_PADDING } from '../ui';
 
 type Props = {
   /** Header title (the screen's h1). */
@@ -13,15 +15,16 @@ type Props = {
   action: { label: string; to: string };
 };
 
-/** App-styled full-screen message: unknown order, nothing to pay, not out for delivery yet … */
+/** Full-screen message card: unknown order, nothing to pay, not out for delivery yet … */
 export function OrderNotice({ screenTitle, icon, title, children, action }: Props) {
   return (
-    <AppScreen header={<AppHeader title={screenTitle} backTo={paths.account('orders')} />}>
+    <AppScreen padding={ORDER_BODY_PADDING} header={<AppHeader title={screenTitle} backTo={paths.account('orders')} />}>
       <div
         className="fu"
         style={{
-          background: app.colors.surface,
-          borderRadius: 16,
+          background: app.brand.heroPink,
+          border: `1px solid ${app.brand.cardBorder}`,
+          borderRadius: 18,
           padding: '28px 20px 22px',
           display: 'flex',
           flexDirection: 'column',
@@ -30,30 +33,19 @@ export function OrderNotice({ screenTitle, icon, title, children, action }: Prop
           textAlign: 'center',
         }}
       >
-        <span
-          className="bob"
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 18,
-            background: app.colors.tintPink,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name={icon} size={30} color={app.colors.primary} strokeWidth={1.8} />
+        <span className="bob" style={iconTile(64, app.colors.white)}>
+          <Icon name={icon} size={30} color={app.brand.plum} strokeWidth={1.8} />
         </span>
-        <AppText as="h2" size={19} weight="bold">
+        <AppText as="h2" family="serif" size={22} weight="bold" color={app.brand.heading}>
           {title}
         </AppText>
-        <AppText size={14} lineHeight={21} color="textBody">
+        <AppText size={14} lineHeight={21} color={app.brand.textMuted}>
           {children}
         </AppText>
         <div style={{ alignSelf: 'stretch', marginTop: 6 }}>
-          <AppButton to={action.to} iconRight="chevronRight">
+          <PillButton to={action.to} fullWidth size="lg">
             {action.label}
-          </AppButton>
+          </PillButton>
         </div>
       </div>
     </AppScreen>

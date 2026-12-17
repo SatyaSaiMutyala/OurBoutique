@@ -40,6 +40,11 @@ export function OrderCard({ order, actions = [], onPress, divider, style }: Orde
             #{order.id}
           </AppText>
         </View>
+        {order.details ? (
+          <AppText size={12.5} color="textMuted" numberOfLines={1} style={styles.details}>
+            {order.details}
+          </AppText>
+        ) : null}
         <StatusPill status={orderStage(order)} label={orderStatusLabel(order, formatINR)} style={styles.pill} />
         {actions.length > 0 && (
           <View style={styles.actions}>
@@ -85,6 +90,7 @@ const useStyles = createStyles(({ s }) => ({
   info: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: s(8) },
   title: { flexShrink: 1 },
+  details: { marginTop: s(2) },
   pill: { marginTop: s(4), marginBottom: s(8) },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: s(8) },
   action: { paddingVertical: s(5), paddingHorizontal: s(12), borderRadius: s(8), backgroundColor: colors.surface },

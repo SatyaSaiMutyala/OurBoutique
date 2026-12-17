@@ -125,7 +125,7 @@ export type Order = {
   item: string;
   /** "Priya · Amma" */
   people: string;
-  /** "Round neck, elbow" */
+  /** What the tailor noted ("Round neck, elbow"); new bookings: "As per reference photo" / "Design discussed at home visit". */
   design: string;
   boutiqueId: string;
   image: string;

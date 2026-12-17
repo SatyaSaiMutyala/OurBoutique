@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Tabs, type IconName, type TabItem } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
@@ -6,7 +6,7 @@ import { GradientHeader, ResponsiveGrid, Screen } from '../../components/layout'
 import { Pill, WorkOrderRow, shortDay, type PillTone } from '../../components/work';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Routes } from '../../navigation/routes';
-import type { MainTabScreenProps } from '../../navigation/types';
+import type { MainTabScreenProps, OrdersTabKey } from '../../navigation/types';
 import { useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
 import type { OrderStage, VendorOrder } from '../../types/models';
@@ -14,7 +14,7 @@ import { formatINR } from '../../utils/format';
 import { STAGE_LABELS, isActiveOrder, isClosedOrder, orderValue } from '../../utils/orders';
 import { OrdersEmpty } from './components/OrdersEmpty';
 
-type OrdersTab = 'new' | 'active' | 'completed';
+type OrdersTab = OrdersTabKey;
 
 const IN_TAB: Record<OrdersTab, (o: VendorOrder) => boolean> = {
   new: o => o.stage === 'request',
@@ -62,7 +62,7 @@ function subtitleOf(order: VendorOrder) {
 }
 
 /** Orders tab: every order by status (new requests, in progress, completed). */
-export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'>) {
+export default function OrdersScreen({ navigation, route }: MainTabScreenProps<'Orders'>) {
   const styles = useStyles();
   const { select } = useResponsive();
   const { orders } = useOrders();
@@ -74,7 +74,15 @@ export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'
     }),
     [orders],
   );
-  const [tab, setTab] = useState<OrdersTab>(() => (orders.some(IN_TAB.new) ? 'new' : 'active'));
+  const requestedTab = route.params?.tab;
+  const [tab, setTab] = useState<OrdersTab>(() => requestedTab ?? (orders.some(IN_TAB.new) ? 'new' : 'active'));
+
+  // Home shortcuts ("New orders", "Today’s visits", "See all") open a specific segment.
+  useEffect(() => {
+    if (!requestedTab) return;
+    setTab(requestedTab);
+    navigation.setParams({ tab: undefined });
+  }, [requestedTab, navigation]);
 
   const tabs: TabItem<OrdersTab>[] = [
     { key: 'new', label: `New (${counts.new})` },

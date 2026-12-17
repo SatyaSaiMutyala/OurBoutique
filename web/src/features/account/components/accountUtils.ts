@@ -1,3 +1,5 @@
+import type { Address } from '../../../types/models';
+
 /** "Taken by Lakshmi Devi at your home visit on Wed, 3 Dec · 4:30 PM" */
 export const takenAtVisit = (p: { takenBy: string; takenOn: string }) => `Taken by ${p.takenBy} at your home visit on ${p.takenOn}`;
 
@@ -15,4 +17,8 @@ export const initials = (name: string) =>
     .map(w => w[0]?.toUpperCase() ?? '')
     .join('');
 
-export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`;
+let seq = 0;
+export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(seq += 1)}`;
+
+/** Empty address for the "Add address" dialog (account + checkout). */
+export const blankAddress = (): Address => ({ id: newId('addr'), label: 'Home', line1: '', area: '', city: 'Hyderabad', pincode: '' });

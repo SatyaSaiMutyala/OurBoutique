@@ -12,26 +12,31 @@ import type { RootStackScreenProps } from '../../navigation/types';
 /** Readable form width on tablets (unscaled px). */
 const FORM_MAX_WIDTH = 560;
 
-export default function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
+export default function LoginScreen({ navigation, route }: RootStackScreenProps<'Login'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const phone = useKeypadInput(authDemo.phone, authConfig.phoneLength);
+  const mode = route.params?.mode ?? 'register';
 
   const handleContinue = () => {
     if (!phone.isComplete) {
       showSnackbar({ message: `Enter your ${authConfig.phoneLength}-digit mobile number`, type: 'error' });
       return;
     }
-    navigation.navigate(Routes.VerifyOtp, { phone: phone.value });
+    navigation.navigate(Routes.VerifyOtp, { phone: phone.value, mode });
   };
 
-  const showPolicy = (name: string) => showSnackbar({ message: `${name} will open here`, type: 'info' });
+  const POLICY: Record<string, string> = {
+    Terms: 'Terms: a 15% commission per order (zero on your first 5) — payouts reach your bank every Monday.',
+    'Privacy Policy': "Privacy: customers' numbers stay masked — you see only their visit address and visit code.",
+  };
+  const showPolicy = (name: string) => showSnackbar({ message: POLICY[name] ?? name, type: 'info' });
 
   return (
     <Screen
       constrain={false}
       contentStyle={styles.scrollContent}
-      header={<GradientHeader title="Partner login" subtitle={`We’ll send a ${authConfig.otpLength}-digit OTP`} />}
+      header={<GradientHeader title={mode === 'login' ? 'Partner login' : 'Register your boutique'} subtitle={`We’ll send a ${authConfig.otpLength}-digit OTP`} />}
       footer={<NumericKeypad onDigit={phone.onDigit} onDelete={phone.onDelete} />}
     >
       <View style={styles.formCard}>

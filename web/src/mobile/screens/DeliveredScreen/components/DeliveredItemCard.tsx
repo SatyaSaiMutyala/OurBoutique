@@ -1,41 +1,42 @@
 import { Icon } from '../../../../components/common';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
-import { orderColors } from '../../TrackOrderScreen/tokens';
+import { brandCard } from '../../TrackOrderScreen/ui';
 
 type Props = { image: string; title: string; subtitle: string; deliveredBy: string };
 
-/** Order photo · title · people / fabric line · "Delivered by …" pill. */
+/** Order photo · serif title · people / fabric line · "Delivered by …" pink tag. */
 export function DeliveredItemCard({ image, title, subtitle, deliveredBy }: Props) {
   return (
-    <div style={{ display: 'flex', gap: 12, padding: '14px 16px', background: app.colors.surface }}>
+    <div style={brandCard({ display: 'flex', gap: 12, padding: 12, background: app.brand.lavenderCard })}>
       <img
         src={image}
         alt={title}
-        width={72}
-        height={84}
-        style={{ width: 72, height: 84, flex: '0 0 72px', borderRadius: 10, objectFit: 'cover', display: 'block' }}
+        width={76}
+        height={88}
+        style={{ width: 76, height: 88, flex: '0 0 76px', borderRadius: 12, objectFit: 'cover', display: 'block' }}
       />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <AppText size={16} weight="bold">
+        <AppText family="serif" size={18} weight="bold" color={app.brand.heading}>
           {title}
         </AppText>
-        <AppText size={13} color="textMuted" style={{ marginTop: 2 }}>
+        <AppText size={13} color={app.brand.textMuted} style={{ marginTop: 2 }}>
           {subtitle}
         </AppText>
         <span
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 4,
-            marginTop: 6,
-            padding: '4px 9px',
-            borderRadius: 20,
-            background: orderColors.warningTintStrong,
+            gap: 5,
+            marginTop: 8,
+            height: 24,
+            padding: '0 10px',
+            borderRadius: 999,
+            background: app.brand.tagBg,
           }}
         >
-          <Icon name="truck" size={12} color={app.colors.warning} strokeWidth={2.2} />
-          <AppText as="span" size={11.5} weight="bold" color="warning">
+          <Icon name="truck" size={13} color={app.brand.tagText} strokeWidth={2.1} />
+          <AppText as="span" size={12} weight="semibold" color={app.brand.tagText}>
             {`Delivered by ${deliveredBy}`}
           </AppText>
         </span>

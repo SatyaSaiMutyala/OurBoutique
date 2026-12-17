@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Icon, type IconName } from '../../components/common';
 import { GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
-import { colors, fonts, shadows } from '../../theme/tokens';
+import { brand, colors, fonts, shadows } from '../../theme/tokens';
 
 type QuickLink = { icon: IconName; label: string; sub: string; to: string };
 
@@ -21,7 +21,7 @@ export function NotFound() {
       sx={{
         position: 'relative',
         overflow: 'hidden',
-        background: 'linear-gradient(120deg,#FDEBF2 0%,#F9D3E2 55%,#F4B9CE 100%)',
+        background: brand.heroPink,
         py: { xs: 7, md: 11 },
       }}
     >
@@ -54,12 +54,12 @@ export function NotFound() {
             justifyContent: 'center',
           }}
         >
-          <Icon name="hanger" size={64} color={colors.primaryDeep} strokeWidth={1.6} className="bob" />
+          <Icon name="hanger" size={64} color={brand.plum} strokeWidth={1.6} className="bob" />
         </Box>
         <Box
           component="span"
           className="fu d1"
-          sx={{ display: 'block', mt: 3, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: colors.accent }}
+          sx={{ display: 'block', mt: 3, fontSize: 13, fontWeight: 700, letterSpacing: 2, color: brand.magenta }}
         >
           ERROR 404
         </Box>
@@ -69,10 +69,10 @@ export function NotFound() {
           sx={{
             m: '8px 0 0',
             fontFamily: fonts.heading,
-            fontWeight: 600,
+            fontWeight: 700,
             fontSize: 'clamp(34px, 5vw, 60px)',
             lineHeight: 1.08,
-            color: colors.heading,
+            color: brand.heading,
           }}
         >
           Page not found
@@ -106,8 +106,9 @@ export function NotFound() {
                     height: '100%',
                     padding: 16,
                     borderRadius: 18,
-                    background: colors.white,
-                    border: `1px solid ${colors.border}`,
+                    background: brand.lavenderCard,
+                    border: `1px solid ${brand.cardBorder}`,
+                    boxShadow: brand.cardShadow,
                     color: colors.text,
                     textAlign: 'left',
                   }}
@@ -117,20 +118,20 @@ export function NotFound() {
                       width: 44,
                       height: 44,
                       borderRadius: 12,
-                      background: colors.tintPink,
+                      background: brand.chipTile,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
                     }}
                   >
-                    <Icon name={q.icon} size={20} />
+                    <Icon name={q.icon} size={20} color={brand.plum} />
                   </span>
                   <span style={{ minWidth: 0, flex: 1 }}>
-                    <b style={{ display: 'block', fontSize: 15 }}>{q.label}</b>
+                    <b style={{ display: 'block', fontSize: 15, color: brand.heading }}>{q.label}</b>
                     <span style={{ display: 'block', fontSize: 13, color: colors.textMuted }}>{q.sub}</span>
                   </span>
-                  <Icon name="chevronRight" size={18} />
+                  <Icon name="arrowRight" size={18} color={brand.magenta} />
                 </Link>
               </GridItem>
             ))}

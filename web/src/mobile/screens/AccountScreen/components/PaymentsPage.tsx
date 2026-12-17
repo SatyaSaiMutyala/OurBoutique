@@ -3,8 +3,10 @@ import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import { newId } from '../../../../features/account/components/accountUtils';
 import { PAYMENT_NOTE, UPI_PATTERN } from '../../../../data/account';
-import { savedPaymentMethods, type SavedPaymentMethod } from '../../../../data/user';
-import { AppButton, AppText } from '../../../components';
+import type { SavedPaymentMethod } from '../../../../data/user';
+import { useSavedPayments } from '../../../../store';
+import { AppText } from '../../../components';
+import { PillButton } from '../../../components/brand';
 import { app } from '../../../theme';
 import { AppSection } from './AppSection';
 import { DashedAddButton } from './DashedAddButton';
@@ -17,10 +19,10 @@ function MethodLogo({ method }: { method: SavedPaymentMethod }) {
     <span
       aria-hidden
       style={{
-        width: 44,
-        height: 44,
-        flex: '0 0 44px',
-        borderRadius: 14,
+        width: 42,
+        height: 42,
+        flex: '0 0 42px',
+        borderRadius: 12,
         background: method.tint,
         color: method.tone,
         display: 'flex',
@@ -40,12 +42,12 @@ function MethodLogo({ method }: { method: SavedPaymentMethod }) {
 export function PaymentsPage() {
   const { showError, showSuccess } = useSnackbar();
   const inputId = useId();
-  const [methods, setMethods] = useState(() => [...savedPaymentMethods]);
+  const { methods, setMethods } = useSavedPayments();
   const [adding, setAdding] = useState(false);
   const [upi, setUpi] = useState('');
 
   const remove = (m: SavedPaymentMethod) => {
-    setMethods(list => list.filter(x => x.id !== m.id));
+    setMethods(methods.filter(x => x.id !== m.id));
     showSuccess(`${m.label} removed`);
   };
 
@@ -60,7 +62,7 @@ export function PaymentsPage() {
       showError(`${id} is already saved`);
       return;
     }
-    setMethods(list => [...list, { id: newId('upi'), label: 'UPI ID', sub: id, short: 'UPI', tint: app.colors.tintPink, tone: app.colors.primary }]);
+    setMethods([...methods, { id: newId('upi'), label: 'UPI ID', sub: id, short: 'UPI', tint: app.colors.tintPink, tone: app.colors.primary }]);
     showSuccess(`${id} saved`);
     setUpi('');
     setAdding(false);
@@ -70,7 +72,15 @@ export function PaymentsPage() {
     <SectionScreen title="Payment methods" subtitle="Used when you pay the final bill">
       <div
         className="fu d1"
-        style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 16px', background: app.colors.successTint }}
+        style={{
+          display: 'flex',
+          gap: 10,
+          alignItems: 'flex-start',
+          margin: `4px ${app.brand.gutter}px 0`,
+          padding: '12px 14px',
+          borderRadius: 14,
+          background: app.colors.successTint,
+        }}
       >
         <Icon name="shieldCheck" size={18} color={app.colors.success} />
         <AppText size={13} weight="semibold" color="success">
@@ -86,8 +96,8 @@ export function PaymentsPage() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 14,
-                padding: '12px 16px',
-                borderTop: i > 0 ? `1px solid ${app.colors.border}` : undefined,
+                padding: '12px 14px',
+                borderTop: i > 0 ? `1px solid ${app.brand.divider}` : undefined,
               }}
             >
               <MethodLogo method={m} />
@@ -113,7 +123,7 @@ export function PaymentsPage() {
           )}
         </ul>
       </AppSection>
-      <AppSection animateIndex={3}>
+      <AppSection card={!!adding} animateIndex={3}>
         {adding ? (
           <form onSubmit={add} noValidate className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div
@@ -121,10 +131,10 @@ export function PaymentsPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2,
-                padding: '8px 14px',
-                borderRadius: 12,
-                border: `1.5px solid ${app.colors.borderStrong}`,
-                background: app.colors.white,
+                padding: '8px 16px',
+                borderRadius: 14,
+                border: `1.5px solid ${app.brand.cardBorder}`,
+                background: app.brand.lavenderCard,
               }}
             >
               <label htmlFor={inputId} style={{ fontFamily: app.fonts.sans, fontSize: 12, fontWeight: 600, color: app.colors.textMuted }}>
@@ -148,17 +158,17 @@ export function PaymentsPage() {
                   fontFamily: app.fonts.sans,
                   fontSize: 16,
                   fontWeight: 700,
-                  color: app.colors.text,
+                  color: app.brand.text,
                 }}
               />
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <AppButton variant="outline" size="md" onClick={() => setAdding(false)}>
+              <PillButton variant="outline" icon={null} onClick={() => setAdding(false)} style={{ flex: 1 }}>
                 Cancel
-              </AppButton>
-              <AppButton type="submit" size="md">
+              </PillButton>
+              <PillButton type="submit" icon="check" style={{ flex: 1 }}>
                 Verify &amp; save
-              </AppButton>
+              </PillButton>
             </div>
           </form>
         ) : (

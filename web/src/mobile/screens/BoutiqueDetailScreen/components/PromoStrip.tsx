@@ -1,46 +1,42 @@
 import { Icon } from '../../../../components/common';
-import { AppText } from '../../../components';
 import { app } from '../../../theme';
-
-/** App colours `promoTint` / `promoText`. */
-const PROMO_TINT = '#EAF5EC';
-const PROMO_TEXT = '#1D5E37';
 
 type Props = { message: string; saved: boolean; onSave: () => void; ariaLabel: string; className?: string };
 
-/** Green coupon strip (the app's InfoBanner tone "promo") — tap saves the coupon for checkout. */
+/** Pink coupon card — tap saves the coupon for checkout. */
 export function PromoStrip({ message, saved, onSave, ariaLabel, className }: Props) {
   return (
     <button
       type="button"
       onClick={onSave}
       aria-label={ariaLabel}
-      className={className}
+      className={`press ${className ?? ''}`}
       style={{
-        display: 'block',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
         width: '100%',
-        padding: '11px 16px',
-        border: 'none',
-        background: PROMO_TINT,
+        marginTop: 10,
+        padding: '10px 14px',
+        borderRadius: 14,
+        border: `1px dashed #E7A6CB`,
+        background: app.brand.pinkCard,
         cursor: 'pointer',
         textAlign: 'left',
+        fontFamily: app.fonts.sans,
         WebkitTapHighlightColor: 'transparent',
       }}
     >
-      <span style={{ display: 'flex', alignItems: 'center', gap: 10, maxWidth: app.maxWidth, margin: '0 auto' }}>
-        <Icon name="tag" size={18} color={app.colors.success} strokeWidth={2} />
-        <AppText as="span" size={13} weight="semibold" color={PROMO_TEXT} style={{ flex: 1 }}>
-          {message}
-        </AppText>
-        {saved ? (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Icon name="check" size={14} color={app.colors.success} strokeWidth={2.4} />
-            <AppText as="span" size={12} weight="bold" color="success">
-              Saved
-            </AppText>
-          </span>
-        ) : null}
-      </span>
+      <Icon name="tag" size={18} color={app.brand.magenta} strokeWidth={2} />
+      <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: app.brand.plum }}>{message}</span>
+      {saved ? (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: app.colors.success }}>
+          <Icon name="check" size={14} color={app.colors.success} strokeWidth={2.4} />
+          Saved
+        </span>
+      ) : (
+        <span style={{ fontSize: 12, fontWeight: 700, color: app.brand.magenta }}>Save</span>
+      )}
     </button>
   );
 }

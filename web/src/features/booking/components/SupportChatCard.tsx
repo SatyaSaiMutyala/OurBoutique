@@ -1,11 +1,13 @@
 import { images } from '../../../assets/images';
 import { Button, Card } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
+import { SUPPORT } from '../../../data/account';
+import { openInNewTab } from '../../../utils/contact';
 import { colors } from '../../../theme/tokens';
 
 /** "Questions before you book? Meera from our team is online now." */
 export function SupportChatCard() {
-  const { showSuccess } = useSnackbar();
+  const { showInfo } = useSnackbar();
   return (
     <Card
       className="fu d3"
@@ -24,7 +26,10 @@ export function SupportChatCard() {
         variant="outline"
         size="md"
         endIcon="messageCircle"
-        onClick={() => showSuccess('Meera will message you on WhatsApp')}
+        onClick={() => {
+          openInNewTab(SUPPORT.whatsapp);
+          showInfo('Opening WhatsApp chat with Meera');
+        }}
         style={{ height: 46 }}
       >
         Chat with Meera

@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import { Button, Icon, type ButtonVariant, type IconName } from '../../../components/common';
 import { paths } from '../../../constants/routes';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import { findBoutique } from '../../../data/boutiques';
 import type { CustomerStage, Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
@@ -12,13 +12,13 @@ type Tone = { bg: string; border: string; icon: IconName; iconColor: string; mot
 
 /** Out for delivery is the design's banner; the other stages reuse it with their own tint and icon. */
 const TONES: Record<CustomerStage, Tone> = {
-  requested: { bg: '#FFF8E6', border: '#F6E3B0', icon: 'clock', iconColor: '#B07C00', motion: 'bob' },
-  visitScheduled: { bg: '#EEF4FD', border: '#D5E3F7', icon: 'home', iconColor: '#2563A8', motion: 'bob' },
-  paymentDue: { bg: colors.tintSoft, border: colors.pink200, icon: 'wallet', iconColor: colors.accentDeep, motion: 'shake' },
-  stitching: { bg: '#F7F1FC', border: '#E6D7F3', icon: 'scissors', iconColor: colors.violet, motion: 'bob' },
-  outForDelivery: { bg: '#FFF6E9', border: '#F6E0C4', icon: 'truck', iconColor: colors.orange, motion: 'drive' },
-  delivered: { bg: '#EFF8F2', border: '#CDEBD8', icon: 'check', iconColor: colors.success, motion: 'pop' },
-  cancelled: { bg: '#F8F4F6', border: '#E9DFE5', icon: 'close', iconColor: '#6E5A72', motion: 'pop' },
+  requested: { bg: colors.amberTint, border: brand.cardBorder, icon: 'clock', iconColor: colors.amberText, motion: 'bob' },
+  visitScheduled: { bg: brand.lavenderCard, border: brand.cardBorder, icon: 'home', iconColor: brand.plum, motion: 'bob' },
+  paymentDue: { bg: brand.heroPink, border: colors.pink200, icon: 'wallet', iconColor: brand.magenta, motion: 'shake' },
+  stitching: { bg: brand.promoLavender, border: brand.cardBorder, icon: 'scissors', iconColor: brand.plum, motion: 'bob' },
+  outForDelivery: { bg: brand.heroPeach, border: brand.cardBorder, icon: 'truck', iconColor: brand.magenta, motion: 'drive' },
+  delivered: { bg: colors.successTint, border: brand.cardBorder, icon: 'check', iconColor: colors.success, motion: 'pop' },
+  cancelled: { bg: colors.tintDisabled, border: brand.cardBorder, icon: 'close', iconColor: colors.textMuted, motion: 'pop' },
 };
 
 type HeroAction = {
@@ -52,7 +52,7 @@ function heroCopy(o: Order, onChat: () => void): HeroCopy {
       return {
         title: `Measurements done — pay ${total}`,
         text: `${tailor} confirmed your final bill. Stitching starts as soon as you pay.`,
-        action: { label: `Pay ${total}`, variant: 'purple', icon: 'chevronRight', to: paths.pay(o.id) },
+        action: { label: `Pay ${total}`, variant: 'purple', icon: 'arrowRight', to: paths.pay(o.id) },
       };
     }
     case 'stitching': {
@@ -91,7 +91,7 @@ function heroCopy(o: Order, onChat: () => void): HeroCopy {
       return {
         title: o.status === 'rejected' ? `${boutiqueName} couldn’t take this booking` : 'Booking cancelled',
         text: 'Nothing was charged.',
-        action: { label: 'Book again', variant: 'primary', icon: 'chevronRight', to: paths.boutique(o.boutiqueId) },
+        action: { label: 'Book again', variant: 'primary', icon: 'arrowRight', to: paths.boutiqueServices(o.boutiqueId) },
       };
   }
 }
@@ -110,9 +110,10 @@ export function StatusHero({ order, onChat }: { order: Order; onChat: () => void
         alignItems: 'center',
         gap: { xs: 2, sm: 2.5 },
         p: { xs: 2.25, sm: 3 },
-        borderRadius: '22px',
+        borderRadius: '18px',
         background: tone.bg,
         border: `1px solid ${tone.border}`,
+        boxShadow: brand.cardShadow,
       }}
     >
       <span
@@ -122,6 +123,7 @@ export function StatusHero({ order, onChat }: { order: Order; onChat: () => void
           height: 64,
           borderRadius: 18,
           background: colors.white,
+          border: `1px solid ${brand.cardBorder}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -133,7 +135,7 @@ export function StatusHero({ order, onChat }: { order: Order; onChat: () => void
       <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
         <Box
           component="h1"
-          sx={{ m: 0, fontFamily: fonts.heading, fontWeight: 700, fontSize: { xs: 20, sm: 24 }, lineHeight: 1.3 }}
+          sx={{ m: 0, fontFamily: fonts.heading, fontWeight: 700, fontSize: { xs: 22, sm: 28 }, lineHeight: 1.3, color: brand.heading }}
         >
           {title}
         </Box>
@@ -149,7 +151,7 @@ export function StatusHero({ order, onChat }: { order: Order; onChat: () => void
           >
             <span
               className="hfill"
-              style={{ display: 'block', height: '100%', width: `${progress.progress}%`, borderRadius: 99, background: colors.violet }}
+              style={{ display: 'block', height: '100%', width: `${progress.progress}%`, borderRadius: 99, background: brand.plum }}
             />
           </Box>
         )}
@@ -162,7 +164,6 @@ export function StatusHero({ order, onChat }: { order: Order; onChat: () => void
           href={action.href}
           onClick={action.onClick}
           endIcon={action.icon}
-          style={{ height: 46 }}
         >
           {action.label}
         </Button>

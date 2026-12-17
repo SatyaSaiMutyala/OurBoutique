@@ -18,21 +18,21 @@ export function DetailRow({ icon, leading, title, subtitle }: Props) {
               height: 40,
               flexShrink: 0,
               borderRadius: 12,
-              background: app.colors.tintPink,
+              background: app.brand.pinkCard,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Icon name={icon} size={20} color={app.colors.primary} strokeWidth={1.9} />
+            <Icon name={icon} size={20} color={app.brand.plum} strokeWidth={1.9} />
           </span>
         ) : null)}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <AppText size={14.5} weight="bold">
+        <AppText size={14.5} weight="bold" color={app.brand.heading}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText size={12.5} color="textMuted" lines={2}>
+          <AppText size={12.5} color={app.brand.textMuted} lines={2}>
             {subtitle}
           </AppText>
         ) : null}

@@ -17,48 +17,50 @@ export type MenuRowProps = {
   trailing?: ReactNode;
   /** Hairline divider above the row. */
   divider?: boolean;
-  /** Red-tinted icon tile (Logout). */
+  /** Red-tinted icon tile. */
   danger?: boolean;
-  /** Row padding 12/16 (default). Set false when the row sits inside a padded block. */
+  /** Icon tile tint (default soft pink; pass lavender to alternate). */
+  tint?: string;
+  /** Row padding 12/14 (default). Set false when the row sits inside a padded block. */
   padded?: boolean;
   ariaLabel?: string;
 };
 
-/** Account-style row: 44px tinted icon tile · title / subtitle · chevron (or custom trailing). */
-export function MenuRow({ title, subtitle, icon, to, onClick, trailing, divider, danger, padded = true, ariaLabel }: MenuRowProps) {
+/** Menu row inside a soft card: tinted icon tile · title / subtitle · chevron (or custom trailing). */
+export function MenuRow({ title, subtitle, icon, to, onClick, trailing, divider, danger, tint, padded = true, ariaLabel }: MenuRowProps) {
   const css: CSSProperties = {
     ...buttonReset,
     display: 'flex',
     alignItems: 'center',
-    gap: 14,
+    gap: 13,
     width: '100%',
     boxSizing: 'border-box',
-    background: app.colors.surface,
-    padding: padded ? '12px 16px' : 0,
-    borderTop: divider ? `1px solid ${app.colors.border}` : undefined,
+    background: 'transparent',
+    padding: padded ? '12px 14px' : 0,
+    borderTop: divider ? `1px solid ${app.brand.divider}` : undefined,
     textDecoration: 'none',
   };
   const content = (
     <>
       <IconTile
         icon={icon}
-        size={44}
-        radius={14}
-        iconSize={22}
-        tint={danger ? extraColors.dangerTint : 'tintPink'}
-        iconColor={danger ? 'accentDark' : 'primary'}
+        size={42}
+        radius={12}
+        iconSize={21}
+        tint={danger ? extraColors.dangerTint : tint}
+        iconColor={danger ? app.colors.accentDark : undefined}
       />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <AppText as="span" size={15} weight="semibold" lines={1} style={{ display: 'block' }}>
+        <AppText as="span" size={15} weight="semibold" color={danger ? app.colors.accentDark : app.brand.text} lines={1} style={{ display: 'block' }}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText as="span" size={12.5} color="textMuted" lines={1} style={{ display: 'block', marginTop: 2 }}>
+          <AppText as="span" size={12.5} color={app.brand.textMuted} lines={1} style={{ display: 'block', marginTop: 2 }}>
             {subtitle}
           </AppText>
         ) : null}
       </span>
-      {trailing ?? <Icon name="chevronRight" size={18} color={app.colors.textPlaceholder} strokeWidth={2} />}
+      {trailing ?? <Icon name="chevronRight" size={18} color={app.brand.stepIdle} strokeWidth={2} />}
     </>
   );
   if (to) {

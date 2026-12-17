@@ -41,6 +41,12 @@ export default function VerifyOtpScreen({ navigation, route }: RootStackScreenPr
       showSnackbar({ message: `Enter the ${authConfig.otpLength}-digit OTP`, type: 'error' });
       return;
     }
+    // Existing partner → straight to the dashboard; a new boutique → set-up checklist.
+    if (route.params?.mode === 'login') {
+      showSnackbar({ message: 'Welcome back! You’re logged in', type: 'success' });
+      navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs }] });
+      return;
+    }
     navigation.navigate(Routes.Onboarding);
   };
 

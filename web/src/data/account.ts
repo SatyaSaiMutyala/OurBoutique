@@ -70,6 +70,8 @@ export const SUPPORT = {
   phone: '+914045678900',
   phoneLabel: '+91 40 4567 8900',
   email: 'help@mystyleboutique.in',
+  /** Opens a WhatsApp chat with support (new tab). */
+  whatsapp: 'https://wa.me/914045678900?text=Hi%2C%20I%20need%20help%20with%20my%20order',
 } as const;
 
 export const PAYMENT_NOTE = 'You pay only after the tailor measures you — never in advance.';

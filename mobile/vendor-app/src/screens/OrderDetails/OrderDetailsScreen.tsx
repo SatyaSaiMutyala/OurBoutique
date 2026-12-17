@@ -1,11 +1,12 @@
-import { Button, IconButton, InfoBanner } from '../../components/common';
+import { Button, IconButton, InfoBanner, Section } from '../../components/common';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
-import { OrderStatusStepper } from '../../components/orders';
+import { KeyValueRow, OrderStatusStepper } from '../../components/orders';
 import { useOrder, useOrders } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { ORDER_STEPS, STAGE_LABELS, customerPaysOf, formatINR, orderStepIndex } from '../../utils';
+import { PARTNER_SUPPORT_PHONE } from '../../data/store';
 import type { VendorOrder } from '../../types/models';
 import { AddressCard, CustomerCard, ItemsCard } from './components';
 
@@ -68,7 +69,13 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
       case 'ready':
         return <Button title="Go to Handover" onPress={() => navigation.navigate(Routes.DeliveryHandover, { orderId })} />;
       case 'outForDelivery':
-        return <Button title="Waiting for confirmation" disabled />;
+        return (
+          <Button
+            title={`Waiting for ${firstName} to confirm`}
+            variant="outline"
+            onPress={() => navigation.navigate(Routes.DeliveryHandover, { orderId })}
+          />
+        );
       case 'delivered':
         return <Button title="View summary" onPress={() => navigation.navigate(Routes.OrderDelivered, { orderId })} />;
       case 'rejected':
@@ -87,7 +94,9 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
             <IconButton
               icon="moreHorizontal"
               accessibilityLabel="More"
-              onPress={() => showSnackbar({ message: 'More order options coming soon', type: 'info' })}
+              onPress={() =>
+                showSnackbar({ message: `Help with #${orderId}? Call partner support ${PARTNER_SUPPORT_PHONE} (24×7)`, type: 'info' })
+              }
             />
           }
         >
@@ -108,9 +117,18 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
       <CustomerCard order={order} />
       <AddressCard
         address={order.address}
-        onCopy={() => showSnackbar({ message: 'Copying needs clipboard support — coming soon', type: 'info' })}
+        onCopy={() => showSnackbar({ message: 'Address copy comes with the live app · tap Navigate to open it in Maps', type: 'info' })}
       />
       <ItemsCard order={order} />
+      {order.fabric ? (
+        <Section title="Fabric collected" animateIndex={3}>
+          <KeyValueRow label="Fabric type" value={order.fabric.type} />
+          <KeyValueRow label="Colour" value={order.fabric.colour} />
+          <KeyValueRow label="Quantity" value={order.fabric.quantity} />
+          <KeyValueRow label="Lining" value={order.fabric.lining} />
+          {order.paidAt ? <KeyValueRow label="Paid in app" value={order.paidAt} valueColor="success" /> : null}
+        </Section>
+      ) : null}
     </Screen>
   );
 }

@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { LOGIN_COPY, PHONE_PATTERN } from '../../../data/auth';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 
 type Props = {
   initialPhone: string;
@@ -36,7 +36,7 @@ export function PhoneStep({ initialPhone, onSubmit }: Props) {
     <Box component="form" onSubmit={submit} noValidate className="fade" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <div>
         <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: 2, color: colors.accent }}>WELCOME</span>
-        <h2 style={{ margin: '6px 0 0', fontFamily: fonts.heading, fontSize: 30, fontWeight: 600, color: colors.text, lineHeight: 1.2 }}>
+        <h2 style={{ margin: '6px 0 0', fontFamily: fonts.heading, fontSize: 30, fontWeight: 700, color: brand.heading, lineHeight: 1.2 }}>
           {LOGIN_COPY.phoneTitle}
         </h2>
         <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.55, color: colors.textMuted }}>{LOGIN_COPY.phoneSub}</p>
@@ -60,7 +60,7 @@ export function PhoneStep({ initialPhone, onSubmit }: Props) {
             background: colors.white,
             overflow: 'hidden',
             transition: 'border-color .2s ease, box-shadow .2s ease',
-            '&:focus-within': { borderColor: colors.primary, boxShadow: '0 0 0 3px rgba(228,90,132,0.18)' },
+            '&:focus-within': { borderColor: colors.primary, boxShadow: '0 0 0 3px rgba(194,24,126,0.18)' },
             '& input:focus': { outline: 'none' },
           }}
         >
@@ -72,7 +72,7 @@ export function PhoneStep({ initialPhone, onSubmit }: Props) {
               height: '100%',
               padding: '0 14px',
               background: colors.tint,
-              borderRight: `1px solid ${colors.border}`,
+              borderRight: `1px solid ${brand.cardBorder}`,
               fontSize: 16,
               fontWeight: 700,
               color: colors.text,

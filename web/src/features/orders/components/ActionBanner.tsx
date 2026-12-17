@@ -1,9 +1,9 @@
 import { Box } from '@mui/material';
 import { Button } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 
-/** Design's plum banner gradient ("Received your outfit?"). */
-export const PLUM_BANNER = `linear-gradient(160deg,${colors.primaryBright} 0%,${colors.primaryDeep} 70%,${colors.wine} 100%)`;
+/** Redesign banner background ("Received your outfit?"): the lavender promo gradient. */
+export const PLUM_BANNER = brand.promoLavender;
 
 type Props = {
   title: string;
@@ -12,7 +12,7 @@ type Props = {
   className?: string;
 };
 
-/** Plum call-to-action banner with a pink button. */
+/** Lavender call-to-action banner (serif title, plum pill). */
 export function ActionBanner({ title, text, action, className = 'fu d3' }: Props) {
   return (
     <Box
@@ -23,16 +23,18 @@ export function ActionBanner({ title, text, action, className = 'fu d3' }: Props
         gap: 2,
         alignItems: 'center',
         p: { xs: '20px 18px', sm: '22px 24px' },
-        borderRadius: '22px',
+        borderRadius: '18px',
         background: PLUM_BANNER,
-        color: colors.white,
+        border: `1px solid ${brand.cardBorder}`,
+        boxShadow: brand.cardShadow,
+        color: brand.heading,
       }}
     >
       <Box sx={{ flex: '1 1 300px', minWidth: 0 }}>
-        <b style={{ fontSize: 20 }}>{title}</b>
-        <div style={{ fontSize: 14.5, opacity: 0.9 }}>{text}</div>
+        <b style={{ fontSize: 21, fontFamily: fonts.heading }}>{title}</b>
+        <div style={{ fontSize: 14.5, color: colors.textBody }}>{text}</div>
       </Box>
-      <Button variant="pink" size="lg" to={action.to} endIcon="chevronRight" style={{ height: 52 }}>
+      <Button size="lg" to={action.to} endIcon="arrowRight" shine>
         {action.label}
       </Button>
     </Box>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { Icon } from '../../../components/common';
 import { useBooking } from '../../../store';
-import { colors, shadows } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 
 const row = { display: 'flex', justifyContent: 'space-between', gap: 12 } as const;
@@ -31,18 +31,18 @@ export function BookingSummaryCard({ cta, footnote }: Props) {
       className="fu d2"
       sx={{
         background: colors.white,
-        border: `1px solid ${colors.border}`,
-        borderRadius: '20px',
+        border: `1px solid ${brand.cardBorder}`,
+        borderRadius: '18px',
         overflow: 'hidden',
-        boxShadow: shadows.card,
+        boxShadow: brand.cardShadow,
       }}
     >
-      <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 18, background: colors.tintMuted }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 18, background: brand.chipTile }}>
         <img src={boutique.image} alt="" style={{ width: 56, height: 56, borderRadius: 14, objectFit: 'cover', flexShrink: 0 }} />
         <div style={{ minWidth: 0 }}>
           <b style={{ fontSize: 16 }}>{boutique.name}</b>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: colors.textMuted }}>
-            <Icon name="star" size={13} color={colors.star} fill={colors.star} strokeWidth={1} />
+            <Icon name="star" size={13} color={brand.star} fill={brand.star} strokeWidth={1} />
             {boutique.rating} · {boutique.distanceKm} km · {boutique.area}
           </div>
         </div>
@@ -59,7 +59,7 @@ export function BookingSummaryCard({ cta, footnote }: Props) {
           </div>
           <b>{formatINR(itemLine.amount)}</b>
         </div>
-        <div style={{ height: 1, background: colors.border }} />
+        <div style={{ height: 1, background: brand.cardBorder }} />
 
         {extraLines.map(l => (
           <div key={l.label} style={row}>
@@ -74,7 +74,7 @@ export function BookingSummaryCard({ cta, footnote }: Props) {
           </div>
         )}
 
-        <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${colors.border}` }}>
+        <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${brand.cardBorder}` }}>
           <b>Total</b>
           <b>{formatINR(quote.customerTotal)}</b>
         </div>

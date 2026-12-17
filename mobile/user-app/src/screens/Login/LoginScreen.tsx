@@ -25,7 +25,11 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<'Login'
     navigation.navigate(Routes.VerifyOtp, { phone: phone.value });
   };
 
-  const showPolicy = (name: string) => showSnackbar({ message: `${name} will open here`, type: 'info' });
+  const POLICY: Record<string, string> = {
+    Terms: 'Terms: booking is free — you pay only after the tailor measures you, and can cancel any time before pickup.',
+    'Privacy Policy': 'Privacy: your number is never shared — tailors only see your visit code and address.',
+  };
+  const showPolicy = (name: string) => showSnackbar({ message: POLICY[name] ?? name, type: 'info' });
 
   return (
     <Screen

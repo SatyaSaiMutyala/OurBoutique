@@ -1,6 +1,7 @@
 import { useId, useRef, type KeyboardEvent, type TouchEvent } from 'react';
 import { Box, Dialog, IconButton } from '@mui/material';
 import { Icon } from '../../../components/common';
+import { colors } from '../../../theme/tokens';
 
 type Props = {
   photos: string[];
@@ -20,11 +21,11 @@ const navButton = {
   transform: 'translateY(-50%)',
   width: { xs: 40, sm: 48 },
   height: { xs: 40, sm: 48 },
-  color: '#fff',
+  color: colors.white,
   bgcolor: 'rgba(255,255,255,0.14)',
   backdropFilter: 'blur(6px)',
   '&:hover': { bgcolor: 'rgba(255,255,255,0.26)' },
-  '&:focus-visible': { outline: '2px solid #fff', outlineOffset: 2 },
+  '&:focus-visible': { outline: `2px solid ${colors.white}`, outlineOffset: 2 },
 } as const;
 
 /**
@@ -83,8 +84,8 @@ export function PhotoViewer({ photos, index, onIndexChange, boutiqueName }: Prop
       aria-labelledby={titleId}
       aria-describedby={countId}
       slotProps={{
-        paper: { sx: { bgcolor: '#000', color: '#fff', backgroundImage: 'none', overflow: 'hidden' } },
-        backdrop: { sx: { bgcolor: '#000' } },
+        paper: { sx: { bgcolor: 'black', color: colors.white, backgroundImage: 'none', overflow: 'hidden' } },
+        backdrop: { sx: { bgcolor: 'black' } },
       }}
     >
       {/* Top bar: name + counter · close (clear of the notch / status bar). */}
@@ -118,7 +119,7 @@ export function PhotoViewer({ photos, index, onIndexChange, boutiqueName }: Prop
           </Box>
         </Box>
         <IconButton aria-label="Close photos" onClick={close} sx={{ ...navButton, position: 'static', transform: 'none' }}>
-          <Icon name="close" size={22} color="#fff" />
+          <Icon name="close" size={22} color={colors.white} />
         </IconButton>
       </Box>
 
@@ -145,14 +146,14 @@ export function PhotoViewer({ photos, index, onIndexChange, boutiqueName }: Prop
               onClick={() => go(-1)}
               sx={{ ...navButton, left: 'max(12px, env(safe-area-inset-left, 0px))' }}
             >
-              <Icon name="chevronLeft" size={24} color="#fff" />
+              <Icon name="chevronLeft" size={24} color={colors.white} />
             </IconButton>
             <IconButton
               aria-label="Next photo"
               onClick={() => go(1)}
               sx={{ ...navButton, right: 'max(12px, env(safe-area-inset-right, 0px))' }}
             >
-              <Icon name="chevronRight" size={24} color="#fff" />
+              <Icon name="chevronRight" size={24} color={colors.white} />
             </IconButton>
           </>
         )}

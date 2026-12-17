@@ -4,18 +4,18 @@
  */
 export const app = {
   colors: {
-    primary: '#8E1655',
-    primaryDark: '#7A0A4E',
-    primaryDeep: '#660C33',
-    primaryBright: '#A3196A',
-    accent: '#E45A84',
+    primary: '#7A0B66',
+    primaryDark: '#5E0A4E',
+    primaryDeep: '#45073A',
+    primaryBright: '#93127C',
+    accent: '#C2187E',
     accentDark: '#B4184E',
-    background: '#F3E6EC',
+    background: '#FFFFFF',
     surface: '#FFFFFF',
-    surfaceMuted: '#F7EEF2',
+    surfaceMuted: '#FBF3FA',
     surfaceSelected: '#FFF5F9',
-    tintPink: '#FBE3EE',
-    tintPinkSoft: '#F7E6EE',
+    tintPink: '#FCE4F1',
+    tintPinkSoft: '#FBEFF7',
     tintLavender: '#ECE6FA',
     progressTrack: '#F3DCE6',
     text: '#2B1630',
@@ -27,7 +27,7 @@ export const app = {
     textPlaceholder: '#B9A8BC',
     white: '#FFFFFF',
     whiteMuted: 'rgba(255,255,255,0.82)',
-    border: '#F1D9E4',
+    border: '#EFE1F0',
     borderStrong: '#E7CFDB',
     success: '#22894D',
     successTint: '#E4F4EA',
@@ -82,8 +82,8 @@ export const app = {
   },
   gradients: {
     /** Header / hero: 160° #A3196A → #7A0A4E (70%) → #660C33 */
-    header: 'linear-gradient(160deg,#A3196A 0%,#7A0A4E 70%,#660C33 100%)',
-    button: 'linear-gradient(180deg,#A3196A 0%,#7A0A4E 100%)',
+    header: 'linear-gradient(160deg,#93127C 0%,#6E0A5C 70%,#4F0742 100%)',
+    button: 'linear-gradient(180deg,#80096D 0%,#62064F 100%)',
     accent: 'linear-gradient(90deg,#B4184E 0%,#E45A84 100%)',
     visitCode: 'linear-gradient(90deg,#3C1145 0%,#6B1B5C 100%)',
     promoPink: 'linear-gradient(105deg,#E57B9D 0%,#F2A9BF 60%,#F6C3D2 100%)',
@@ -91,7 +91,7 @@ export const app = {
     heroScrim: 'linear-gradient(180deg,rgba(60,10,40,0.55) 0%,rgba(60,10,40,0.1) 40%,rgba(60,10,40,0.85) 100%)',
   },
   shadows: {
-    button: '0 8px 18px rgba(122,10,78,0.28)',
+    button: '0 6px 14px rgba(110,10,94,0.25)',
     fab: '0 8px 18px rgba(122,10,78,0.35)',
     footer: '0 -8px 24px rgba(122,10,78,0.08)',
     tabBar: '0 -6px 20px rgba(122,10,78,0.06)',
@@ -106,6 +106,43 @@ export const app = {
   maxWidth: 720,
   /** Height of the bottom tab bar without the safe-area inset. */
   tabBarHeight: 64,
+  /**
+   * Phone redesign (web/design/mobile-v2/*.png): white pages, logo header, serif section titles,
+   * plum pill buttons, soft lavender/pink cards, 5-tab bar with a pink "Shop Dresses" pill.
+   */
+  brand: {
+    plum: '#6E0A5E',
+    plumDeep: '#4A0840',
+    /** Serif section titles ("Shop by Category"). */
+    heading: '#3B0A36',
+    /** "View All →", "Explore Store", map pins. */
+    magenta: '#C2187E',
+    /** Bag count badge. */
+    badge: '#E5197C',
+    navActive: '#8E0A78',
+    navInactive: '#2B1F2C',
+    navPill: '#FCD9EA',
+    lavenderCard: '#FCF4FD',
+    pinkCard: '#FDE4F0',
+    cardBorder: '#EFE1F0',
+    chipTile: '#F9E8F6',
+    tagBg: '#FBE3F2',
+    tagText: '#A0156E',
+    productBg: '#F8F3EF',
+    divider: '#EEE7EF',
+    stepIdle: '#B9AEC0',
+    stepLine: '#E4E0EE',
+    verified: '#1E2A44',
+    star: '#F5B800',
+    text: '#1F1420',
+    textMuted: '#5B4A5C',
+    heroPeach: 'linear-gradient(100deg,#FCE6D6 0%,#FAE9E1 55%,#F7E3DC 100%)',
+    heroPink: 'linear-gradient(100deg,#FCE7F1 0%,#F8D8E8 100%)',
+    promoLavender: 'linear-gradient(100deg,#F8E9FB 0%,#F3DDF6 100%)',
+    cardShadow: '0 2px 10px rgba(110,10,94,0.06)',
+    /** Side gutter of the redesign (design: 24px at 900px → ~11px; we use 14px). */
+    gutter: 14,
+  },
   fonts: {
     sans: "'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
     serif: "'Lora', Georgia, serif",

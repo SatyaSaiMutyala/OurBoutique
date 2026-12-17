@@ -5,17 +5,22 @@ import { ResponsiveGrid } from '../../../components/layout';
 import { accountShortcuts, type AccountShortcutKey } from '../../../data/account';
 import { colors, createStyles } from '../../../theme';
 
-type Props = { onPress: (key: AccountShortcutKey) => void };
+type Props = { onPress: (key: AccountShortcutKey) => void; savedCount?: number };
 
 /** Orders · Sizes · Saved · Rewards tile row. */
-export function AccountShortcuts({ onPress }: Props) {
+export function AccountShortcuts({ onPress, savedCount }: Props) {
   const styles = useStyles();
   return (
     <View style={styles.root}>
       <ResponsiveGrid columns={4}>
         {accountShortcuts.map((item, i) => (
           <FadeInUp key={item.key} index={i + 1}>
-            <ActionTile label={item.label} icon={item.icon} onPress={() => onPress(item.key)} />
+            <ActionTile
+              label={item.label}
+              icon={item.icon}
+              badge={item.key === 'saved' && savedCount ? savedCount : undefined}
+              onPress={() => onPress(item.key)}
+            />
           </FadeInUp>
         ))}
       </ResponsiveGrid>

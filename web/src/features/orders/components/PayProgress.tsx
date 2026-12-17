@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import { Fragment } from 'react';
 import { Icon } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 const STEPS = ['Measured', 'Pay', 'Stitching'] as const;
 /** Index of the step in progress (Measured is done). */
@@ -22,7 +22,7 @@ export function PayProgress() {
         gap: { xs: 1, sm: 1.5 },
         p: { xs: '14px', sm: '18px 22px' },
         background: colors.white,
-        border: `1px solid ${colors.border}`,
+        border: `1px solid ${brand.cardBorder}`,
         borderRadius: '16px',
       }}
     >
@@ -35,7 +35,7 @@ export function PayProgress() {
               <Box
                 component="li"
                 aria-hidden
-                sx={{ flex: 1, height: 2, minWidth: { xs: 12, sm: 20 }, background: i <= CURRENT ? colors.success : '#E6D6DE' }}
+                sx={{ flex: 1, height: 2, minWidth: { xs: 12, sm: 20 }, background: i <= CURRENT ? brand.plum : colors.borderStrong }}
               />
             )}
             <Box

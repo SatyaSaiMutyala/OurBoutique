@@ -1,6 +1,6 @@
 import { Button, Icon } from '../../../components/common';
 import { paths } from '../../../constants/routes';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { customerStage, orderTotal } from '../../../utils/orders';
@@ -21,7 +21,7 @@ function PaymentStatus({ order }: { order: Order }) {
   const stage = customerStage(order);
   if (stage === 'cancelled') {
     return (
-      <div style={{ ...pill, background: '#F6F0F3', color: '#6E5A72' }}>
+      <div style={{ ...pill, background: colors.tintDisabled, color: colors.textMuted }}>
         <span>Cancelled</span>
         <span>Nothing charged</span>
       </div>
@@ -38,7 +38,7 @@ function PaymentStatus({ order }: { order: Order }) {
   if (stage === 'paymentDue') {
     return (
       <>
-        <div style={{ ...pill, background: colors.violetTint, color: '#4B1D5E' }}>
+        <div style={{ ...pill, background: brand.lavenderCard, color: brand.heading }}>
           <span>Due after measurements</span>
           <span>{total}</span>
         </div>
@@ -62,7 +62,17 @@ export function OrderSummaryCard({ order, className = 'fu d2' }: { order: Order;
     <OrderCard className={className} padding={22}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14.5 }}>
         <b style={{ fontSize: 17 }}>Order #{order.id}</b>
-        <OrderItemRow order={order} />
+        <OrderItemRow order={order} withDesign />
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13.5, color: colors.textBody }}>
+          <Icon name="mapPin" size={17} color={brand.magenta} />
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            <b style={{ color: colors.text }}>
+              Home visit · {order.visit.date}, {order.visit.time}
+            </b>
+            <br />
+            {order.visit.address}
+          </span>
+        </div>
         <BillBreakdown order={order} includeItemLine />
         <PaymentStatus order={order} />
       </div>

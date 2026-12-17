@@ -1,17 +1,15 @@
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { BookingPanel } from './BookingPanel';
-import { NeckStylePicker } from './NeckStylePicker';
 import { ReferencePhotoPicker } from './ReferencePhotoPicker';
 
 const MAX_INSTRUCTIONS = 300;
 
-/** "Design" — neck style, reference photo and instructions for the tailor. */
+/** "Design" — reference photo and instructions for the tailor (the rest is discussed at the home visit). */
 export function DesignSection() {
   const { draft, patch } = useBooking();
   return (
     <BookingPanel id="design" title="Design" delay={1}>
-      <NeckStylePicker />
       <ReferencePhotoPicker />
       <label style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <b style={{ fontSize: 15 }}>Instructions for tailor</b>
@@ -20,9 +18,9 @@ export function DesignSection() {
           maxLength={MAX_INSTRUCTIONS}
           value={draft.instructions}
           onChange={e => patch({ instructions: e.target.value })}
-          placeholder="Fitting, lining, latkans, sleeve style…"
+          placeholder="Fitting, lining, latkans…"
           style={{
-            border: `1px solid ${colors.border}`,
+            border: `1px solid ${brand.cardBorder}`,
             borderRadius: 14,
             padding: 14,
             fontSize: 15,

@@ -1,14 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Box, Snackbar } from '@mui/material';
-import { colors } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 import { Icon, type IconName } from '../common/Icon';
 
 import { SnackbarContext, type SnackbarApi, type SnackbarTone } from './snackbarContext';
 
 const TONE: Record<SnackbarTone, { bg: string; icon: IconName; iconColor: string }> = {
-  error: { bg: '#B4184E', icon: 'info', iconColor: colors.white },
-  success: { bg: colors.text, icon: 'check', iconColor: '#7BE0A8' },
-  info: { bg: colors.text, icon: 'info', iconColor: colors.gold },
+  error: { bg: colors.accentDeep, icon: 'info', iconColor: colors.white },
+  success: { bg: brand.heading, icon: 'check', iconColor: colors.successBright },
+  info: { bg: brand.heading, icon: 'info', iconColor: brand.navPill },
 };
 
 type Message = { key: number; text: string; tone: SnackbarTone };
@@ -53,12 +53,12 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
             maxWidth: 520,
             px: 2.25,
             py: 1.5,
-            borderRadius: '14px',
+            borderRadius: '999px',
             bgcolor: tone.bg,
             color: colors.white,
             fontSize: 14.5,
             fontWeight: 600,
-            boxShadow: '0 14px 34px rgba(43,22,48,0.28)',
+            boxShadow: '0 14px 34px rgba(110,10,94,0.28)',
           }}
         >
           <Icon name={tone.icon} size={18} color={tone.iconColor} />

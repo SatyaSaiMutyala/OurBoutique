@@ -3,7 +3,8 @@ import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import { useBooking } from '../../../../store';
 import { formatINR } from '../../../../utils/format';
-import { AppButton, AppText } from '../../../components';
+import { AppText } from '../../../components';
+import { PillButton } from '../../../components/brand';
 import { app } from '../../../theme';
 import { Section } from '../../BookScreen/components/Section';
 import { bookingColors } from '../../BookScreen/components/tokens';
@@ -41,7 +42,7 @@ export function CouponSection({ animateIndex }: { animateIndex: number }) {
             padding: '12px 14px',
             borderRadius: 12,
             border: `1.5px dashed ${saving ? app.colors.success : bookingColors.borderDashed}`,
-            background: saving ? bookingColors.promoTint : app.colors.surfaceSelected,
+            background: saving ? bookingColors.promoTint : '#fff',
           }}
         >
           <Icon name={saving ? 'check' : 'info'} size={20} color={saving ? app.colors.success : app.colors.warning} strokeWidth={2.4} />
@@ -60,7 +61,7 @@ export function CouponSection({ animateIndex }: { animateIndex: number }) {
             className="press"
             style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', flexShrink: 0 }}
           >
-            <AppText as="span" size={13} weight="bold" color="primary">
+            <AppText as="span" size={13} weight="bold" color={app.brand.magenta}>
               Remove
             </AppText>
           </button>
@@ -83,9 +84,9 @@ export function CouponSection({ animateIndex }: { animateIndex: number }) {
               minWidth: 0,
               height: 44,
               boxSizing: 'border-box',
-              padding: '0 12px',
-              borderRadius: 10,
-              border: `1px solid ${focused ? app.colors.accent : app.colors.border}`,
+              padding: '0 16px',
+              borderRadius: 999,
+              border: `1px solid ${focused ? app.brand.magenta : app.brand.cardBorder}`,
               outline: 'none',
               background: app.colors.white,
               fontFamily: app.fonts.sans,
@@ -95,9 +96,9 @@ export function CouponSection({ animateIndex }: { animateIndex: number }) {
               color: app.colors.text,
             }}
           />
-          <AppButton type="submit" variant="outline" size="md" fullWidth={false}>
+          <PillButton type="submit" variant="outline" size="md" icon={null} style={{ height: 44 }}>
             Apply
-          </AppButton>
+          </PillButton>
         </form>
       )}
     </Section>

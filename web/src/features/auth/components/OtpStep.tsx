@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { DEMO_OTP, LOGIN_COPY, OTP_LENGTH, OTP_RESEND_SECONDS, OTP_SEND_DELAY_MS } from '../../../data/auth';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import { formatPhone } from '../../../utils/format';
 import { OtpInputs } from './OtpInputs';
 
@@ -89,7 +89,7 @@ export function OtpStep({ phone, onChangeNumber, onVerified }: Props) {
     <Box component="form" onSubmit={submit} noValidate className="fade" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <div>
         <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: 2, color: colors.accent }}>VERIFY</span>
-        <h2 style={{ margin: '6px 0 0', fontFamily: fonts.heading, fontSize: 30, fontWeight: 600, color: colors.text, lineHeight: 1.2 }}>
+        <h2 style={{ margin: '6px 0 0', fontFamily: fonts.heading, fontSize: 30, fontWeight: 700, color: brand.heading, lineHeight: 1.2 }}>
           {LOGIN_COPY.otpTitle}
         </h2>
         <p style={{ margin: '8px 0 0', fontSize: 15, color: colors.textMuted }}>

@@ -1,11 +1,11 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
 import { MEASURED_AT_VISIT_NOTE, SPEED_OPTIONS } from '../../../data/booking';
-import { visitAddress } from '../../../data/user';
 import { useEmptyCartGuard } from '../../../features/booking/utils/useEmptyCartGuard';
 import { useBooking } from '../../../store';
 import { formatINR } from '../../../utils/format';
-import { AppButton, AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
+import { AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
+import { BrandStepper, PillButton, TAILOR_STEPS } from '../../components/brand';
 import { app } from '../../theme';
 import { InfoBanner } from '../BookScreen/components/InfoBanner';
 import { Section } from '../BookScreen/components/Section';
@@ -15,8 +15,8 @@ import { CouponSection } from './components/CouponSection';
 import { DetailRow } from './components/DetailRow';
 
 /**
- * `/book/review` on phones. The app confirms straight from "Schedule visit"; this app-styled
- * review screen covers the website's review route: items, design, visit, coupon and bill.
+ * `/book/review` on phones — last stop of the booking flow (after "Book Appointment"):
+ * items, design, visit, coupon and the estimate (no platform fee).
  * Booking is free — "Confirm booking" creates the request; the tailor measures at the home visit
  * and payment happens after that.
  */
@@ -26,7 +26,7 @@ export function BookReviewScreen() {
   const navigate = useNavigate();
   const { boutique, cart, quote } = summary;
 
-  if (empty) return <Navigate to={paths.boutique(boutique.id)} replace />;
+  if (empty) return <Navigate to={paths.boutiqueServices(boutique.id)} replace />;
 
   const speed = SPEED_OPTIONS.find(o => o.id === draft.speed) ?? SPEED_OPTIONS[0];
 
@@ -37,21 +37,26 @@ export function BookReviewScreen() {
 
   const footer = (
     <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · pay later`} value="Free">
-      <AppButton onClick={confirm}>Confirm booking</AppButton>
+      <PillButton fullWidth size="lg" icon="check" onClick={confirm} style={{ boxSizing: 'border-box' }}>
+        Confirm booking
+      </PillButton>
     </StickyFooter>
   );
 
   return (
     <AppScreen
-      header={<AppHeader title="Review booking" subtitle={`${boutique.name} · free booking`} backTo={bookStepPath('visit')} />}
+      header={<AppHeader title="Review Booking" subtitle={`${boutique.name} · free booking`} backTo={bookStepPath('visit')} />}
       footer={footer}
-      padding="0 0 16px"
+      padding="0 0 20px"
     >
+      <div className="fu" style={{ margin: '2px 20px 12px' }}>
+        <BrandStepper steps={TAILOR_STEPS} active={2} />
+      </div>
       <Section
         title="Items"
         actionLabel="Edit"
         actionAriaLabel="Edit items"
-        actionTo={paths.boutique(boutique.id)}
+        actionTo={paths.boutiqueServices(boutique.id)}
         first
       >
         {cart.map(({ service, qty }) => (
@@ -61,13 +66,13 @@ export function BookReviewScreen() {
               alt=""
               width={48}
               height={48}
-              style={{ borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: app.colors.tintPink }}
+              style={{ borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: app.brand.chipTile }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppText size={15} weight="bold" lines={1}>
+              <AppText size={15} weight="bold" color={app.brand.heading} lines={1}>
                 {service.name}
               </AppText>
-              <AppText size={12.5} color="textMuted">
+              <AppText size={12.5} color={app.brand.textMuted}>
                 {formatINR(service.price)} × {qty}
               </AppText>
             </div>
@@ -98,7 +103,7 @@ export function BookReviewScreen() {
       </Section>
 
       <Section title="Home visit" actionLabel="Edit" actionAriaLabel="Edit home visit" actionTo={bookStepPath('visit')} animateIndex={2}>
-        <DetailRow icon="calendar" title={summary.visitLabel} subtitle={visitAddress} />
+        <DetailRow icon="calendar" title={summary.visitLabel} subtitle={summary.visitAddress} />
         <DetailRow icon={draft.speed === 'fastrack' ? 'zap' : 'clock'} title={speed.label} subtitle={speed.sub} />
         <DetailRow icon="ruler" title="Measurements" subtitle={MEASURED_AT_VISIT_NOTE} />
       </Section>
@@ -106,13 +111,13 @@ export function BookReviewScreen() {
       <CouponSection animateIndex={3} />
       <BillSection animateIndex={4} />
 
-      <Section padded={false} animateIndex={5}>
-        <InfoBanner
-          tone="promo"
-          icon="shieldCheck"
-          message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
-        />
-      </Section>
+      <InfoBanner
+        tone="promo"
+        icon="shieldCheck"
+        className="fu d5"
+        style={{ margin: `12px ${app.brand.gutter}px 0` }}
+        message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
+      />
     </AppScreen>
   );
 }

@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import { Button, Card, Icon, type IconName } from '../../../components/common';
 import { paths } from '../../../constants/routes';
 import { MEASURED_AT_VISIT_NOTE, REFERENCE_PHOTOS, SPEED_OPTIONS } from '../../../data/booking';
-import { visitAddress } from '../../../data/user';
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { ConfirmLabel } from './ConfirmLabel';
 
 type RowProps = {
@@ -28,7 +27,7 @@ function ReviewRow({ icon, tint, tone, title, to, action, children }: RowProps) 
         alignItems: 'flex-start',
         gap: 16,
         padding: '16px clamp(16px, 4vw, 22px)',
-        borderBottom: `1px solid ${colors.border}`,
+        borderBottom: `1px solid ${brand.cardBorder}`,
       }}
     >
       <span
@@ -58,7 +57,7 @@ function ReviewRow({ icon, tint, tone, title, to, action, children }: RowProps) 
 
 type Props = { confirming: boolean; onConfirm: () => void };
 
-/** "Review your booking" — visit and design; agreement + confirm. Measurements are taken at the visit. */
+/** "Review your booking" — items, visit and design; agreement + confirm. Measurements are taken at the visit. */
 export function ReviewBookingCard({ confirming, onConfirm }: Props) {
   const { draft, summary } = useBooking();
   const speed = SPEED_OPTIONS.find(o => o.id === draft.speed);
@@ -67,15 +66,27 @@ export function ReviewBookingCard({ confirming, onConfirm }: Props) {
 
   return (
     <Card className="fu d1" sx={{ overflow: 'hidden' }} component="section" aria-labelledby="review-title">
-      <div style={{ padding: '18px clamp(16px, 4vw, 22px)', borderBottom: `1px solid ${colors.border}` }}>
+      <div style={{ padding: '18px clamp(16px, 4vw, 22px)', borderBottom: `1px solid ${brand.cardBorder}` }}>
         <b id="review-title" style={{ fontSize: 20 }}>
           Review your booking
         </b>
       </div>
 
+      <ReviewRow
+        icon="hanger"
+        tint={brand.chipTile}
+        tone={brand.plum}
+        title="Items"
+        to={paths.boutiqueServices(summary.boutique.id)}
+        action="Edit"
+      >
+        <b style={{ fontSize: 16 }}>{summary.quote.customerLines[0]?.label}</b>
+        <span style={{ fontSize: 13.5, color: colors.textBody }}>{summary.boutique.name}</span>
+      </ReviewRow>
+
       <ReviewRow icon="calendar" tint={colors.tintPink} tone={colors.primary} title="Home visit" to={`${paths.book}#schedule`} action="Change">
         <b style={{ fontSize: 16 }}>{summary.visitLabel}</b>
-        <span style={{ fontSize: 13.5, color: colors.textBody }}>{visitAddress}</span>
+        <span style={{ fontSize: 13.5, color: colors.textBody }}>{summary.visitAddress}</span>
         {speed && (
           <span style={{ fontSize: 13, color: colors.textMuted }}>
             {speed.label} stitching · {speed.sub}
@@ -112,7 +123,7 @@ export function ReviewBookingCard({ confirming, onConfirm }: Props) {
             startIcon={confirming ? undefined : 'lock'}
             onClick={onConfirm}
             fullWidth
-            style={{ borderRadius: 14, fontSize: 17 }}
+            style={{ fontSize: 17 }}
           >
             <ConfirmLabel confirming={confirming} />
           </Button>

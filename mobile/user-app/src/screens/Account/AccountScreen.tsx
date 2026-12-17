@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { MenuRow, ProfileHeader } from '../../components/account';
 import { FadeInUp } from '../../components/animations';
-import { useSnackbar } from '../../components/feedback';
+import { ConfirmSheet, useSnackbar } from '../../components/feedback';
 import { GradientHeader, ResponsiveContainer, Screen } from '../../components/layout';
 import { currentUser } from '../../data';
-import { accountMenuGroups, type AccountMenuKey, type AccountShortcutKey } from '../../data/account';
+import { accountMenuGroups, type AccountMenuItem, type AccountMenuKey, type AccountShortcutKey } from '../../data/account';
+import { paymentMethods } from '../../data/payments';
+import { useAccount, useBooking } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { MainTabScreenProps } from '../../navigation/types';
 import { createStyles } from '../../theme';
@@ -17,31 +20,66 @@ const MENU_MAX_WIDTH = 720;
 export default function AccountScreen({ navigation }: MainTabScreenProps<'Account'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const comingSoon = () => showSnackbar({ message: 'Coming soon', type: 'info' });
+  const account = useAccount();
+  const { profile, selectedAddress, addresses, savedBoutiqueIds, defaultPaymentMethodId, notificationsOn } = account;
+  const { resetBooking } = useBooking();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const defaultMethod = paymentMethods.find(m => m.id === defaultPaymentMethodId) ?? paymentMethods[0];
+
+  // Live subtitles (the static ones in data/account describe the demo account).
+  const subtitleFor = (item: AccountMenuItem) => {
+    switch (item.key) {
+      case 'addresses':
+        return `${selectedAddress.label} · ${selectedAddress.area}${addresses.length > 1 ? ` · ${addresses.length} saved` : ''}`;
+      case 'payments':
+        return `Default: ${defaultMethod.label}`;
+      case 'notifications':
+        return notificationsOn ? 'WhatsApp & app updates on' : 'Updates off';
+      default:
+        return item.subtitle;
+    }
+  };
 
   const onShortcut = (key: AccountShortcutKey) => {
     switch (key) {
       case 'orders':
-        return navigation.navigate(Routes.MainTabs, { screen: Routes.Orders });
+        return navigation.navigate(Routes.Orders);
       case 'sizes':
         return navigation.navigate(Routes.MyMeasurements);
       case 'saved':
-        return navigation.navigate(Routes.Boutiques);
+        return navigation.navigate(Routes.Boutiques, { saved: true });
       case 'rewards':
-        return navigation.navigate(Routes.MainTabs, { screen: Routes.Rewards });
+        return navigation.navigate(Routes.Rewards);
     }
   };
 
   const onMenu = (key: AccountMenuKey) => {
     switch (key) {
       case 'addresses':
-        return navigation.navigate(Routes.SetLocation);
+        return navigation.navigate(Routes.Addresses);
+      case 'payments':
+        return navigation.navigate(Routes.PaymentMethods);
+      case 'notifications': {
+        const on = account.toggleNotifications();
+        return showSnackbar({ message: on ? 'Order updates on WhatsApp & app turned on' : 'Order updates turned off', type: 'success' });
+      }
+      case 'language':
+        return showSnackbar({ message: 'Telugu and Hindi are coming soon — the app is in English for now', type: 'info' });
+      case 'help':
+        return navigation.navigate(Routes.Help);
+      case 'privacy':
+        return showSnackbar({ message: 'Your number is shared only with the boutique you book · OTP login keeps your account safe', type: 'info' });
       case 'logout':
-        // Reset bubbles from the tab navigator up to the root stack.
-        return navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: Routes.Splash }] }));
-      default:
-        return comingSoon();
+        return setConfirmLogout(true);
     }
+  };
+
+  const logout = () => {
+    setConfirmLogout(false);
+    resetBooking();
+    account.resetAccount();
+    // Reset bubbles from the tab navigator up to the root stack.
+    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: Routes.Splash }] }));
   };
 
   const header = (
@@ -51,10 +89,10 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
       titleRow={
         <FadeInUp distance={0}>
           <ProfileHeader
-            name={currentUser.name}
-            phone={currentUser.phone}
+            name={profile.name}
+            phone={profile.phone}
             avatar={currentUser.avatar}
-            onEdit={() => navigation.navigate(Routes.SetLocation)}
+            onEdit={() => navigation.navigate(Routes.EditProfile)}
           />
         </FadeInUp>
       }
@@ -65,14 +103,14 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
   return (
     <Screen header={header}>
       <ResponsiveContainer maxWidth={MENU_MAX_WIDTH}>
-        <AccountShortcuts onPress={onShortcut} />
+        <AccountShortcuts onPress={onShortcut} savedCount={savedBoutiqueIds.length} />
         {accountMenuGroups.map((group, g) => (
           <View key={g} style={styles.group}>
             {group.map((item, i) => (
               <FadeInUp key={item.key} index={++rowIndex}>
                 <MenuRow
                   title={item.title}
-                  subtitle={item.subtitle}
+                  subtitle={subtitleFor(item)}
                   icon={item.icon}
                   danger={item.danger}
                   divider={i > 0}
@@ -83,6 +121,16 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
           </View>
         ))}
       </ResponsiveContainer>
+      <ConfirmSheet
+        visible={confirmLogout}
+        icon="logout"
+        title="Log out?"
+        message="You can log back in any time with your mobile number and OTP."
+        cancelLabel="Stay logged in"
+        confirmLabel="Log out"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={logout}
+      />
     </Screen>
   );
 }

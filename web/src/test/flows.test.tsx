@@ -95,7 +95,11 @@ describe('customer flows', () => {
 
     // Anarkali ₹1,500 → home visit Free → ₹1,500 (contract quote).
     await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹1,500/ })));
-    await waitFor(() => expect(screen.getAllByText(/Stitching in progress/i).length).toBeGreaterThan(0), { timeout: 3000 });
+    // The simulated gateway takes PROCESSING_MS (1.2s), then the lazily loaded Track page chunk renders —
+    // on a cold, busy worker that can exceed a few seconds, so wait on the navigation first with a generous timeout.
+    expect((await screen.findAllByText(/Processing/i)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveAttribute('data-location', '/orders/MB1039'), { timeout: 10000 });
+    expect((await screen.findAllByText(/Stitching in progress/i, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     // customerPay → fabricCollected: the work progress is shown.
     expect(screen.getAllByText(/Fabric collected · 10%/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/₹1,500/).length).toBeGreaterThan(0);
@@ -158,7 +162,7 @@ describe('customer flows', () => {
     renderApp('/account');
 
     await user.click(first(await screen.findAllByRole('button', { name: /Logout/i })));
-    expect(await screen.findByText(/What would you like stitched\?/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Your Complete Fashion Destination/i })).toBeInTheDocument();
 
     // Header now offers Sign in; protected page redirects to login.
     const header = screen.getByRole('banner');

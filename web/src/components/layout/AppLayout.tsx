@@ -11,7 +11,7 @@ import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
 /**
- * Page shell from the design: marquee · header · page · footer on #FFF9FB.
+ * Page shell from the design: marquee · header · page · footer on white.
  * At phone widths the site becomes the customer app instead (app headers + bottom tab bar).
  */
 export default function AppLayout() {

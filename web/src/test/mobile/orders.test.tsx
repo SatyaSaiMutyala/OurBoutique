@@ -10,12 +10,12 @@ describe('phone UI · orders (track, pay, delivered)', () => {
 
   it('tracks MB1024 out for delivery: ETA banner, call partner, confirm CTA', async () => {
     renderApp('/orders/MB1024');
-    expect(await screen.findByRole('heading', { level: 1, name: '#MB1024' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order #MB1024' })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Order status' })).getByRole('heading', { name: 'Arriving in ~20 mins' })).toBeInTheDocument();
     expect(screen.getByTestId('mobile-shell')).toBeInTheDocument();
-    expect(screen.getByText('Arriving in ~20 mins')).toBeInTheDocument();
-    expect(screen.getByText('Ramesh is on the way')).toBeInTheDocument();
+        expect(screen.getByText('Ramesh is on the way')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Call Ramesh' })).toHaveAttribute('href', 'tel:+919700011223');
-    expect(screen.getByRole('link', { name: /I’ve received it → Confirm/ })).toHaveAttribute('href', '/orders/MB1024/delivered');
+    expect(screen.getByRole('link', { name: /I’ve received it · Confirm/ })).toHaveAttribute('href', '/orders/MB1024/delivered');
     expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/account/help');
     expect(screen.getByRole('heading', { name: 'Your fabric' })).toBeInTheDocument();
     // The tailor's measurements from the home visit, one card per person with every row.
@@ -36,6 +36,8 @@ describe('phone UI · orders (track, pay, delivered)', () => {
     expect(await screen.findByText('Tailor visit · Tue, 9 Dec')).toBeInTheDocument();
     expect(screen.getByText('TV1031')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chat with Manju Rani' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Call Manju Rani' })).toHaveAttribute('href', expect.stringMatching(/^tel:\+91/));
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel booking' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reschedule visit' })).toBeInTheDocument();
     expect(screen.getByText('Accepted by Manju Fashion Hub')).toBeInTheDocument();
@@ -60,6 +62,8 @@ describe('phone UI · orders (track, pay, delivered)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pay for stitching' })).toBeInTheDocument();
     expect(screen.getByText('Paying Trendy Stitches')).toBeInTheDocument();
+    expect(screen.getByText(/took your measurements on/)).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByText('Total to pay')).toBeInTheDocument();
     expect(screen.queryByText(/Platform fee/i)).toBeNull();
     await user.click(screen.getByRole('radio', { name: /Google Pay/ }));
@@ -90,7 +94,7 @@ describe('phone UI · orders (track, pay, delivered)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByText('Booking #MB1031 cancelled · nothing was charged')).toBeInTheDocument();
     expect(screen.getAllByText('Booking cancelled').length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Book again' })).toHaveAttribute('href', '/boutiques/manju-fashion-hub');
+    expect(screen.getByRole('link', { name: 'Book again' })).toHaveAttribute('href', '/boutiques/manju-fashion-hub?tab=services');
     expect(screen.queryByRole('button', { name: 'Cancel booking' })).toBeNull();
   });
 

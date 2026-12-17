@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COUNTDOWN_TICK_MS } from '../../../data/campaign';
+import { brand, colors } from '../../../theme/tokens';
 
 type Remaining = { days: number; hours: number; mins: number } | null;
 
@@ -16,8 +17,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 const boxStyle = {
   padding: '12px 18px',
-  borderRadius: 14,
-  background: 'rgba(255,255,255,0.12)',
+  borderRadius: 16,
+  background: colors.white,
+  border: `1px solid ${brand.cardBorder}`,
+  boxShadow: brand.cardShadow,
+  color: brand.heading,
   textAlign: 'center',
   minWidth: 84,
 } as const;
@@ -55,8 +59,8 @@ export function Countdown({ end }: { end: Date }) {
     >
       {units.map(u => (
         <div key={u.label} aria-hidden="true" style={boxStyle}>
-          <b style={{ fontSize: 28 }}>{pad(u.value)}</b>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>{u.label}</div>
+          <b style={{ fontSize: 28, color: brand.plum }}>{pad(u.value)}</b>
+          <div style={{ fontSize: 12, color: colors.textMuted }}>{u.label}</div>
         </div>
       ))}
     </div>

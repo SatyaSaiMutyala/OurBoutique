@@ -8,7 +8,7 @@ import { KeyValueRow, SuccessHero, VisitCodeCard } from '../../components/orders
 import { bookingSummaryRows } from '../../data/payments';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder } from '../../store';
+import { useAccount, useOrder } from '../../store';
 import { colors, createStyles } from '../../theme';
 import { orderStage } from '../../utils/orders';
 import { BookingActions, type BookingAction } from './components/BookingActions';
@@ -18,6 +18,7 @@ export default function BookingConfirmedScreen({ navigation, route }: RootStackS
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const order = useOrder(route.params.orderId);
+  const { profile } = useAccount();
   const visit = `${order.visit.date}, ${order.visit.time}`;
   // Free booking starts as a request; the hero switches to "Booking confirmed" once the boutique accepts.
   const awaiting = orderStage(order) === 'requested';
@@ -50,14 +51,19 @@ export default function BookingConfirmedScreen({ navigation, route }: RootStackS
           showSnackbar({ message: 'Could not open share sheet', type: 'error' }),
         ),
     },
-    { key: 'receipt', label: 'Details', icon: 'download', onPress: () => showSnackbar({ message: 'Booking details saved', type: 'success' }) },
+    {
+      key: 'receipt',
+      label: 'Receipt',
+      icon: 'download',
+      onPress: () => showSnackbar({ message: `Booking receipt sent to ${profile.email}`, type: 'success' }),
+    },
     {
       key: 'calendar',
       label: 'Add to\ncalendar',
       icon: 'calendar',
       onPress: () => showSnackbar({ message: `Home visit added · ${visit}`, type: 'success' }),
     },
-    { key: 'chat', label: 'Chat', icon: 'messageCircle', onPress: () => showSnackbar({ message: 'Chat with the boutique is coming soon', type: 'info' }) },
+    { key: 'chat', label: 'Help', icon: 'messageCircle', onPress: () => navigation.navigate(Routes.Help, { orderId: order.id }) },
   ];
 
   return (
@@ -94,7 +100,7 @@ export default function BookingConfirmedScreen({ navigation, route }: RootStackS
         </FadeInUp>
         <FadeInUp index={5}>
           <View style={styles.gap}>
-            <VisitCodeCard code={order.visit.code} onCopy={() => showSnackbar({ message: 'Visit code copied', type: 'success' })} />
+            <VisitCodeCard code={order.visit.code} onCopy={() => showSnackbar({ message: `Visit code ${order.visit.code} — share it only with your tailor at the door`, type: 'info' })} />
           </View>
         </FadeInUp>
         <FadeInUp index={6}>

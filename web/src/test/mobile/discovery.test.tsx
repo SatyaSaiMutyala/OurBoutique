@@ -8,57 +8,46 @@ const location = () => screen.getByTestId('location').getAttribute('data-locatio
 describe('phone UI · discovery screens', () => {
   beforeEach(() => setViewport(VIEWPORTS.phone));
 
-  it('home renders the app layout and links to the right paths', async () => {
+  it('home renders the redesign layout and links to the right paths', async () => {
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /Hi Priya/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /My Style Boutique/ })).toBeInTheDocument();
     expect(screen.getByTestId('mobile-shell')).toBeInTheDocument();
     expect(screen.getByTestId('bottom-tab-bar')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
 
     const page = within(screen.getByRole('main'));
-    expect(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
-    expect(page.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/boutiques');
-    expect(page.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/boutiques');
-    expect(page.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/boutiques');
-    expect(page.getByRole('link', { name: 'Blouse' })).toHaveAttribute('href', '/boutiques?style=blouse');
-    expect(page.getByRole('link', { name: 'Kurti' })).toHaveAttribute('href', '/boutiques?style=kurti-set');
-    expect(page.getByRole('link', { name: 'Fastrack' })).toHaveAttribute('href', '/boutiques?fastrack=1');
-    expect(page.getByRole('link', { name: 'Home visit' })).toHaveAttribute('href', '/book');
-    expect(page.getByRole('link', { name: 'Rewards' })).toHaveAttribute('href', '/account/rewards');
-    expect(page.getByRole('link', { name: 'Book for +₹300' })).toHaveAttribute('href', '/boutiques?fastrack=1');
-    expect(page.getByRole('link', { name: 'Sri Vani Boutique' })).toHaveAttribute('href', '/boutiques/sri-vani');
-
-    // Live order strip → Pay when payment is due, otherwise Track.
-    const strip = page.getByRole('link', { name: /\. (Pay|Track|View)$/ });
-    expect(strip.getAttribute('href')).toMatch(/^\/orders\/MB\d+(\/pay)?$/);
+    expect(page.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search');
+    expect(page.getByRole('link', { name: 'Book Tailor' })).toHaveAttribute('href', '/tailoring');
+    expect(page.getByRole('link', { name: 'Find Boutiques — Near You' })).toHaveAttribute('href', '/boutiques');
+    expect(page.getByRole('link', { name: 'Blouses' })).toHaveAttribute('href', '/tailoring?style=blouse');
+    expect(page.getByRole('link', { name: 'Explore Sri Vani Boutique' })).toHaveAttribute('href', '/boutiques/sri-vani');
   });
 
-  it('home shows snackbars for features the web does not have yet', async () => {
+  it('home header search opens the search screen', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    await user.click(await screen.findByRole('button', { name: 'Voice search' }));
-    expect(await screen.findByText(/Voice search is coming soon/i)).toBeInTheDocument();
+    await user.click(await screen.findByRole('link', { name: 'Search' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Search' })).toBeInTheDocument();
+    expect(location()).toBe('/search');
   });
 
-  it('opens a category from home and lists matching boutiques', async () => {
+  it('opens a category from home into Book Tailor filtered by style', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Lehenga' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Boutiques near you' })).toBeInTheDocument();
-    expect(location()).toBe('/boutiques?style=lehenga');
-    expect(screen.getByRole('button', { name: 'Remove Lehenga filter' })).toHaveAttribute('aria-pressed', 'true');
-    const list = screen.getByRole('list', { name: 'Boutiques' });
-    expect(within(list).getByRole('link', { name: /Elegant Trends/ })).toBeInTheDocument();
-    expect(within(list).queryByRole('link', { name: /Trendy Stitches/ })).toBeNull();
+    await user.click(await screen.findByRole('link', { name: 'Lehengas' }));
+    await waitFor(() => expect(location()).toBe('/tailoring?style=lehenga'));
   });
 
   it('boutiques list searches and filters', async () => {
     const user = userEvent.setup();
     renderApp('/boutiques');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Find Boutiques' })).toBeInTheDocument();
+    expect(screen.getByTestId('bottom-tab-bar')).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'Boutiques' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
-    expect(screen.getByText(/32 open now · Jubilee Hills/)).toBeInTheDocument();
+    expect(screen.getByText('Near you · Jubilee Hills')).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: 'Explore Sri Vani Boutique store' })).toHaveAttribute('href', '/boutiques/sri-vani');
 
     // Fastrack chip → only Fastrack boutiques.
     await user.click(screen.getByRole('button', { name: 'Fastrack' }));
@@ -78,9 +67,28 @@ describe('phone UI · discovery screens', () => {
     const restored = await screen.findByRole('list', { name: 'Boutiques' });
     expect(within(restored).getAllByRole('listitem')).toHaveLength(6);
 
-    await user.click(within(restored).getByRole('link', { name: /Ritu Designer Studio/ }));
+    await user.click(within(restored).getByRole('link', { name: 'Ritu Designer Studio' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Ritu Designer Studio' })).toBeInTheDocument();
     expect(location()).toBe('/boutiques/ritu-designer-studio');
+  });
+
+  it('boutiques: ?style= shows a removable style pill; the Filters sheet sorts and closes with Esc', async () => {
+    const user = userEvent.setup();
+    renderApp('/boutiques?style=lehenga');
+    const list = await screen.findByRole('list', { name: 'Boutiques' });
+    expect(screen.getByRole('button', { name: 'Remove Lehengas filter' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(list).getByRole('link', { name: 'Elegant Trends' })).toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Trendy Stitches' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(within(sheet).getByRole('radio', { name: 'Nearest' }));
+    await waitFor(() => expect(location()).toBe('/boutiques?sort=nearest&style=lehenga'));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(screen.getByRole('button', { name: 'Remove Lehengas filter' }));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Boutiques' })).getAllByRole('listitem')).toHaveLength(6));
   });
 
   it('detail: add a service, change quantities and continue to booking', async () => {
@@ -95,7 +103,11 @@ describe('phone UI · discovery screens', () => {
 
     // Photos come first (default tab), Services second.
     const tabs = screen.getAllByRole('tab').map(t => t.textContent);
-    expect(tabs).toEqual(['Photos', 'Services', 'Reviews', 'About']);
+    expect(tabs).toEqual(['Photos', 'Services', 'Shop', 'Reviews', 'About']);
+    // Step 1 of the tailoring flow, with the boutique's identity under the cover.
+    const steps = screen.getByRole('list', { name: 'Booking steps' });
+    expect(within(steps).getByText('Select Tailor').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText('Verified Tailor')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Photos' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('button', { name: /^Open photo \d+ of 12$/ })).toHaveLength(12);
     // Cart has items → "Continue" even on Photos.
@@ -110,6 +122,12 @@ describe('phone UI · discovery screens', () => {
     await user.click(screen.getByRole('button', { name: 'Remove one Blouse' }));
     expect(within(footer).getByText('1 item · Sri Vani')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Blouse' })).toBeInTheDocument();
+
+    // Shop lists this boutique's ready-made dresses.
+    await user.click(screen.getByRole('tab', { name: 'Shop' }));
+    const dresses = screen.getByRole('list', { name: 'Dresses from this boutique' });
+    expect(within(dresses).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(dresses).getByRole('link', { name: /Pink Embroidered Kurti/ })).toHaveAttribute('href', '/shop/product/pink-embroidered-kurti');
 
     // Other tabs show web data.
     await user.click(screen.getByRole('tab', { name: 'Reviews' }));

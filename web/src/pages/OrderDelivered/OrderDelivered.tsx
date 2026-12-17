@@ -13,6 +13,7 @@ import { TailorCard } from '../../features/orders/components/TailorCard';
 import { firstName } from '../../features/orders/utils/copy';
 import { orderCrumbs } from '../../features/orders/utils/crumbs';
 import { useAuth, useOrders } from '../../store';
+import { openInNewTab, orderChatHref } from '../../utils/contact';
 import { orderStatusLabel } from '../../utils/orders';
 
 const PAGE = 'Confirm delivery';
@@ -22,7 +23,7 @@ export function OrderDelivered() {
   const { orderId } = useParams();
   const { getOrder, confirmDelivery } = useOrders();
   const { user } = useAuth();
-  const { show, showError, showSuccess } = useSnackbar();
+  const { showInfo, showError, showSuccess } = useSnackbar();
   const [needsAlteration, setNeedsAlteration] = useState(false);
   const order = getOrder(orderId);
 
@@ -88,7 +89,10 @@ export function OrderDelivered() {
             <TailorCard
               tailor={order.tailor}
               boutique={findBoutique(order.boutiqueId)}
-              onChat={() => show(`${firstName(order.tailor.name)} will reply in the app chat shortly`, 'info')}
+              onChat={() => {
+                openInNewTab(orderChatHref(order));
+                showInfo(`Opening WhatsApp chat with ${firstName(order.tailor.name)}`);
+              }}
             />
             <OrderSummaryCard order={order} />
           </GridItem>

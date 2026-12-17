@@ -3,7 +3,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '../navigation';
 import { SnackbarProvider } from '../components/feedback';
-import { BookingProvider, OrdersProvider } from '../store';
+import { AccountProvider, BookingProvider, OrdersProvider } from '../store';
 import { colors } from '../theme';
 
 const navTheme = {
@@ -22,14 +22,17 @@ export default function App({ initialState }: AppProps) {
       {/* Same keyboard behaviour on iOS & Android (incl. Android edge-to-edge, which adjustResize alone can't handle). */}
       <KeyboardProvider>
         <SnackbarProvider>
-          {/* Orders need the snackbar (demo "boutique accepted" toasts); the booking draft creates orders. */}
-          <OrdersProvider>
-            <BookingProvider>
-              <NavigationContainer theme={navTheme} initialState={initialState}>
-                <RootNavigator />
-              </NavigationContainer>
-            </BookingProvider>
-          </OrdersProvider>
+          {/* Orders need the snackbar (demo "boutique accepted" toasts); the booking draft creates orders
+              for the account's selected address. */}
+          <AccountProvider>
+            <OrdersProvider>
+              <BookingProvider>
+                <NavigationContainer theme={navTheme} initialState={initialState}>
+                  <RootNavigator />
+                </NavigationContainer>
+              </BookingProvider>
+            </OrdersProvider>
+          </AccountProvider>
         </SnackbarProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

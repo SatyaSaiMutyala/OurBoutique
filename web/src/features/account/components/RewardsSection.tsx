@@ -6,10 +6,11 @@ import { paths } from '../../../constants/routes';
 import { SCRATCH_CARD } from '../../../data/account';
 import { rewardHistory } from '../../../data/user';
 import { useOrders } from '../../../store';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts, gradients, shadows } from '../../../theme/tokens';
 import type { User } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { Panel } from './Panel';
+import { cardTitle } from './panelStyles';
 import { ScratchCard } from './ScratchCard';
 
 const shareText = (code: string) => `Get ₹100 off your first stitching order on My Style Boutique with my code ${code}.`;
@@ -45,7 +46,7 @@ export function RewardsSection({ user }: { user: User }) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.75 }}>
-      <h2 className="fu" style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
+      <h2 className="fu" style={cardTitle(26)}>
         Rewards &amp; referrals
       </h2>
       <GridContainer spacing={2.5}>
@@ -56,21 +57,22 @@ export function RewardsSection({ user }: { user: User }) {
               height: '100%',
               borderRadius: '22px',
               p: 2.75,
-              background: `linear-gradient(160deg,${colors.primaryBright} 0%,${colors.primaryDeep} 70%,${colors.wine} 100%)`,
+              background: gradients.primaryButton,
+              boxShadow: shadows.button,
               color: colors.white,
             }}
           >
             <Icon name="gift" size={26} color={colors.gold} />
             <div style={{ fontSize: 14, opacity: 0.85, marginTop: 12 }}>Rewards balance</div>
-            <div style={{ fontFamily: fonts.heading, fontSize: 40, fontWeight: 600, lineHeight: 1.15 }}>
+            <div style={{ fontFamily: fonts.heading, fontSize: 40, fontWeight: 700, lineHeight: 1.15 }}>
               {formatINR(user.rewardsBalance)}
             </div>
             <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>Applied automatically on your next bill.</div>
           </Box>
         </GridItem>
         <GridItem size={{ xs: 12, sm: 7 }}>
-          <Card className="fu d2" sx={{ p: 2.75, height: '100%' }}>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Refer a friend, both get ₹100</h2>
+          <Card tint className="fu d2" sx={{ p: 2.75, height: '100%' }}>
+            <h2 style={cardTitle(20)}>Refer a friend, both get ₹100</h2>
             <p style={{ margin: '4px 0 14px', fontSize: 14, color: colors.textMuted }}>
               Your friend gets ₹100 off their first order; you get ₹100 once it’s delivered.
             </p>
@@ -83,8 +85,8 @@ export function RewardsSection({ user }: { user: User }) {
                 flexWrap: 'wrap',
                 p: '12px 16px',
                 borderRadius: '14px',
-                border: `1.5px dashed ${colors.borderAccent}`,
-                background: colors.tintSoft,
+                border: `1.5px dashed ${brand.magenta}`,
+                background: colors.white,
               }}
             >
               <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: 2, color: colors.primaryDeep }} aria-label={`Referral code ${code}`}>
@@ -123,7 +125,7 @@ export function RewardsSection({ user }: { user: User }) {
                 <Box
                   component="li"
                   key={r.id}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, sm: 2.75 }, py: 1.75, borderBottom: `1px solid ${colors.border}` }}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, sm: 2.75 }, py: 1.75, borderBottom: `1px solid ${brand.divider}` }}
                 >
                   <span
                     style={{

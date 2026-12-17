@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import { Fragment, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { PaymentMethod } from '../../../data/payments';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 const SELECTED_BG = colors.tintSoftAlt;
 
@@ -33,7 +33,7 @@ export function PaymentMethodList({ methods, selectedId, onSelect, subFor, detai
     <div role="radiogroup" aria-labelledby={labelledBy}>
       {methods.map((m, i) => {
         const selected = m.id === selectedId;
-        const radio = selected ? colors.purple : colors.borderMuted;
+        const radio = selected ? brand.plum : colors.borderMuted;
         return (
           <Fragment key={m.id}>
             <Box
@@ -54,7 +54,7 @@ export function PaymentMethodList({ methods, selectedId, onSelect, subFor, detai
                 gap: { xs: 1.5, sm: 2 },
                 p: { xs: '14px 18px', sm: '16px 22px' },
                 border: 'none',
-                borderBottom: selected ? 'none' : `1px solid ${colors.border}`,
+                borderBottom: selected ? 'none' : `1px solid ${brand.cardBorder}`,
                 background: selected ? SELECTED_BG : colors.white,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -100,7 +100,7 @@ export function PaymentMethodList({ methods, selectedId, onSelect, subFor, detai
               >
                 <span
                   className={selected ? 'pop' : undefined}
-                  style={{ width: 11, height: 11, borderRadius: '50%', background: selected ? colors.purple : 'transparent' }}
+                  style={{ width: 11, height: 11, borderRadius: '50%', background: selected ? brand.plum : 'transparent' }}
                 />
               </span>
             </Box>
@@ -109,7 +109,7 @@ export function PaymentMethodList({ methods, selectedId, onSelect, subFor, detai
                 className="fade"
                 sx={{
                   background: SELECTED_BG,
-                  borderBottom: `1px solid ${colors.border}`,
+                  borderBottom: `1px solid ${brand.cardBorder}`,
                   p: { xs: '0 18px 16px', sm: '0 22px 18px 84px' },
                 }}
               >

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
 import { createStyles } from '../../theme';
 import { FadeInUp } from '../../components/animations';
@@ -7,7 +7,9 @@ import { Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { StoreMenuRow, StoreStats, VerifiedTick } from '../../components/store';
 import { partner } from '../../data/partner';
-import { PARTNER_SUPPORT_PHONE, storeMenuGroups, storeStats, type StoreMenuItem } from '../../data/store';
+import { storeMenuGroups, storeStats, type StoreMenuItem } from '../../data/store';
+import { usePartner } from '../../store';
+import { callPartnerSupport } from '../../utils/support';
 import { Routes } from '../../navigation/routes';
 import type { MainTabScreenProps } from '../../navigation/types';
 import { StoreHero } from './components/StoreHero';
@@ -16,34 +18,32 @@ import { StoreHero } from './components/StoreHero';
 export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-
-  const callSupport = useCallback(() => {
-    Linking.openURL(`tel:${PARTNER_SUPPORT_PHONE}`).catch(() =>
-      showSnackbar({ message: `Couldn't open the dialer · call ${PARTNER_SUPPORT_PHONE}`, type: 'error' }),
-    );
-  }, [showSnackbar]);
+  const { servicesSummary } = usePartner();
 
   const onMenu = useCallback(
     (item: StoreMenuItem) => {
       switch (item.key) {
         case 'prices':
-          return navigation.navigate(Routes.PricesBank);
+          return navigation.navigate(Routes.PricesBank, { mode: 'manage' });
         case 'kyc':
-          return navigation.navigate(Routes.KycDocuments);
+          return navigation.navigate(Routes.KycDocuments, { mode: 'manage' });
+        case 'gallery':
+          return navigation.navigate(Routes.ShopGallery);
         case 'support':
-          return callSupport();
+          return callPartnerSupport(showSnackbar);
         case 'logout':
+          showSnackbar({ message: 'Logged out · see you soon!', type: 'info' });
           // Reset bubbles from the tab navigator up to the root stack.
           return navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: Routes.Splash }] }));
         default:
           return showSnackbar({ message: item.info ?? item.title, type: 'info' });
       }
     },
-    [navigation, callSupport, showSnackbar],
+    [navigation, showSnackbar],
   );
 
   const onEdit = useCallback(
-    () => showSnackbar({ message: 'Editing your store profile is coming soon', type: 'info' }),
+    () => showSnackbar({ message: 'Editing the shop name & photo comes with the live app · prices and KYC are editable below', type: 'info' }),
     [showSnackbar],
   );
 
@@ -61,7 +61,7 @@ export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>)
               <FadeInUp key={item.key} index={index}>
                 <StoreMenuRow
                   title={item.title}
-                  subtitle={item.subtitle}
+                  subtitle={item.key === 'prices' ? servicesSummary : item.subtitle}
                   icon={item.icon}
                   danger={item.danger}
                   divider={i > 0}

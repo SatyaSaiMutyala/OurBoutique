@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react';
+import { app } from '../../../theme';
+
 /**
  * App colours used by the account screens that are not (yet) in `mobile/theme.ts`
  * (values 1:1 with mobile/user-app/src/theme/colors.ts).
@@ -28,3 +31,33 @@ export const buttonReset = {
   cursor: 'pointer',
   WebkitTapHighlightColor: 'transparent',
 } as const;
+
+/** Soft bordered card of the redesign (white, 1px card border, 16px radius, very light shadow). */
+export const brandCard: CSSProperties = {
+  background: '#fff',
+  border: `1px solid ${app.brand.cardBorder}`,
+  borderRadius: 16,
+  boxShadow: app.brand.cardShadow,
+  boxSizing: 'border-box',
+};
+
+/** Left edge of hero photos fades into the card (design: heroes). */
+export const heroPhotoMask: CSSProperties = {
+  maskImage: 'linear-gradient(90deg, transparent, #000 25%)',
+  WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 25%)',
+};
+
+/** Serif title style (Lora 700, dark plum). */
+export const serifTitle = (size: number): CSSProperties => ({
+  margin: 0,
+  fontFamily: app.fonts.serif,
+  fontWeight: 700,
+  fontSize: size,
+  lineHeight: 1.2,
+  letterSpacing: -0.2,
+  color: app.brand.heading,
+});
+
+/** Ids linking AppTabs tabs to their tab panel. */
+export const tabPanelId = (idPrefix: string) => `${idPrefix}-panel`;
+export const tabId = (idPrefix: string, key: string) => `${idPrefix}-tab-${key}`;

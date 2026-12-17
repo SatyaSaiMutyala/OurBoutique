@@ -4,7 +4,7 @@ import { Button } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { canCustomerCancel } from '../../../contract';
 import { useOrders } from '../../../store';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 
 /**
@@ -38,9 +38,9 @@ export function CancelBookingButton({ order }: { order: Order }) {
         aria-describedby={textId}
         fullWidth
         maxWidth="xs"
-        slotProps={{ paper: { sx: { borderRadius: '22px', m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: undefined } } } }}
+        slotProps={{ paper: { sx: { borderRadius: '18px', m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: undefined } } } }}
       >
-        <DialogTitle id={titleId} sx={{ fontFamily: fonts.heading, fontWeight: 600, fontSize: 22 }}>
+        <DialogTitle id={titleId} sx={{ fontFamily: fonts.heading, fontWeight: 700, fontSize: 22, color: brand.heading }}>
           Cancel this booking?
         </DialogTitle>
         <DialogContent id={textId} sx={{ fontSize: 15, color: colors.textBody }}>

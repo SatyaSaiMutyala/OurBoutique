@@ -99,7 +99,8 @@ describe('booking draft → order', () => {
       visit: { date: 'Fri, 5 Dec', time: '6:00 PM', code: 'TV1045' },
     });
     // Only the customer at booking — the tailor records everyone at the visit.
-    expect(order.details).toBe('Priya · Round neck · Elbow sleeves');
+    expect(order.details).toBe('Priya · As per reference photo');
+    expect(order.design).toBe('As per reference photo');
     expect(order.measurements).toBeUndefined();
     expect(order.bill).toEqual(quoteOrder({ stitching: 3200, fastrack: true, itemsLabel: 'Blouse × 2, Gown' }).customerLines);
   });

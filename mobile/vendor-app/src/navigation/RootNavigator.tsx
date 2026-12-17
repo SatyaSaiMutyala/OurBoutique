@@ -13,6 +13,8 @@ import CollectFabricScreen from '../screens/CollectFabric';
 import UpdateStageScreen from '../screens/UpdateStage';
 import DeliveryHandoverScreen from '../screens/DeliveryHandover';
 import OrderDeliveredScreen from '../screens/OrderDelivered';
+import ShopGalleryScreen from '../screens/ShopGallery';
+import ReviewsScreen from '../screens/Reviews';
 import { MainTabs } from './MainTabs';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
@@ -42,6 +44,10 @@ export function RootNavigator() {
       <Stack.Screen name={Routes.UpdateStage} component={UpdateStageScreen} />
       <Stack.Screen name={Routes.DeliveryHandover} component={DeliveryHandoverScreen} />
       <Stack.Screen name={Routes.OrderDelivered} component={OrderDeliveredScreen} options={{ animation: 'fade', gestureEnabled: false }} />
+
+      {/* Store & profile */}
+      <Stack.Screen name={Routes.ShopGallery} component={ShopGalleryScreen} />
+      <Stack.Screen name={Routes.Reviews} component={ReviewsScreen} />
     </Stack.Navigator>
   );
 }

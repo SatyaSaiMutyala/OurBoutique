@@ -1,5 +1,5 @@
 export { AppButton, type AppButtonProps, type AppButtonSize, type AppButtonVariant } from './AppButton';
-export { AppHeader, type AppHeaderProps } from './AppHeader';
+export { AppHeader, BagButton, type AppHeaderProps } from './AppHeader';
 export { AppScreen, type AppScreenProps } from './AppScreen';
 export { AppText, type AppTextProps, type AppTextWeight } from './AppText';
 export { BottomTabBar } from './BottomTabBar';

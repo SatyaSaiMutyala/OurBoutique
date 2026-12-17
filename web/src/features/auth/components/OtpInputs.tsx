@@ -100,7 +100,7 @@ export function OtpInputs({ value, onChange, shaking, disabled }: Props) {
             border: `1.5px solid ${shaking ? colors.heart : digit ? colors.primary : colors.borderStrong}`,
             background: digit ? colors.tintSoft : colors.white,
             transition: 'border-color .2s ease, background .2s ease',
-            '&:focus': { outline: 'none', borderColor: colors.primary, boxShadow: '0 0 0 3px rgba(228,90,132,0.18)' },
+            '&:focus': { outline: 'none', borderColor: colors.primary, boxShadow: '0 0 0 3px rgba(194,24,126,0.18)' },
           }}
         />
       ))}

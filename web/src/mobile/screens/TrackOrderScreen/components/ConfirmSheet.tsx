@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
 import { Icon, type IconName } from '../../../../components/common';
-import { AppButton, AppText } from '../../../components';
+import { AppText } from '../../../components';
+import { PillButton } from '../../../components/brand';
 import { app } from '../../../theme';
+import { iconTile } from '../ui';
 
 type Props = {
   open: boolean;
@@ -14,7 +16,7 @@ type Props = {
   onCancel: () => void;
 };
 
-/** In-app bottom sheet confirming a destructive action (the app's ConfirmSheet) — never a browser alert. */
+/** In-app bottom sheet confirming a destructive action — never a browser alert. */
 export function ConfirmSheet({ open, title, message, confirmLabel, cancelLabel = 'Go back', icon = 'info', onConfirm, onCancel }: Props) {
   const titleId = useId();
   const messageId = useId();
@@ -55,48 +57,39 @@ export function ConfirmSheet({ open, title, message, confirmLabel, cancelLabel =
         className="sheet"
         style={{
           position: 'relative',
-          background: app.colors.surface,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          padding: '10px 16px',
-          paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 16px)',
+          background: app.colors.white,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          padding: `10px ${app.brand.gutter + 2}px`,
+          paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 18px)',
           outline: 'none',
         }}
       >
         <div style={{ maxWidth: app.maxWidth, margin: '0 auto' }}>
-          <div aria-hidden style={{ margin: '0 auto', width: 40, height: 4, borderRadius: 2, background: app.colors.borderStrong }} />
-          <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
-            <span
-              style={{
-                width: 50,
-                height: 50,
-                flex: '0 0 50px',
-                borderRadius: 16,
-                background: app.colors.tintPink,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name={icon} size={24} color={app.colors.primary} strokeWidth={1.9} />
+          <div aria-hidden style={{ margin: '0 auto', width: 40, height: 4, borderRadius: 2, background: app.brand.stepLine }} />
+          <div style={{ display: 'flex', gap: 14, marginTop: 18 }}>
+            <span aria-hidden style={iconTile(50)}>
+              <Icon name={icon} size={24} color={app.brand.plum} strokeWidth={1.9} />
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppText as="h2" id={titleId} size={17} weight="bold">
+              <AppText as="h2" id={titleId} family="serif" size={21} weight="bold" color={app.brand.heading}>
                 {title}
               </AppText>
-              <AppText id={messageId} size={14} color="textMuted" style={{ marginTop: 4 }}>
+              <AppText id={messageId} size={14} lineHeight={20} color={app.brand.textMuted} style={{ marginTop: 4 }}>
                 {message}
               </AppText>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
+          <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppButton variant="outline" shine={false} onClick={onCancel}>
+              <PillButton variant="outline" icon={null} fullWidth size="lg" onClick={onCancel}>
                 {cancelLabel}
-              </AppButton>
+              </PillButton>
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppButton onClick={onConfirm}>{confirmLabel}</AppButton>
+              <PillButton icon={null} fullWidth size="lg" onClick={onConfirm}>
+                {confirmLabel}
+              </PillButton>
             </div>
           </div>
         </div>

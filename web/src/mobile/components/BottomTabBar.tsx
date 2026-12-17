@@ -1,52 +1,74 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from '../../components/common';
-import { paths } from '../../constants/routes';
-import { normalizePath, TABS, type Tab } from '../tabs';
+import { TABS, tabFor, type Tab } from '../tabs';
 import { app } from '../theme';
 
-/** The app's bottom tab bar with the raised gradient "Book" button in the middle. */
+/**
+ * Bottom tab bar of the redesign: Home · Tailoring · Shop Dresses (always on a pink pill) · Boutiques · My Account.
+ * Active tab = plum icon + label and an underline bar at the bottom edge.
+ */
 export function BottomTabBar() {
   const { pathname } = useLocation();
-  const current = normalizePath(pathname);
+  const active = tabFor(pathname);
 
   const renderTab = (tab: Tab) => {
-    const focused = current === tab.to;
-    const color = focused ? app.colors.primary : app.colors.textSubtle;
+    const focused = tab.key === active;
+    const pill = tab.key === 'shop';
+    const color = focused ? app.brand.navActive : app.brand.navInactive;
     return (
       <Link
-        key={tab.to}
+        key={tab.key}
         to={tab.to}
-        replace
         aria-current={focused ? 'page' : undefined}
         className="press"
         style={{
           position: 'relative',
-          flex: 1,
+          flex: pill ? 1.25 : 1,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 4,
-          paddingTop: 8,
+          justifyContent: 'center',
+          gap: 3,
+          minHeight: 52,
+          margin: pill ? '4px 2px' : 0,
+          borderRadius: 14,
+          background: pill ? app.brand.navPill : 'transparent',
           textDecoration: 'none',
           WebkitTapHighlightColor: 'transparent',
         }}
       >
+        <Icon
+          name={tab.icon}
+          size={24}
+          color={color}
+          fill={focused && tab.key === 'home' ? app.brand.navActive : undefined}
+          strokeWidth={1.8}
+        />
+        <span
+          style={{
+            fontFamily: app.fonts.sans,
+            fontSize: 12,
+            fontWeight: focused ? 700 : 500,
+            color,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {tab.label}
+        </span>
         {focused && (
           <span
             aria-hidden
             style={{
               position: 'absolute',
-              top: 0,
-              width: 28,
+              bottom: -4,
+              left: '18%',
+              right: '18%',
               height: 3,
-              borderBottomLeftRadius: 3,
-              borderBottomRightRadius: 3,
-              background: app.colors.primary,
+              borderRadius: 3,
+              background: app.brand.navActive,
             }}
           />
         )}
-        <Icon name={tab.icon} size={23} color={color} />
-        <span style={{ fontFamily: app.fonts.sans, fontSize: 11.5, fontWeight: focused ? 700 : 500, color }}>{tab.label}</span>
       </Link>
     );
   };
@@ -60,52 +82,15 @@ export function BottomTabBar() {
         bottom: 0,
         zIndex: 40,
         display: 'flex',
-        alignItems: 'flex-start',
-        background: app.colors.surface,
-        borderTop: `1px solid ${app.colors.border}`,
-        boxShadow: app.shadows.tabBar,
-        padding: '0 6px',
-        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)',
+        alignItems: 'stretch',
+        background: '#fff',
+        borderTop: `1px solid ${app.brand.divider}`,
+        boxShadow: '0 -4px 16px rgba(60,10,50,0.05)',
+        padding: '2px 4px',
+        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 6px)',
       }}
     >
-      {renderTab(TABS[0])}
-      {renderTab(TABS[1])}
-      <Link
-        to={paths.boutiques}
-        aria-label="Book stitching"
-        className="press"
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 3,
-          marginTop: -26,
-          textDecoration: 'none',
-          WebkitTapHighlightColor: 'transparent',
-        }}
-      >
-        <span
-          className="shine"
-          style={{
-            width: 58,
-            height: 58,
-            borderRadius: 29,
-            border: `4px solid ${app.colors.white}`,
-            boxSizing: 'border-box',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: app.gradients.button,
-            boxShadow: app.shadows.fab,
-          }}
-        >
-          <Icon name="scissors" size={26} color="white" strokeWidth={2} />
-        </span>
-        <span style={{ fontFamily: app.fonts.sans, fontSize: 11.5, fontWeight: 700, color: app.colors.primary }}>Book</span>
-      </Link>
-      {renderTab(TABS[2])}
-      {renderTab(TABS[3])}
+      {TABS.map(renderTab)}
     </nav>
   );
 }

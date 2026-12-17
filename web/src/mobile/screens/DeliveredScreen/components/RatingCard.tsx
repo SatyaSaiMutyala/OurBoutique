@@ -3,7 +3,7 @@ import { Icon } from '../../../../components/common';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
 import { Avatar } from '../../TrackOrderScreen/components/Avatar';
-import { orderColors } from '../../TrackOrderScreen/tokens';
+import { brandCard } from '../../TrackOrderScreen/ui';
 
 type Props = {
   avatar: string;
@@ -33,8 +33,8 @@ function RatingStar({ index, rating, onRate }: { index: number; rating: number; 
         <Icon
           name="star"
           size={40}
-          color={filled ? orderColors.starStroke : orderColors.starEmpty}
-          fill={filled ? orderColors.starFill : app.colors.white}
+          color={filled ? app.brand.star : app.brand.stepIdle}
+          fill={filled ? app.brand.star : app.colors.white}
           strokeWidth={1.3}
         />
       </span>
@@ -42,14 +42,14 @@ function RatingStar({ index, rating, onRate }: { index: number; rating: number; 
   );
 }
 
-/** "How was <boutique>?" — star rating, verdict label and feedback tags. */
+/** "How was <boutique>?" — star rating, verdict label and feedback tag pills. */
 export function RatingCard({ avatar, boutique, rating, onRate, label, tags, selectedTags, onToggleTag }: Props) {
   const questionId = useId();
   return (
-    <div style={{ background: app.colors.surface, padding: '18px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <section style={brandCard({ padding: '18px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' })}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <Avatar src={avatar} size={40} />
-        <AppText as="h2" id={questionId} size={16} weight="bold">
+        <Avatar src={avatar} size={42} borderColor={app.brand.cardBorder} borderWidth={1} />
+        <AppText as="h2" id={questionId} family="serif" size={19} weight="bold" color={app.brand.heading}>
           {`How was ${boutique}?`}
         </AppText>
       </div>
@@ -58,10 +58,10 @@ export function RatingCard({ avatar, boutique, rating, onRate, label, tags, sele
           <RatingStar key={i} index={i} rating={rating} onRate={onRate} />
         ))}
       </div>
-      <AppText size={13.5} color="textMuted" align="center" style={{ marginTop: 6 }}>
+      <AppText size={14} weight="semibold" color={app.brand.magenta} align="center" style={{ marginTop: 6 }}>
         <span aria-live="polite">{label}</span>
       </AppText>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 14 }}>
         {tags.map((tag, i) => {
           const selected = selectedTags.includes(i);
           return (
@@ -72,16 +72,16 @@ export function RatingCard({ avatar, boutique, rating, onRate, label, tags, sele
               onClick={() => onToggleTag(i)}
               className="press"
               style={{
-                height: 30,
-                padding: '0 12px',
+                height: 32,
+                padding: '0 14px',
                 borderRadius: 999,
-                border: `1.5px solid ${selected ? app.colors.primary : app.colors.borderStrong}`,
-                background: selected ? app.colors.primary : app.colors.surface,
+                border: `1px solid ${selected ? app.brand.plum : app.brand.cardBorder}`,
+                background: selected ? app.brand.plum : app.brand.tagBg,
                 cursor: 'pointer',
                 fontFamily: app.fonts.sans,
                 fontSize: 12.5,
-                fontWeight: selected ? 700 : 600,
-                color: selected ? app.colors.white : app.colors.text,
+                fontWeight: selected ? 600 : 500,
+                color: selected ? app.colors.white : app.brand.tagText,
               }}
             >
               {tag}
@@ -89,6 +89,6 @@ export function RatingCard({ avatar, boutique, rating, onRate, label, tags, sele
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

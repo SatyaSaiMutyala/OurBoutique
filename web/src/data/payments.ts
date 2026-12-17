@@ -25,7 +25,7 @@ export type PaymentMethod = {
 export const PAYMENT_METHODS: PaymentMethod[] = [
   { id: 'phonepe', kind: 'upi', label: 'PhonePe UPI', sub: 'priya@ybl', glyph: 'Pe', tint: '#EFE6FA', tone: '#5F259F', shortName: 'PhonePe' },
   { id: 'gpay', kind: 'upi', label: 'Google Pay', sub: 'priya@okhdfc', glyph: 'G', tint: '#E8F0FE', tone: '#1A73E8', shortName: 'Google Pay' },
-  { id: 'card', kind: 'card', label: 'Credit / Debit card', sub: 'Visa ending 4417', glyph: '▭', tint: '#FBE3EE', tone: '#8E1655', shortName: 'Card' },
+  { id: 'card', kind: 'card', label: 'Credit / Debit card', sub: 'Visa ending 4417', glyph: '▭', tint: '#FCD9EA', tone: '#6E0A5E', shortName: 'Card' },
   { id: 'netbanking', kind: 'netbanking', label: 'Net banking', sub: 'All major banks', glyph: '₹', tint: '#E4F4EA', tone: '#22894D', shortName: 'Net banking' },
 ];
 

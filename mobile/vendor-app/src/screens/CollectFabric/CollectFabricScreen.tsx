@@ -97,7 +97,8 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
       return;
     }
     submitted.current = true;
-    navigation.replace(Routes.OrderDetails, { orderId: order.id });
+    // Back to the order this visit started from (no duplicate order screen on the stack).
+    navigation.popTo(Routes.OrderDetails, { orderId: order.id });
     showSnackbar({ message: `Payment request sent to ${firstName}`, type: 'info' });
   };
 
@@ -113,7 +114,7 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
         </StickyFooter>
       }
     >
-      <FabricPhotos photos={photos} onAdd={() => showSnackbar({ message: 'Camera opens here', type: 'info' })} />
+      <FabricPhotos photos={photos} onAdd={() => showSnackbar({ message: 'Taking fabric photos comes with the live app · sample photos attached', type: 'info' })} />
 
       <Section padded={false} animateIndex={1}>
         {FIELDS.map((f, i) => (

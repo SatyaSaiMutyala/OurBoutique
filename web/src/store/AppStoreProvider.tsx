@@ -1,6 +1,7 @@
 import { useMemo, useReducer, type ReactNode } from 'react';
 import { StoreContext } from './context';
 import { DemoPartnerAcceptance } from './DemoPartnerAcceptance';
+import { ShopProvider } from './ShopProvider';
 import { initialState, reducer } from './state';
 
 /**
@@ -13,7 +14,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   return (
     <StoreContext.Provider value={value}>
       <DemoPartnerAcceptance />
-      {children}
+      <ShopProvider>{children}</ShopProvider>
     </StoreContext.Provider>
   );
 }

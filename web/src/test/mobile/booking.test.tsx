@@ -14,44 +14,50 @@ function expectNoMeasurementsUi() {
 }
 const h1 = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
 
+/** The 3-step tailoring stepper (Select Tailor · Choose Design · Book Appointment) marks `label` as current. */
+function expectCurrentStep(label: string) {
+  const steps = screen.getByRole('list', { name: 'Booking steps' });
+  expect(within(steps).getByText(label).closest('li')).toHaveAttribute('aria-current', 'step');
+}
+
 describe('phone booking (app screens)', () => {
-  it('books for free without any measurements UI: design → visit → booking request sent (MB1045)', async () => {
+  it('books for free without any measurements UI: design → visit → review → booking request sent (MB1045)', async () => {
     setViewport(VIEWPORTS.phone);
     const user = userEvent.setup();
     renderApp('/book');
 
     // Step 1 · Choose design (no measurements step — the tailor measures at the home visit)
-    expect(await h1('Choose design')).toBeInTheDocument();
+    expect(await h1('Choose Design')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-shell')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Step 1 of 2' })).toHaveAttribute('aria-valuenow', '50');
-    expect(screen.getByText('Step 1 of 2 · for both blouses')).toBeInTheDocument();
+    expectCurrentStep('Choose Design');
+    expect(screen.getByText('Step 2 of 3 · for both blouses')).toBeInTheDocument();
     expect(screen.getByText('Your tailor measures you at the home visit — free.')).toBeInTheDocument();
     expectNoMeasurementsUi();
 
-    const neck = screen.getByRole('radiogroup', { name: 'Neck style' });
-    await user.click(within(neck).getByRole('radio', { name: 'V neck' }));
-    expect(within(neck).getByRole('radio', { name: 'V neck' })).toHaveAttribute('aria-checked', 'true');
+    // No neck / sleeve style questions — the tailor discusses those at the home visit.
+    expect(screen.queryByText(/neck|sleeve/i)).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: /neck|sleeve/i })).toBeNull();
     await user.click(screen.getByRole('button', { name: '+ Add lining' }));
     expect(screen.getByRole('textbox', { name: 'Instructions for tailor' })).toHaveValue(
       'Perfect fitting please. Add latkans at the back. Add lining.',
     );
     expect(screen.getByRole('button', { name: '+ Add lining' })).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Next: Schedule Visit' }));
+    await user.click(screen.getByRole('button', { name: 'Next: Book Appointment' }));
 
-    // Step 2 · Schedule visit
-    expect(await h1('Schedule home visit')).toBeInTheDocument();
+    // Step 3 · Book Appointment (home visit)
+    expect(await h1('Book Appointment')).toBeInTheDocument();
     expect(location()).toBe('/book?step=visit');
-    expect(screen.getByText('Step 2 of 2 · tailor measures you at home')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Step 2 of 2' })).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByText('Step 3 of 3 · tailor measures you at home')).toBeInTheDocument();
+    expectCurrentStep('Book Appointment');
     expectNoMeasurementsUi();
 
     // Header back returns to the design step.
     await user.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await h1('Choose design')).toBeInTheDocument();
+    expect(await h1('Choose Design')).toBeInTheDocument();
     expect(location()).toBe('/book?step=design');
-    await user.click(screen.getByRole('button', { name: 'Next: Schedule Visit' }));
-    expect(await h1('Schedule home visit')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next: Book Appointment' }));
+    expect(await h1('Book Appointment')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '12:00 PM, booked' })).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: '6:00 PM' }));
     await user.click(screen.getByRole('radio', { name: 'Fri, 5 Dec' }));
@@ -61,7 +67,17 @@ describe('phone booking (app screens)', () => {
     expect(screen.getByText(/Booking is free\. Your tailor measures you at the home visit/)).toBeInTheDocument();
     expect(screen.queryByText(/platform fee/i)).toBeNull();
 
-    await user.click(within(footer).getByRole('button', { name: 'Confirm Booking' }));
+    await user.click(within(footer).getByRole('button', { name: 'Review Booking' }));
+
+    // Review: items, design (no neck / sleeve), visit, coupon and the estimate without a platform fee.
+    expect(await h1('Review Booking')).toBeInTheDocument();
+    expect(location()).toBe('/book/review');
+    expect(screen.getByText('As per reference photo')).toBeInTheDocument();
+    expect(screen.queryByText(/neck|sleeve/i)).toBeNull();
+    expect(screen.getByText('Fri, 5 Dec · 6:00 PM')).toBeInTheDocument();
+    expect(screen.queryByText(/platform fee/i)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Edit items' })).toHaveAttribute('href', '/boutiques/sri-vani?tab=services');
+    await user.click(within(screen.getByTestId('sticky-footer')).getByRole('button', { name: 'Confirm booking' }));
 
     // Booking confirmed (request sent — the boutique accepts next)
     expect(await h1('Booking request sent')).toBeInTheDocument();
@@ -84,8 +100,8 @@ describe('phone booking (app screens)', () => {
   it.each(['measurements', 'bogus'])('falls back to the design step for /book?step=%s', async step => {
     setViewport(VIEWPORTS.phone);
     renderApp(`/book?step=${step}`);
-    expect(await h1('Choose design')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Step 1 of 2' })).toBeInTheDocument();
+    expect(await h1('Choose Design')).toBeInTheDocument();
+    expectCurrentStep('Choose Design');
     expectNoMeasurementsUi();
   });
 
@@ -94,7 +110,7 @@ describe('phone booking (app screens)', () => {
     const user = userEvent.setup();
     renderApp('/book/review');
 
-    expect(await h1('Review booking')).toBeInTheDocument();
+    expect(await h1('Review Booking')).toBeInTheDocument();
     expect(screen.getByText('Blouse')).toBeInTheDocument();
     // No measurements card — only a note that the tailor measures at the visit.
     expect(screen.queryByRole('heading', { name: 'Measurements', level: 2 })).toBeNull();

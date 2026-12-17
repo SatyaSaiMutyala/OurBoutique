@@ -4,9 +4,9 @@ import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { customerStage, orderTotal, workProgress } from '../../../utils/orders';
 import type { IconName } from '../../../components/common';
-import type { InfoBannerTone } from './components/InfoBanner';
+import type { BrandTone } from './ui';
 
-/** Steps in the Track order header (app: ORDER_STEPS). */
+/** Steps in the Track order status card. */
 export const ORDER_STEPS = ['Booked', 'Measured', 'Stitching', 'Out', 'Delivered'] as const;
 
 const STEP_INDEX: Record<CustomerStage, number> = {
@@ -102,46 +102,50 @@ export function orderJourney(order: Order): TimelineEvent[] {
   ];
 }
 
-export type StatusBanner = { tone: InfoBannerTone; icon: IconName; title?: string; message: string; driving?: boolean };
+export type StatusHeroContent = { tone: BrandTone; icon: IconName; eyebrow: string; title: string; message: string; driving?: boolean };
 
-/** Stage-specific status strip at the top of the Track screen (app: statusBanner). */
-export function statusBanner(order: Order, stage: CustomerStage, amount: string): StatusBanner {
+/** Stage-specific status card at the top of the Track screen. */
+export function statusHero(order: Order, stage: CustomerStage, amount: string): StatusHeroContent {
   const boutique = boutiqueName(order);
   switch (stage) {
     case 'requested':
-      return { tone: 'amber', icon: 'store', title: `Waiting for ${boutique} to accept`, message: 'Usually under 15 minutes · No payment yet.' };
+      return { tone: 'peach', icon: 'store', eyebrow: 'Booking requested', title: `Waiting for ${boutique} to accept`, message: 'Usually under 15 minutes · No payment yet.' };
     case 'visitScheduled':
       return {
-        tone: 'amber',
+        tone: 'peach',
         icon: 'home',
+        eyebrow: 'Home visit booked',
         title: `Tailor visit · ${order.visit.date}`,
         message: `${order.visit.time} · ${order.tailor.name} will take measurements & collect fabric. No payment yet.`,
       };
     case 'paymentDue':
-      return { tone: 'amber', icon: 'ruler', title: 'Measurements done', message: `Pay ${amount} to start stitching` };
+      return { tone: 'pink', icon: 'ruler', eyebrow: 'Payment due', title: 'Measurements done', message: `Pay ${amount} to start stitching` };
     case 'stitching': {
       const work = workProgress(order);
       return {
-        tone: 'amber',
+        tone: 'lavender',
         icon: 'scissors',
+        eyebrow: 'In the workshop',
         title: 'Stitching in progress',
         message: `${work ? `${work.label} · ${work.progress}% · ` : ''}Paid ${amount} · ready ${order.readyBy ?? 'soon'}`,
       };
     }
     case 'outForDelivery':
       return {
-        tone: 'amber',
+        tone: 'pink',
         icon: 'truck',
+        eyebrow: 'Out for delivery',
         title: `Arriving in ~${order.deliveryAgent?.etaMins ?? 20} mins`,
         message: `${order.deliveryAgent?.name ?? 'Our partner'} is on the way`,
         driving: true,
       };
     case 'delivered':
-      return { tone: 'promo', icon: 'check', message: `Delivered on ${order.deliveredOn ?? ''} · Free alteration within 7 days` };
+      return { tone: 'pink', icon: 'check', eyebrow: 'Completed', title: 'Delivered', message: `Delivered on ${order.deliveredOn ?? ''} · Free alteration within 7 days` };
     case 'cancelled':
       return {
         tone: 'peach',
         icon: 'info',
+        eyebrow: order.status === 'rejected' ? 'Declined' : 'Cancelled',
         title: order.status === 'rejected' ? `${boutique} couldn’t take this booking` : 'Booking cancelled',
         message: 'Nothing was charged',
       };

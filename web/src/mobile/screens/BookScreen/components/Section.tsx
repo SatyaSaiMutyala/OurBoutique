@@ -17,7 +17,7 @@ type Props = {
   children?: ReactNode;
   /** No top gap (first section under the header). */
   first?: boolean;
-  /** Inner 16px padding; false for full-bleed rows. */
+  /** Inner 14px padding; false for edge-to-edge rows inside the card. */
   padded?: boolean;
   /** FadeInUp stagger index; null disables the entrance animation. */
   animateIndex?: number | null;
@@ -33,7 +33,7 @@ const actionStyle: CSSProperties = {
   flexShrink: 0,
 };
 
-/** White band separated by 8px of page background — the app's `Section`. */
+/** Soft lavender card (1px border, 16px radius) with a serif title and an optional magenta action — booking sections. */
 export function Section({
   title,
   titleId,
@@ -48,7 +48,7 @@ export function Section({
   style,
 }: Props) {
   const label = actionLabel ? (
-    <AppText as="span" size={13} weight="bold" color="primary">
+    <AppText as="span" size={13.5} weight="bold" color={app.brand.magenta}>
       {actionLabel}
     </AppText>
   ) : null;
@@ -68,9 +68,13 @@ export function Section({
     <section
       className={animateIndex === null ? undefined : fadeInUp(animateIndex)}
       style={{
-        background: app.colors.surface,
-        marginTop: first ? 0 : 8,
-        padding: padded ? 16 : 0,
+        margin: `${first ? 0 : 12}px ${app.brand.gutter}px 0`,
+        padding: padded ? 14 : 0,
+        borderRadius: 16,
+        overflow: padded ? undefined : 'hidden',
+        background: app.brand.lavenderCard,
+        border: `1px solid ${app.brand.cardBorder}`,
+        boxShadow: app.brand.cardShadow,
         ...style,
       }}
     >
@@ -82,10 +86,10 @@ export function Section({
             justifyContent: 'space-between',
             gap: 12,
             marginBottom: padded ? 12 : 4,
-            padding: padded ? 0 : '14px 16px 0',
+            padding: padded ? 0 : '14px 14px 0',
           }}
         >
-          <AppText as="h2" id={titleId} size={16} weight="bold" style={{ flexShrink: 1 }}>
+          <AppText as="h2" id={titleId} family="serif" size={17.5} weight="bold" color={app.brand.heading} style={{ flexShrink: 1 }}>
             {title}
           </AppText>
           {action}

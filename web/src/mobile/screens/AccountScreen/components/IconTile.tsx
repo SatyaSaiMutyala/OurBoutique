@@ -8,24 +8,16 @@ export type IconTileProps = {
   size?: number;
   radius?: number;
   iconSize?: number;
-  /** App colour token or CSS colour. */
+  /** App colour token or CSS colour (default: soft pink tile of the redesign). */
   tint?: string;
+  /** Default: brand plum. */
   iconColor?: string;
   strokeWidth?: number;
   style?: CSSProperties;
 };
 
-/** Rounded square holding an icon — the app's IconTile. */
-export function IconTile({
-  icon,
-  size = 50,
-  radius = 16,
-  iconSize,
-  tint = 'tintPink',
-  iconColor = 'primary',
-  strokeWidth = 1.9,
-  style,
-}: IconTileProps) {
+/** Rounded tinted square holding a plum stroke icon. */
+export function IconTile({ icon, size = 50, radius = 14, iconSize, tint, iconColor, strokeWidth = 1.9, style }: IconTileProps) {
   return (
     <span
       aria-hidden
@@ -34,14 +26,14 @@ export function IconTile({
         height: size,
         flex: `0 0 ${size}px`,
         borderRadius: radius,
-        background: appColor(tint) ?? app.colors.tintPink,
+        background: appColor(tint) ?? app.brand.chipTile,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         ...style,
       }}
     >
-      <Icon name={icon} size={iconSize ?? Math.round(size * 0.48)} color={appColor(iconColor)} strokeWidth={strokeWidth} />
+      <Icon name={icon} size={iconSize ?? Math.round(size * 0.48)} color={appColor(iconColor) ?? app.brand.plum} strokeWidth={strokeWidth} />
     </span>
   );
 }

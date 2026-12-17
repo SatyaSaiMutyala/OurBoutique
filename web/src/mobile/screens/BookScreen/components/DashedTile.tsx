@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import { Icon, type IconName } from '../../../../components/common';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
-import { bookingColors } from './tokens';
 
 type Props = {
   icon: IconName;
@@ -31,8 +30,8 @@ export function DashedTile({ icon, label, ariaLabel, onClick, iconSize = 22, str
         justifyContent: 'center',
         gap: 4,
         borderRadius: 14,
-        border: `2px dashed ${bookingColors.borderDashed}`,
-        background: 'transparent',
+        border: '1.5px dashed #E7A6CB',
+        background: '#fff',
         cursor: 'pointer',
         padding: 0,
         boxSizing: 'border-box',
@@ -41,10 +40,10 @@ export function DashedTile({ icon, label, ariaLabel, onClick, iconSize = 22, str
       }}
     >
       <span className={animateIcon ? 'bounce' : undefined} style={{ display: 'flex' }}>
-        <Icon name={icon} size={iconSize} color={app.colors.primary} strokeWidth={strokeWidth} />
+        <Icon name={icon} size={iconSize} color={app.brand.plum} strokeWidth={strokeWidth} />
       </span>
       {label ? (
-        <AppText as="span" size={12} weight="bold" color="primary">
+        <AppText as="span" size={12} weight="bold" color={app.brand.plum}>
           {label}
         </AppText>
       ) : null}

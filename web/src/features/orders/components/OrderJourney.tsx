@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { srOnly } from '../utils/a11y';
 import { buildJourney, type JourneyStep } from '../utils/journey';
 import { OrderCard } from './OrderCard';
 
-const LINE_PENDING = '#E6D6DE';
+const LINE_PENDING = colors.borderStrong;
 
 function StepMarker({ step, index }: { step: JourneyStep; index: number }) {
   if (step.state === 'done') {
@@ -18,7 +18,7 @@ function StepMarker({ step, index }: { step: JourneyStep; index: number }) {
           height: 30,
           flexShrink: 0,
           borderRadius: '50%',
-          background: colors.success,
+          background: brand.plum,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -32,7 +32,7 @@ function StepMarker({ step, index }: { step: JourneyStep; index: number }) {
   if (step.state === 'current') {
     return (
       <span style={{ position: 'relative', width: 30, height: 30, flexShrink: 0 }}>
-        <span className="ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'rgba(228,90,132,0.45)' }} />
+        <span className="ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'rgba(194,24,126,0.45)' }} />
         <span
           className="pulse"
           style={{
@@ -42,7 +42,7 @@ function StepMarker({ step, index }: { step: JourneyStep; index: number }) {
             height: 30,
             borderRadius: '50%',
             background: colors.white,
-            border: `7px solid ${colors.accent}`,
+            border: `7px solid ${brand.magenta}`,
           }}
         />
       </span>
@@ -62,7 +62,7 @@ function StepMarker({ step, index }: { step: JourneyStep; index: number }) {
   );
 }
 
-/** "Order journey" timeline — green done steps, ringing current step, grey upcoming steps. */
+/** "Order journey" timeline — plum done steps, ringing magenta current step, grey upcoming steps. */
 export function OrderJourney({ order }: { order: Order }) {
   const steps = buildJourney(order);
   return (
@@ -84,13 +84,13 @@ export function OrderJourney({ order }: { order: Order }) {
                   style={{ position: 'absolute', left: 14, top: 32, bottom: 0, width: 2, background: LINE_PENDING }}
                 >
                   {step.state === 'done' && (
-                    <span className="vfill" style={{ position: 'absolute', inset: 0, background: colors.success }} />
+                    <span className="vfill" style={{ position: 'absolute', inset: 0, background: brand.plum }} />
                   )}
                 </span>
               )}
               <StepMarker step={step} index={i} />
               <div style={{ minWidth: 0 }}>
-                <b style={{ fontSize: 17, color: step.state === 'upcoming' ? colors.textMuted : colors.text }}>
+                <b style={{ fontSize: 17, color: step.state === 'upcoming' ? colors.textMuted : brand.heading }}>
                   {step.title}
                 </b>
                 <span style={srOnly}>
@@ -101,7 +101,7 @@ export function OrderJourney({ order }: { order: Order }) {
                   {step.action && (
                     <>
                       {' · '}
-                      <Link to={step.action.to} style={{ fontWeight: 700 }}>
+                      <Link to={step.action.to} style={{ fontWeight: 700, color: brand.magenta }}>
                         {step.action.label} →
                       </Link>
                     </>

@@ -7,12 +7,17 @@ import BoutiquesScreen from '../screens/Boutiques';
 import BoutiqueDetailScreen from '../screens/BoutiqueDetail';
 import ChooseDesignScreen from '../screens/ChooseDesign';
 import ScheduleVisitScreen from '../screens/ScheduleVisit';
+import ReviewBookingScreen from '../screens/ReviewBooking';
 import PaymentScreen from '../screens/Payment';
 import BookingConfirmedScreen from '../screens/BookingConfirmed';
 import TrackOrderScreen from '../screens/TrackOrder';
 import ConfirmDeliveryScreen from '../screens/ConfirmDelivery';
 import DeliveredRateScreen from '../screens/DeliveredRate';
 import MyMeasurementsScreen from '../screens/MyMeasurements';
+import AddressesScreen from '../screens/Addresses';
+import EditProfileScreen from '../screens/EditProfile';
+import PaymentMethodsScreen from '../screens/PaymentMethods';
+import HelpScreen from '../screens/Help';
 import { MainTabs } from './MainTabs';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
@@ -36,6 +41,7 @@ export function RootNavigator() {
       <Stack.Screen name={Routes.BoutiqueDetail} component={BoutiqueDetailScreen} />
       <Stack.Screen name={Routes.ChooseDesign} component={ChooseDesignScreen} />
       <Stack.Screen name={Routes.ScheduleVisit} component={ScheduleVisitScreen} />
+      <Stack.Screen name={Routes.ReviewBooking} component={ReviewBookingScreen} />
       <Stack.Screen name={Routes.BookingConfirmed} component={BookingConfirmedScreen} options={{ animation: 'fade', gestureEnabled: false }} />
 
       {/* Order lifecycle — payment happens after the tailor takes measurements */}
@@ -46,6 +52,10 @@ export function RootNavigator() {
 
       {/* Account */}
       <Stack.Screen name={Routes.MyMeasurements} component={MyMeasurementsScreen} />
+      <Stack.Screen name={Routes.Addresses} component={AddressesScreen} />
+      <Stack.Screen name={Routes.EditProfile} component={EditProfileScreen} />
+      <Stack.Screen name={Routes.PaymentMethods} component={PaymentMethodsScreen} />
+      <Stack.Screen name={Routes.Help} component={HelpScreen} />
     </Stack.Navigator>
   );
 }

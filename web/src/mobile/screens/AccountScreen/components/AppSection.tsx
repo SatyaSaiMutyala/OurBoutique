@@ -1,46 +1,38 @@
 import type { ReactNode } from 'react';
-import { AppText } from '../../../components';
 import { app } from '../../../theme';
-import { fadeInUp } from './tokens';
+import { brandCard, fadeInUp, serifTitle } from './tokens';
 
 export type AppSectionProps = {
   title?: string;
   /** Right side of the title row (e.g. "+ Add"). */
   right?: ReactNode;
   children?: ReactNode;
-  /** No top gap (first section under a header). */
+  /** Smaller top gap (first section under the header). */
   first?: boolean;
-  /** Inner padding 16 (default); false for full-bleed lists. */
+  /** Inner padding 14 (default); false for full-bleed lists inside the card. */
   padded?: boolean;
+  /** Wrap the content in a soft bordered card (default true). */
+  card?: boolean;
   /** Entrance stagger index; null disables the animation. */
   animateIndex?: number | null;
+  ariaLabel?: string;
 };
 
-/** White card band separated by 8px of page background — the app's Section. */
-export function AppSection({ title, right, children, first, padded = true, animateIndex = 0 }: AppSectionProps) {
+/** Page section of the redesign: serif title, then a soft bordered white card within the side gutter. */
+export function AppSection({ title, right, children, first, padded = true, card = true, animateIndex = 0, ariaLabel }: AppSectionProps) {
   return (
     <section
+      aria-label={ariaLabel}
       className={animateIndex === null ? undefined : fadeInUp(animateIndex)}
-      style={{ background: app.colors.surface, marginTop: first ? 0 : 8, padding: padded ? 16 : 0 }}
+      style={{ margin: `${first ? 6 : 20}px ${app.brand.gutter}px 0` }}
     >
       {title ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginBottom: padded ? 12 : 4,
-            padding: padded ? 0 : '14px 16px 0',
-          }}
-        >
-          <AppText as="h2" size={16} weight="bold" style={{ flexShrink: 1 }}>
-            {title}
-          </AppText>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+          <h2 style={{ ...serifTitle(18.5), flexShrink: 1 }}>{title}</h2>
           {right}
         </div>
       ) : null}
-      {children}
+      {card ? <div style={{ ...brandCard, overflow: 'hidden', padding: padded ? 14 : 0 }}>{children}</div> : children}
     </section>
   );
 }

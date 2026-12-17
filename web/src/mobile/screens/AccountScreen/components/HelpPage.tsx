@@ -1,6 +1,5 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { Icon, type IconName } from '../../../../components/common';
-import { useSnackbar } from '../../../../components/feedback';
 import { HELP_FAQS, SUPPORT, type Faq } from '../../../../data/account';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
@@ -12,7 +11,7 @@ import { buttonReset, extraColors } from './tokens';
 function FaqItem({ faq, open, onToggle, divider }: { faq: Faq; open: boolean; onToggle: () => void; divider: boolean }) {
   const id = useId();
   return (
-    <li style={{ borderTop: divider ? `1px solid ${app.colors.border}` : undefined }}>
+    <li style={{ borderTop: divider ? `1px solid ${app.brand.divider}` : undefined }}>
       <h3 style={{ margin: 0 }}>
         <button
           type="button"
@@ -25,13 +24,13 @@ function FaqItem({ faq, open, onToggle, divider }: { faq: Faq; open: boolean; on
             display: 'flex',
             alignItems: 'center',
             gap: 12,
-            padding: '14px 16px',
-            background: open ? app.colors.surfaceSelected : app.colors.surface,
+            padding: '14px',
+            background: open ? app.brand.lavenderCard : '#fff',
             fontFamily: app.fonts.sans,
             fontSize: 14.5,
             fontWeight: 700,
             lineHeight: 1.35,
-            color: app.colors.text,
+            color: app.brand.text,
             textAlign: 'left',
           }}
         >
@@ -39,12 +38,12 @@ function FaqItem({ faq, open, onToggle, divider }: { faq: Faq; open: boolean; on
           <Icon
             name="chevronDown"
             size={18}
-            color={app.colors.primary}
+            color={app.brand.magenta}
             style={{ transition: 'transform .25s ease', transform: open ? 'rotate(180deg)' : 'none' }}
           />
         </button>
       </h3>
-      <div id={id} role="region" hidden={!open} className="fade" style={{ padding: '0 16px 14px', background: app.colors.surfaceSelected }}>
+      <div id={id} role="region" hidden={!open} className="fade" style={{ padding: '0 14px 14px', background: app.brand.lavenderCard }}>
         <AppText size={13.5} color="textBody" lineHeight={20}>
           {faq.a}
         </AppText>
@@ -57,7 +56,6 @@ type Contact = { icon: IconName; title: string; sub: string; href?: string; onCl
 
 /** /account/help — FAQ accordion + WhatsApp / Call / Email rows. */
 export function HelpPage() {
-  const { showInfo } = useSnackbar();
   const [open, setOpen] = useState<number | null>(0);
 
   const contacts: Contact[] = [
@@ -65,11 +63,11 @@ export function HelpPage() {
       icon: 'messageCircle',
       title: 'Chat on WhatsApp',
       sub: 'Replies in about 2 mins',
-      onClick: () => showInfo('Connecting you to our WhatsApp support…'),
+      href: SUPPORT.whatsapp,
       tint: app.colors.successTint,
       tone: app.colors.success,
     },
-    { icon: 'phone', title: 'Call us', sub: SUPPORT.phoneLabel, href: `tel:${SUPPORT.phone}`, tint: app.colors.tintPink, tone: app.colors.primary },
+    { icon: 'phone', title: 'Call us', sub: SUPPORT.phoneLabel, href: `tel:${SUPPORT.phone}`, tint: app.brand.chipTile, tone: app.brand.plum },
     { icon: 'send', title: 'Email', sub: SUPPORT.email, href: `mailto:${SUPPORT.email}`, tint: app.colors.tintLavender, tone: extraColors.violet },
   ];
 
@@ -80,9 +78,9 @@ export function HelpPage() {
     display: 'flex',
     alignItems: 'center',
     gap: 14,
-    padding: '12px 16px',
-    background: app.colors.surface,
-    borderTop: divider ? `1px solid ${app.colors.border}` : undefined,
+    padding: '12px 14px',
+    background: '#fff',
+    borderTop: divider ? `1px solid ${app.brand.divider}` : undefined,
     textDecoration: 'none',
   });
 
@@ -93,7 +91,7 @@ export function HelpPage() {
           {contacts.map((c, i) => {
             const content = (
               <>
-                <IconTile icon={c.icon} size={44} radius={14} iconSize={22} tint={c.tint} iconColor={c.tone} />
+                <IconTile icon={c.icon} size={42} radius={12} iconSize={21} tint={c.tint} iconColor={c.tone} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <AppText as="span" size={15} weight="semibold" lines={1} style={{ display: 'block' }}>
                     {c.title}
@@ -102,13 +100,18 @@ export function HelpPage() {
                     {c.sub}
                   </AppText>
                 </span>
-                <Icon name="chevronRight" size={18} color={app.colors.textPlaceholder} strokeWidth={2} />
+                <Icon name="chevronRight" size={18} color={app.brand.stepIdle} strokeWidth={2} />
               </>
             );
             return (
               <li key={c.title}>
                 {c.href ? (
-                  <a href={c.href} className="press" style={rowStyle(i > 0)}>
+                  <a
+                    href={c.href}
+                    className="press"
+                    style={rowStyle(i > 0)}
+                    {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
                     {content}
                   </a>
                 ) : (

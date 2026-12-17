@@ -8,12 +8,13 @@ import { useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { orderStatusLabel, orderTotal } from '../../../utils/orders';
-import { AppButton, AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
+import { AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
+import { PillButton } from '../../components/brand';
 import { app } from '../../theme';
 import { InfoBanner } from '../TrackOrderScreen/components/InfoBanner';
 import { OrderNotice } from '../TrackOrderScreen/components/OrderNotice';
 import { boutiqueName } from '../TrackOrderScreen/journey';
-import { fadeUp, orderColors } from '../TrackOrderScreen/tokens';
+import { brandCard, fadeUp, ORDER_BODY_PADDING } from '../TrackOrderScreen/ui';
 import { DeliveredItemCard } from './components/DeliveredItemCard';
 import { DeliveryChecklist } from './components/DeliveryChecklist';
 import { RatingCard } from './components/RatingCard';
@@ -28,7 +29,7 @@ const RATING_DEFAULTS = { rating: 4, tags: [0, 1] };
 
 const paidCaption = (order: Order) => `Paid ${order.paidOn ? `on ${order.paidOn}` : 'after measurements'} · nothing more to pay`;
 
-/** Step 1 (app ConfirmDeliveryScreen): quick checklist — nothing to pay here. */
+/** Step 1: quick checklist — nothing to pay here. */
 function ConfirmStep({ order, onConfirmed }: { order: Order; onConfirmed: () => void }) {
   const { showError } = useSnackbar();
   const [checked, setChecked] = useState(CHECKLIST_DEFAULT);
@@ -46,31 +47,33 @@ function ConfirmStep({ order, onConfirmed }: { order: Order; onConfirmed: () => 
 
   return (
     <AppScreen
-      padding="0 0 16px"
-      header={<AppHeader title="Confirm delivery" subtitle={`Tailor marked #${order.id} as ready`} backTo={paths.track(order.id)} />}
+      padding={ORDER_BODY_PADDING}
+      header={<AppHeader title="Confirm delivery" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter caption="Already paid" value={formatINR(orderTotal(order))}>
-          <AppButton onClick={confirm}>Confirm Delivery</AppButton>
+          <PillButton onClick={confirm} fullWidth size="lg" icon="check">
+            Confirm Delivery
+          </PillButton>
         </StickyFooter>
       }
     >
       <div className={fadeUp(0)}>
         <DeliveredItemCard image={order.image} title={order.item} subtitle={subtitle} deliveredBy={order.deliveryAgent?.name ?? 'our partner'} />
       </div>
-      <div className={fadeUp(1)} style={{ marginTop: 8 }}>
+      <div className={fadeUp(1)} style={{ marginTop: 14 }}>
         <DeliveryChecklist title="Quick check before confirming" items={DELIVERY_CHECKLIST} checked={checked} onToggle={toggle} />
       </div>
-      <div className={fadeUp(2)} style={{ marginTop: 8 }}>
-        <InfoBanner tone="promo" icon="shieldCheck" message={paidCaption(order)} />
+      <div className={fadeUp(2)} style={{ marginTop: 14 }}>
+        <InfoBanner tone="success" icon="shieldCheck" message={paidCaption(order)} />
       </div>
-      <div className={fadeUp(3)} style={{ marginTop: 8 }}>
-        <InfoBanner tone="peach" icon="info" message="Issue with fit? Free alteration within 7 days." />
+      <div className={fadeUp(3)} style={{ marginTop: 10 }}>
+        <InfoBanner tone="peach" icon="scissors" message="Issue with fit? Free alteration within 7 days." />
       </div>
     </AppScreen>
   );
 }
 
-/** Step 2 (app DeliveredRateScreen): success hero + rating; submitting confirms delivery with the rating. */
+/** Step 2: success card + rating; submitting confirms delivery with the rating. */
 function RateStep({ order }: { order: Order }) {
   const navigate = useNavigate();
   const { showError, showInfo, showSuccess } = useSnackbar();
@@ -97,98 +100,100 @@ function RateStep({ order }: { order: Order }) {
 
   return (
     <AppScreen
-      constrain={false}
-      padding="0 0 16px"
+      padding={ORDER_BODY_PADDING}
+      header={<AppHeader title="Order delivered" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter>
-          <AppButton onClick={submit}>Submit Rating</AppButton>
+          <PillButton onClick={submit} fullWidth size="lg" icon="star">
+            Submit Rating
+          </PillButton>
         </StickyFooter>
       }
     >
-      <SuccessHero
-        title="Order delivered"
-        amount={formatINR(orderTotal(order))}
-        caption={`Order #${order.id} complete · paid after measurements`}
-        height={252}
-      />
-      <div style={{ maxWidth: app.maxWidth, margin: '0 auto' }}>
-        <div className={fadeUp(4)}>
-          <RatingCard
-            avatar={findBoutique(order.boutiqueId)?.image ?? order.tailor.avatar}
-            boutique={boutique}
-            rating={rating}
-            onRate={setRating}
-            label={RATING_LABELS[rating]}
-            tags={RATING_TAGS}
-            selectedTags={tags}
-            onToggleTag={toggleTag}
-          />
-        </div>
-        <div className={fadeUp(5)} style={{ marginTop: 8 }}>
-          <ScratchCardBanner title="You won a scratch card!" subtitle="Rate to unlock it" to={paths.account('rewards')} />
-        </div>
+      <div className="fu">
+        <SuccessHero
+          title="Your outfit has arrived!"
+          amount={formatINR(orderTotal(order))}
+          caption={`Order #${order.id} complete · paid after measurements`}
+        />
+      </div>
+      <div className={fadeUp(4)} style={{ marginTop: 14 }}>
+        <RatingCard
+          avatar={findBoutique(order.boutiqueId)?.image ?? order.tailor.avatar}
+          boutique={boutique}
+          rating={rating}
+          onRate={setRating}
+          label={RATING_LABELS[rating]}
+          tags={RATING_TAGS}
+          selectedTags={tags}
+          onToggleTag={toggleTag}
+        />
+      </div>
+      <div className={fadeUp(5)} style={{ marginTop: 14 }}>
+        <ScratchCardBanner title="You won a scratch card!" subtitle="Rate to unlock it" to={paths.account('rewards')} />
       </div>
     </AppScreen>
   );
 }
 
-/** Delivered and rated already — thank-you (desktop OrderDelivered shows its success view here). */
+/** Delivered and rated already — thank-you view. */
 function DoneView({ order }: { order: Order }) {
   const rating = order.rating ?? 0;
   return (
     <AppScreen
-      constrain={false}
-      padding="0 0 16px"
+      padding={ORDER_BODY_PADDING}
+      header={<AppHeader title="Order delivered" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.account('orders')} />}
       footer={
         <StickyFooter>
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppButton variant="outline" shine={false} to={paths.track(order.id)}>
+              <PillButton variant="outline" icon={null} fullWidth size="lg" to={paths.track(order.id)}>
                 Track order
-              </AppButton>
+              </PillButton>
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <AppButton to={paths.account('orders')}>My orders</AppButton>
+              <PillButton fullWidth size="lg" to={paths.account('orders')}>
+                My orders
+              </PillButton>
             </div>
           </div>
         </StickyFooter>
       }
     >
-      <SuccessHero
-        title="Order delivered"
-        amount={formatINR(orderTotal(order))}
-        caption={`Order #${order.id} · delivered ${order.deliveredOn ?? ''}`.trim()}
-        height={252}
-      />
-      <div style={{ maxWidth: app.maxWidth, margin: '0 auto' }}>
-        <div
-          className={fadeUp(4)}
-          style={{ background: app.colors.surface, padding: '18px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
-        >
-          <AppText as="h2" size={16} weight="bold" align="center">
-            {`Thanks for rating ${boutiqueName(order)}`}
+      <div className="fu">
+        <SuccessHero
+          title="Delivered & loved"
+          amount={formatINR(orderTotal(order))}
+          caption={`Order #${order.id} · delivered ${order.deliveredOn ?? ''}`.trim()}
+        />
+      </div>
+      <section
+        className={fadeUp(4)}
+        style={brandCard({ marginTop: 14, padding: '18px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 })}
+      >
+        <AppText as="h2" family="serif" size={19} weight="bold" color={app.brand.heading} align="center">
+          {`Thanks for rating ${boutiqueName(order)}`}
+        </AppText>
+        <div role="img" aria-label={`Rated ${rating} out of 5`} style={{ display: 'flex', gap: 6 }}>
+          {[1, 2, 3, 4, 5].map(n => (
+            <Icon
+              key={n}
+              name="star"
+              size={26}
+              color={n <= rating ? app.brand.star : app.brand.stepIdle}
+              fill={n <= rating ? app.brand.star : app.colors.white}
+              strokeWidth={1.3}
+            />
+          ))}
+        </div>
+        {order.review ? (
+          <AppText size={13.5} color={app.brand.textMuted} align="center">
+            {order.review}
           </AppText>
-          <div role="img" aria-label={`Rated ${rating} out of 5`} style={{ display: 'flex', gap: 6 }}>
-            {[1, 2, 3, 4, 5].map(n => (
-              <Icon
-                key={n}
-                name="star"
-                size={26}
-                color={n <= rating ? orderColors.starStroke : orderColors.starEmpty}
-                fill={n <= rating ? orderColors.starFill : app.colors.white}
-                strokeWidth={1.3}
-              />
-            ))}
-          </div>
-          {order.review ? (
-            <AppText size={13.5} color="textMuted" align="center">
-              {order.review}
-            </AppText>
-          ) : null}
-        </div>
-        <div className={fadeUp(5)} style={{ marginTop: 8 }}>
-          <InfoBanner tone="peach" icon="info" message="Issue with fit? Free alteration within 7 days." />
-        </div>
+        ) : null}
+      </section>
+      <div className={fadeUp(5)} style={{ marginTop: 14 }}>
+        <InfoBanner tone="peach" icon="scissors" message="Issue with fit? Free alteration within 7 days." />
       </div>
     </AppScreen>
   );

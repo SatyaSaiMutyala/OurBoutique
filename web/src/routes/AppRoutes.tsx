@@ -21,6 +21,15 @@ const OrderConfirmed = lazy(() => import('../pages/OrderConfirmed').then(m => ({
 const OrderDelivered = lazy(() => import('../pages/OrderDelivered').then(m => ({ default: m.OrderDelivered })));
 const Payment = lazy(() => import('../pages/Payment').then(m => ({ default: m.Payment })));
 const TrackOrder = lazy(() => import('../pages/TrackOrder').then(m => ({ default: m.TrackOrder })));
+const Tailoring = lazy(() => import('../pages/Tailoring').then(m => ({ default: m.Tailoring })));
+const Shop = lazy(() => import('../pages/Shop').then(m => ({ default: m.Shop })));
+const ShopCategory = lazy(() => import('../pages/ShopCategory').then(m => ({ default: m.ShopCategory })));
+const Product = lazy(() => import('../pages/Product').then(m => ({ default: m.Product })));
+const Search = lazy(() => import('../pages/Search').then(m => ({ default: m.Search })));
+const Cart = lazy(() => import('../pages/Cart').then(m => ({ default: m.Cart })));
+const Checkout = lazy(() => import('../pages/Checkout').then(m => ({ default: m.Checkout })));
+const Saved = lazy(() => import('../pages/Saved').then(m => ({ default: m.Saved })));
+const ShopOrder = lazy(() => import('../pages/ShopOrder').then(m => ({ default: m.ShopOrder })));
 
 /* Phone widths: the customer-app screens (mobile/user-app ported to web). */
 const AccountScreen = lazy(() => import('../mobile/screens/AccountScreen').then(m => ({ default: m.AccountScreen })));
@@ -36,6 +45,16 @@ const BookingConfirmedScreen = lazy(() => import('../mobile/screens/BookingConfi
 const DeliveredScreen = lazy(() => import('../mobile/screens/DeliveredScreen').then(m => ({ default: m.DeliveredScreen })));
 const PaymentScreen = lazy(() => import('../mobile/screens/PaymentScreen').then(m => ({ default: m.PaymentScreen })));
 const TrackOrderScreen = lazy(() => import('../mobile/screens/TrackOrderScreen').then(m => ({ default: m.TrackOrderScreen })));
+
+const TailoringScreen = lazy(() => import('../mobile/screens/TailoringScreen').then(m => ({ default: m.TailoringScreen })));
+const ShopScreen = lazy(() => import('../mobile/screens/ShopScreen').then(m => ({ default: m.ShopScreen })));
+const ShopCategoryScreen = lazy(() => import('../mobile/screens/ShopCategoryScreen').then(m => ({ default: m.ShopCategoryScreen })));
+const ProductScreen = lazy(() => import('../mobile/screens/ProductScreen').then(m => ({ default: m.ProductScreen })));
+const CartScreen = lazy(() => import('../mobile/screens/CartScreen').then(m => ({ default: m.CartScreen })));
+const CheckoutScreen = lazy(() => import('../mobile/screens/CheckoutScreen').then(m => ({ default: m.CheckoutScreen })));
+const ShopOrderScreen = lazy(() => import('../mobile/screens/ShopOrderScreen').then(m => ({ default: m.ShopOrderScreen })));
+const SavedScreen = lazy(() => import('../mobile/screens/SavedScreen').then(m => ({ default: m.SavedScreen })));
+const SearchScreen = lazy(() => import('../mobile/screens/SearchScreen').then(m => ({ default: m.SearchScreen })));
 
 /** "Track Order" in the nav → the most relevant active order. */
 function TrackLatest() {
@@ -53,6 +72,13 @@ export default function AppRoutes() {
         <Route path={ROUTES.FESTIVE} element={<Adaptive desktop={Festive} mobile={FestiveScreen} />} />
         <Route path={ROUTES.LOGIN} element={<Adaptive desktop={Login} mobile={LoginScreen} />} />
         <Route path={ROUTES.LOGOUT} element={<Logout />} />
+        <Route path={ROUTES.TAILORING} element={<Adaptive desktop={Tailoring} mobile={TailoringScreen} />} />
+        <Route path={ROUTES.SHOP} element={<Adaptive desktop={Shop} mobile={ShopScreen} />} />
+        <Route path={ROUTES.SHOP_CATEGORY} element={<Adaptive desktop={ShopCategory} mobile={ShopCategoryScreen} />} />
+        <Route path={ROUTES.PRODUCT} element={<Adaptive desktop={Product} mobile={ProductScreen} />} />
+        <Route path={ROUTES.CART} element={<Adaptive desktop={Cart} mobile={CartScreen} />} />
+        <Route path={ROUTES.SEARCH} element={<Adaptive desktop={Search} mobile={SearchScreen} />} />
+        <Route path={ROUTES.SAVED} element={<Adaptive desktop={Saved} mobile={SavedScreen} />} />
 
         <Route element={<RequireAuth />}>
           <Route path={ROUTES.BOOK} element={<Adaptive desktop={BookingFlow} mobile={BookScreen} />} />
@@ -62,6 +88,8 @@ export default function AppRoutes() {
           <Route path={ROUTES.DELIVERED} element={<Adaptive desktop={OrderDelivered} mobile={DeliveredScreen} />} />
           <Route path={ROUTES.TRACK} element={<Adaptive desktop={TrackOrder} mobile={TrackOrderScreen} />} />
           <Route path={ROUTES.TRACK_LATEST} element={<TrackLatest />} />
+          <Route path={ROUTES.CHECKOUT} element={<Adaptive desktop={Checkout} mobile={CheckoutScreen} />} />
+          <Route path={ROUTES.SHOP_ORDER} element={<Adaptive desktop={ShopOrder} mobile={ShopOrderScreen} />} />
           <Route path={ROUTES.ACCOUNT} element={<Adaptive desktop={Account} mobile={AccountScreen} />} />
           <Route path={ROUTES.ACCOUNT_SECTION} element={<Adaptive desktop={Account} mobile={AccountScreen} />} />
         </Route>

@@ -4,12 +4,14 @@
  * Responsive additions are at the bottom (the design itself is a fixed 1440px canvas).
  */
 
-body { margin: 0; background: #FBE6F0; }
+body { margin: 0; background: #FFFFFF; }
 * { box-sizing: border-box; }
-a { color: #8E1655; text-decoration: none; }
-a:hover { color: #7A0A4E; }
+a { color: #6E0A5E; text-decoration: none; }
+a:hover { color: #4A0840; }
+a:focus-visible, button:focus-visible { outline: 2px solid #C2187E; outline-offset: 2px; }
+::selection { background: #FCD9EA; color: #3B0A36; }
 input, textarea, button { font-family: inherit; }
-input:focus, textarea:focus { outline: 2px solid #E45A84; outline-offset: 1px; }
+input:focus, textarea:focus { outline: 2px solid #C2187E; outline-offset: 1px; }
 img { max-width: 100%; }
 
 /* ── Entrance ───────────────────────────────────────────────── */
@@ -97,7 +99,7 @@ img { max-width: 100%; }
 .press:hover { transform: translateY(-1px); }
 .press:active { transform: scale(.97); }
 .lift { transition: transform .2s ease, box-shadow .2s ease; }
-.lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(122,10,78,.14); }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(110,10,94,.14); }
 
 /* ── Web-only (site shell + cards) ──────────────────────────── */
 .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
@@ -114,15 +116,15 @@ img { max-width: 100%; }
 .look:hover img { transform: scale(1.06); }
 .look .ov {
   position: absolute; inset: auto 0 0 0; padding: 16px; color: #fff;
-  background: linear-gradient(180deg, transparent, rgba(60,8,38,.85));
+  background: linear-gradient(180deg, transparent, rgba(59,10,54,.85));
   transform: translateY(30%); opacity: 0; transition: all .35s ease;
 }
 .look:hover .ov, .look:focus-visible .ov { transform: none; opacity: 1; }
 
-.navlink { position: relative; color: #2B1630; font-weight: 600; font-size: 15px; }
+.navlink { position: relative; color: #3B0A36; font-weight: 600; font-size: 15px; }
 .navlink::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
-  background: #8E1655; transform: scaleX(0); transition: transform .25s;
+  background: #6E0A5E; transform: scaleX(0); transition: transform .25s;
 }
 .navlink:hover::after, .navlink.active::after { transform: scaleX(1); }
 
@@ -133,7 +135,7 @@ img { max-width: 100%; }
 .slidein { animation: slidein .7s cubic-bezier(.2,.7,.2,1) both; }
 
 .card-h { transition: transform .25s ease, box-shadow .25s ease; }
-.card-h:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(122,10,78,.16); }
+.card-h:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(110,10,94,.12); }
 
 /* ── Responsive additions (not in the fixed-width design) ───── */
 @media (max-width: 599.95px) {

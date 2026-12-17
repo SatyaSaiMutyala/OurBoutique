@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 
 /** Phones only (< 600px): fixed bottom bar with the estimate total and the page's CTA. */
@@ -21,8 +21,8 @@ export function MobileCtaBar({ children }: { children: ReactNode }) {
         p: '12px 16px',
         pb: 'calc(12px + env(safe-area-inset-bottom))',
         background: colors.white,
-        borderTop: `1px solid ${colors.border}`,
-        boxShadow: '0 -10px 24px rgba(122,10,78,0.08)',
+        borderTop: `1px solid ${brand.cardBorder}`,
+        boxShadow: '0 -10px 24px rgba(110,10,94,0.08)',
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

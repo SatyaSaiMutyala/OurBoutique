@@ -31,7 +31,7 @@ const fill: CSSProperties = {
 };
 
 /**
- * Reward scratch card. Unrevealed → brand gradient "Tap to scratch" with shine;
+ * Reward scratch card. Unrevealed → plum gradient "Tap to scratch" with shine;
  * tapping flips the card and reveals the reward.
  */
 export function ScratchCard({ value, label, revealed, orderId, onReveal }: ScratchCardProps) {
@@ -62,14 +62,14 @@ export function ScratchCard({ value, label, revealed, orderId, onReveal }: Scrat
   return (
     <div style={card}>
       {revealed ? (
-        <div role="group" aria-label={`${value} ${label}`} style={{ ...fill, gap: 4, background: app.colors.surface, border: `1px solid ${app.colors.border}` }}>
+        <div role="group" aria-label={`${value} ${label}`} style={{ ...fill, gap: 4, background: app.brand.lavenderCard, border: `1px solid ${app.brand.cardBorder}` }}>
           <span className="pop" style={{ display: 'inline-flex' }}>
-            <Icon name="gift" size={30} color={app.colors.primary} fill={app.colors.tintPink} strokeWidth={1.6} />
+            <Icon name="gift" size={30} color={app.brand.plum} fill={app.brand.pinkCard} strokeWidth={1.6} />
           </span>
-          <AppText size={22} weight="bold" color="primaryDark" lines={1}>
+          <AppText size={22} weight="bold" family="serif" color={app.brand.plum} lines={1}>
             {value}
           </AppText>
-          <AppText size={12} color="textMuted" lines={1}>
+          <AppText size={12} color={app.brand.textMuted} lines={1}>
             {label}
           </AppText>
         </div>
@@ -79,7 +79,7 @@ export function ScratchCard({ value, label, revealed, orderId, onReveal }: Scrat
           aria-label={orderId ? `Tap to scratch, from order #${orderId}` : 'Tap to scratch'}
           onClick={scratch}
           className="shine"
-          style={{ ...buttonReset, ...fill, gap: 6, width: '100%', background: app.gradients.header }}
+          style={{ ...buttonReset, ...fill, gap: 6, width: '100%', background: app.gradients.button, boxShadow: app.shadows.button }}
         >
           <span className="bob" style={{ display: 'inline-flex' }}>
             <Icon name="sparkle" size={34} color={app.colors.highlight} fill={app.colors.highlight} strokeWidth={1.6} />

@@ -3,13 +3,12 @@ import { Button, InfoBanner, Section } from '../../components/common';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { DateChip, DeliverySpeedOption, StepProgress, TimeSlotGrid } from '../../components/booking';
-import { homeVisitAddress } from '../../data';
 import { BOOKING_STEPS, deliverySpeeds, timeSlots, visitDates, visitMonth } from '../../data/booking';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { createStyles } from '../../theme';
-import { useBooking } from '../../store';
+import { useAccount, useBooking } from '../../store';
 import { VisitAddressRow } from './components/VisitAddressRow';
 import { FadeIn } from '../../components/animations';
 
@@ -21,21 +20,20 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
   const styles = useStyles();
   const { select } = useResponsive();
   const { showSnackbar } = useSnackbar();
-  const { draft, summary, setVisitDate, setTimeSlot, setSpeed, confirmBooking } = useBooking();
+  const { draft, summary, setVisitDate, setTimeSlot, setSpeed } = useBooking();
+  const { visitAddress } = useAccount();
   const { visitDateId: dateId, timeSlotId: slotId, speed } = draft;
 
   const dates = visitDates.slice(0, select(VISIBLE_DAYS));
   const date = summary.visitDate;
   const slot = summary.timeSlot;
 
-  // Booking is free — the tailor measures everyone at the visit, then the customer pays the final bill.
-  const onConfirm = () => {
-    const orderId = confirmBooking();
-    if (!orderId) {
+  const onNext = () => {
+    if (summary.count === 0) {
       showSnackbar({ message: 'Add at least one service to book a visit', type: 'error' });
       return;
     }
-    navigation.navigate(Routes.BookingConfirmed, { orderId });
+    navigation.navigate(Routes.ReviewBooking);
   };
 
   const header = (
@@ -52,7 +50,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
 
   const footer = (
     <StickyFooter caption={date.label} value={slot.label}>
-      <Button title="Confirm Booking" onPress={onConfirm} />
+      <Button title="Next: Review Booking" onPress={onNext} />
     </StickyFooter>
   );
 
@@ -95,7 +93,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
       </Section>
 
       <Section padded={false} animateIndex={3}>
-        <VisitAddressRow address={homeVisitAddress} onChange={() => navigation.navigate(Routes.SetLocation)} />
+        <VisitAddressRow address={visitAddress} onChange={() => navigation.navigate(Routes.Addresses, { pick: true })} />
       </Section>
 
       <Section padded={false} animateIndex={4}>

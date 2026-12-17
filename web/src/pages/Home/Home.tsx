@@ -1,32 +1,32 @@
+import { CustomDesignPromo } from '../../features/home/components/CustomDesignPromo';
+import { CustomiseByCategory } from '../../features/home/components/CustomiseByCategory';
 import { FaqSection } from '../../features/home/components/FaqSection';
-import { HelpPartner } from '../../features/home/components/HelpPartner';
-import { HeroSlider } from '../../features/home/components/HeroSlider';
+import { HomeActionCards } from '../../features/home/components/HomeActionCards';
+import { HomeHero } from '../../features/home/components/HomeHero';
+import { HomeOrderSpotlight } from '../../features/home/components/HomeOrderSpotlight';
+import { HomeTopBoutiques } from '../../features/home/components/HomeTopBoutiques';
 import { HowItWorks } from '../../features/home/components/HowItWorks';
-import { PromoCards } from '../../features/home/components/PromoCards';
-import { ReferralBand } from '../../features/home/components/ReferralBand';
-import { ShopByStyle } from '../../features/home/components/ShopByStyle';
-import { StatsStrip } from '../../features/home/components/StatsStrip';
-import { StyleInspiration } from '../../features/home/components/StyleInspiration';
 import { Testimonials } from '../../features/home/components/Testimonials';
-import { TopBoutiques } from '../../features/home/components/TopBoutiques';
-import { TrackSection } from '../../features/home/components/TrackSection';
+import { TrendingNow } from '../../features/home/components/TrendingNow';
 
-/** Home (design 01-home): hero slider → stats → styles → how it works → promos → boutiques → looks → track → stories → help → FAQ. */
+/**
+ * Desktop Home in the redesign language (web/design/mobile-v2 01 + 03, website scale):
+ * peach hero · order spotlight · 3 action cards · Customise by Category · custom-design promo ·
+ * Top Boutiques · Trending Now · how it works · stories · FAQ.
+ */
 export function Home() {
   return (
-    <>
-      <HeroSlider />
-      <StatsStrip />
-      <ShopByStyle />
+    <div className="wrap" style={{ paddingTop: 28 }}>
+      <HomeHero />
+      <HomeOrderSpotlight />
+      <HomeActionCards />
+      <CustomiseByCategory />
+      <CustomDesignPromo />
+      <HomeTopBoutiques />
+      <TrendingNow />
       <HowItWorks />
-      <PromoCards />
-      <ReferralBand />
-      <TopBoutiques />
-      <StyleInspiration />
-      <TrackSection />
       <Testimonials />
-      <HelpPartner />
       <FaqSection />
-    </>
+    </div>
   );
 }

@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
 import { ReferralBanner, ScratchCard, StatCard } from '../../components/account';
 import { FadeInUp } from '../../components/animations';
 import { Section } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { GradientHeader, ResponsiveGrid, Screen } from '../../components/layout';
 import { currentUser } from '../../data';
-import { referralOffer, scratchCards as initialCards } from '../../data/rewards';
+import { referralOffer } from '../../data/rewards';
+import { useAccount } from '../../store';
 import type { MainTabScreenProps } from '../../navigation/types';
 import { createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
@@ -16,14 +16,13 @@ const CARD_COLUMNS = { phone: 2, tablet: 3, largeTablet: 4 };
 export default function RewardsScreen(_props: MainTabScreenProps<'Rewards'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const [cards, setCards] = useState(initialCards);
+  const { scratchCards: cards, revealScratchCard } = useAccount();
 
   const totalWon = cards.reduce((sum, c) => (c.revealed ? sum + c.amount : sum), 0);
   const toScratch = cards.filter(c => !c.revealed).length;
 
   const reveal = (id: string) => {
-    const card = cards.find(c => c.id === id);
-    setCards(prev => prev.map(c => (c.id === id ? { ...c, revealed: true } : c)));
+    const card = revealScratchCard(id);
     if (card) {
       showSnackbar({ message: `You won ${card.value} ${card.label.toLowerCase()}! Added to your rewards`, type: 'success' });
     }
@@ -63,7 +62,11 @@ export default function RewardsScreen(_props: MainTabScreenProps<'Rewards'>) {
             subtitle={referralOffer.subtitle}
             icon={referralOffer.icon}
             actionLabel={referralOffer.actionLabel}
-            onPress={() => showSnackbar({ message: `Referral code ${currentUser.referralCode} shared`, type: 'info' })}
+            onPress={() =>
+              Share.share({
+                message: `Get ₹100 off your first stitching order on My Style Boutique — use my code ${currentUser.referralCode}`,
+              }).catch(() => showSnackbar({ message: 'Could not open share sheet', type: 'error' }))
+            }
           />
         </FadeInUp>
       </View>

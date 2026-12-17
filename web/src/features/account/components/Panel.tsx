@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { Card } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand } from '../../../theme/tokens';
+import { cardTitle } from './panelStyles';
 
 type Props = {
   title: string;
@@ -11,7 +12,7 @@ type Props = {
   className?: string;
 };
 
-/** Account content card: 22px radius, header row "My orders … + New booking" with bottom rule. */
+/** Account content card: lavender header row "My orders … + New booking" over a white body. */
 export function Panel({ title, action, children, className }: Props) {
   return (
     <Card className={className} component="section" sx={{ overflow: 'hidden' }}>
@@ -24,10 +25,11 @@ export function Panel({ title, action, children, className }: Props) {
           gap: 1.5,
           px: { xs: 2, sm: 2.75 },
           py: 2.25,
-          borderBottom: `1px solid ${colors.border}`,
+          background: brand.lavenderCard,
+          borderBottom: `1px solid ${brand.cardBorder}`,
         }}
       >
-        <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, lineHeight: 1.3 }}>{title}</h2>
+        <h2 style={cardTitle(22)}>{title}</h2>
         {action}
       </Box>
       {children}

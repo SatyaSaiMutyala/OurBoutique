@@ -23,4 +23,7 @@ export const Routes = {
   UpdateStage: 'UpdateStage',
   DeliveryHandover: 'DeliveryHandover',
   OrderDelivered: 'OrderDelivered',
+  // Store & profile
+  ShopGallery: 'ShopGallery',
+  Reviews: 'Reviews',
 } as const;

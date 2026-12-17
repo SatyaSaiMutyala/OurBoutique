@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Box } from '@mui/material';
-import { images } from '../../../assets/images';
+import { PillButton, SectionTitle } from '../../../components/brand';
 import { GridContainer, GridItem } from '../../../components/layout';
+import { paths } from '../../../constants/routes';
 import { homeFaqs, type Faq } from '../../../data/home';
-import { colors } from '../../../theme/tokens';
-import { SectionTitle } from './SectionTitle';
+import { brand, colors } from '../../../theme/tokens';
 
 type ItemProps = { faq: Faq; index: number; open: boolean; onToggle: () => void };
 
@@ -13,45 +12,45 @@ function FaqItem({ faq, index, open, onToggle }: ItemProps) {
   return (
     <div
       style={{
-        borderRadius: 18,
-        background: colors.white,
-        border: `1px solid ${open ? colors.borderAccent : colors.border}`,
+        borderRadius: 16,
+        background: open ? brand.lavenderCard : '#fff',
+        border: `1px solid ${open ? '#E7C9E2' : brand.cardBorder}`,
+        boxShadow: brand.cardShadow,
         overflow: 'hidden',
-        transition: 'border-color .25s',
+        transition: 'border-color .25s, background .25s',
       }}
     >
-      <Box
-        component="button"
+      <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        sx={{
+        style={{
           width: '100%',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 2,
-          p: { xs: '18px 18px', sm: '20px 22px' },
+          gap: 16,
+          padding: '18px 20px',
           border: 'none',
           background: 'transparent',
           cursor: 'pointer',
           textAlign: 'left',
-          fontSize: { xs: 16, sm: 17 },
+          fontSize: 16.5,
           fontWeight: 700,
-          color: colors.text,
+          color: brand.heading,
           fontFamily: 'inherit',
         }}
       >
         {faq.q}
         <span
-          aria-hidden="true"
+          aria-hidden
           style={{
-            width: 32,
-            height: 32,
+            width: 30,
+            height: 30,
             borderRadius: '50%',
-            background: colors.tintPink,
-            color: colors.primary,
+            background: brand.navPill,
+            color: brand.plum,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -63,66 +62,53 @@ function FaqItem({ faq, index, open, onToggle }: ItemProps) {
         >
           +
         </span>
-      </Box>
+      </button>
       {open && (
-        <Box
-          component="p"
-          id={panelId}
-          className="fade"
-          sx={{ m: 0, p: { xs: '0 18px 18px 18px', sm: '0 22px 20px 22px' }, fontSize: 15.5, lineHeight: 1.65, color: colors.textBody }}
-        >
+        <p id={panelId} className="fade" style={{ margin: 0, padding: '0 20px 18px', fontSize: 15.5, lineHeight: 1.65, color: colors.textBody }}>
           {faq.a}
-        </Box>
+        </p>
       )}
     </div>
   );
 }
 
-/** "FAQ · Questions, answered" — accordion, first question open (one at a time). */
+/** "Questions, answered" — accordion (first open, one at a time) beside a help card. */
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState(0);
   return (
-    <Box component="section" aria-labelledby="home-faq" className="wrap" sx={{ py: { xs: 8, md: 11.25 } }}>
-      <GridContainer columnSpacing={6} rowSpacing={4}>
+    <section id="faq" aria-labelledby="home-faq" style={{ margin: '64px 0 72px', scrollMarginTop: 96 }}>
+      <GridContainer columnSpacing={5} rowSpacing={3}>
         <GridItem size={{ xs: 12, md: 4 }}>
-          <SectionTitle
-            id="home-faq"
-            align="left"
-            eyebrow="FAQ"
-            title="Questions, answered"
-            subtitle="Still unsure? Our team replies on WhatsApp in under 5 minutes."
-          />
-          <Box
-            component="img"
+          <SectionTitle id="home-faq" subtitle="Still unsure? Our team replies on WhatsApp in under 5 minutes.">
+            Questions, Answered
+          </SectionTitle>
+          <div
             className="fu d2"
-            src={images.people.priyaSharma}
-            alt=""
-            sx={{
-              display: 'block',
-              mt: 3.25,
-              width: '100%',
-              maxWidth: 360,
-              aspectRatio: '4 / 3',
-              objectFit: 'cover',
-              objectPosition: 'top',
-              borderRadius: '24px',
+            style={{
+              padding: '22px 22px 24px',
+              borderRadius: 20,
+              background: brand.heroPink,
+              border: `1px solid ${brand.cardBorder}`,
+              boxShadow: brand.cardShadow,
             }}
-          />
+          >
+            <b style={{ display: 'block', fontSize: 17, color: brand.heading }}>Need help with an order?</b>
+            <p style={{ margin: '6px 0 16px', fontSize: 14.5, lineHeight: 1.55, color: colors.textBody }}>
+              Track it live, pay after measurement or ask for an alteration from your account.
+            </p>
+            <PillButton to={paths.account('help')} size="sm" variant="outline">
+              Get help
+            </PillButton>
+          </div>
         </GridItem>
         <GridItem size={{ xs: 12, md: 8 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {homeFaqs.map((f, i) => (
-              <FaqItem
-                key={f.q}
-                faq={f}
-                index={i}
-                open={openIndex === i}
-                onToggle={() => setOpenIndex(openIndex === i ? -1 : i)}
-              />
+              <FaqItem key={f.q} faq={f} index={i} open={openIndex === i} onToggle={() => setOpenIndex(openIndex === i ? -1 : i)} />
             ))}
           </div>
         </GridItem>
       </GridContainer>
-    </Box>
+    </section>
   );
 }

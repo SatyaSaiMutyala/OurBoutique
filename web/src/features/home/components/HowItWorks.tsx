@@ -1,108 +1,90 @@
 import { Box } from '@mui/material';
+import { SectionTitle } from '../../../components/brand';
 import { Icon } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { howItWorksSteps } from '../../../data/home';
-import { colors, gradients } from '../../../theme/tokens';
-import { SectionTitle } from './SectionTitle';
+import { brand, colors, fonts } from '../../../theme/tokens';
 
-/** "HOW IT WORKS" — 5 steps joined by an animated line (5 across from md, 3 · 2 per row below). */
+/** "How it works" — 5 numbered steps on lavender cards, joined by a soft line (redesign v2 style). */
 export function HowItWorks() {
   return (
-    <Box
-      component="section"
-      id="how"
-      aria-labelledby="home-how"
-      sx={{
-        background: 'linear-gradient(180deg,#FFF9FB 0%,#FCEAF2 100%)',
-        py: { xs: 7, md: 10 },
-        mt: { xs: 5, md: 7.5 },
-      }}
-    >
-      <Box className="wrap" sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 6 } }}>
-        <SectionTitle
-          id="home-how"
-          eyebrow="HOW IT WORKS"
-          title="From your wardrobe to perfect fit in 5 steps"
-          subtitle="The same simple flow as our app — book in 2 minutes, track every stitch."
+    <section id="how" aria-labelledby="home-how" style={{ marginTop: 64, scrollMarginTop: 96 }}>
+      <SectionTitle id="home-how" subtitle="Book in 2 minutes. Booking is free — you pay only after the home measurement.">
+        How Tailoring Works
+      </SectionTitle>
+      <Box sx={{ position: 'relative' }}>
+        <Box
+          aria-hidden
+          sx={{
+            display: { xs: 'none', md: 'block' },
+            position: 'absolute',
+            left: '10%',
+            right: '10%',
+            top: 46,
+            height: 2,
+            borderRadius: 2,
+            background: '#E9D3E5',
+          }}
         />
-        <Box sx={{ position: 'relative' }}>
-          <Box
-            component="span"
-            aria-hidden="true"
-            sx={{
-              display: { xs: 'none', md: 'block' },
-              position: 'absolute',
-              left: '10%',
-              right: '10%',
-              top: 42,
-              height: 3,
-              background: '#F3D3E1',
-            }}
-          >
-            <span
-              className="hfill"
-              style={{ display: 'block', height: '100%', background: `linear-gradient(90deg,${colors.accent},${colors.primary})` }}
-            />
-          </Box>
-          <GridContainer component="ol" spacing={3} sx={{ justifyContent: 'center', listStyle: 'none', m: 0, p: 0 }}>
-            {howItWorksSteps.map((s, i) => (
-              <GridItem key={s.title} component="li" size={{ xs: 6, sm: 4, md: 12 / 5 }}>
-                <div
-                  className={`fu d${i + 1}`}
+        <GridContainer component="ol" spacing={2.5} sx={{ listStyle: 'none', m: 0, p: 0, position: 'relative' }}>
+          {howItWorksSteps.map((s, i) => (
+            <GridItem key={s.title} component="li" size={{ xs: 6, sm: 4, md: 12 / 5 }}>
+              <div
+                className={`fu d${i + 1}`}
+                style={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  gap: 10,
+                  padding: '18px 14px 22px',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    gap: 12,
                     position: 'relative',
-                    zIndex: 1,
+                    width: 60,
+                    height: 60,
+                    borderRadius: 18,
+                    background: brand.lavenderCard,
+                    border: `1px solid ${brand.cardBorder}`,
+                    boxShadow: brand.cardShadow,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
+                  <Icon name={s.icon} size={28} color={brand.plum} strokeWidth={1.7} />
                   <span
+                    aria-hidden
                     style={{
-                      position: 'relative',
-                      width: 84,
-                      height: 84,
-                      borderRadius: '50%',
-                      background: colors.white,
-                      border: '2px solid #F3C3D6',
+                      position: 'absolute',
+                      top: -8,
+                      right: -8,
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                      background: brand.plum,
+                      color: '#fff',
+                      fontWeight: 700,
+                      fontSize: 12.5,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: '0 10px 24px rgba(122,10,78,0.12)',
                     }}
                   >
-                    <Icon name={s.icon} size={34} color={colors.primary} strokeWidth={1.7} />
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        top: -4,
-                        right: -4,
-                        width: 28,
-                        height: 28,
-                        borderRadius: '50%',
-                        background: gradients.primaryButton,
-                        color: colors.white,
-                        fontWeight: 700,
-                        fontSize: 13,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {i + 1}
-                    </span>
+                    {i + 1}
                   </span>
-                  <b style={{ fontSize: 17 }}>{s.title}</b>
-                  <span style={{ fontSize: 14, lineHeight: 1.5, color: colors.textBody, maxWidth: 210 }}>{s.text}</span>
-                </div>
-              </GridItem>
-            ))}
-          </GridContainer>
-        </Box>
+                </span>
+                <b style={{ fontFamily: fonts.heading, fontSize: 18, color: brand.heading }}>{s.title}</b>
+                <span style={{ fontSize: 14.5, lineHeight: 1.5, color: colors.textBody, maxWidth: 220 }}>{s.text}</span>
+              </div>
+            </GridItem>
+          ))}
+        </GridContainer>
       </Box>
-    </Box>
+    </section>
   );
 }

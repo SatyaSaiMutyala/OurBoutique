@@ -4,8 +4,8 @@ import { useSnackbar } from '../../../components/feedback';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { festiveOffers, type FestiveOffer } from '../../../data/campaign';
 import { useBooking } from '../../../store';
-import { colors, fonts } from '../../../theme/tokens';
-import { SectionTitle } from '../../home/components/SectionTitle';
+import { SectionHeader } from '../../../components/common';
+import { brand, colors, fonts } from '../../../theme/tokens';
 
 function OfferCard({ offer: o, delay }: { offer: FestiveOffer; delay: number }) {
   const { patch } = useBooking();
@@ -16,10 +16,11 @@ function OfferCard({ offer: o, delay }: { offer: FestiveOffer; delay: number }) 
       style={{
         height: '100%',
         display: 'flex',
-        borderRadius: 22,
+        borderRadius: 18,
         overflow: 'hidden',
-        background: colors.white,
-        border: `1px solid ${colors.border}`,
+        background: brand.lavenderCard,
+        border: `1px solid ${brand.cardBorder}`,
+        boxShadow: brand.cardShadow,
       }}
     >
       <img
@@ -35,10 +36,10 @@ function OfferCard({ offer: o, delay }: { offer: FestiveOffer; delay: number }) 
           display: 'flex',
           flexDirection: 'column',
           gap: 1,
-          borderLeft: `2px dashed ${colors.border}`,
+          borderLeft: `2px dashed ${brand.cardBorder}`,
         }}
       >
-        <h3 style={{ margin: 0, fontFamily: fonts.heading, fontSize: 26, fontWeight: 700, color: colors.primaryDeep }}>
+        <h3 style={{ margin: 0, fontFamily: fonts.heading, fontSize: 26, fontWeight: 700, color: brand.heading }}>
           {o.title}
         </h3>
         <span style={{ fontSize: 14.5, color: colors.textBody }}>{o.text}</span>
@@ -46,12 +47,13 @@ function OfferCard({ offer: o, delay }: { offer: FestiveOffer; delay: number }) 
           style={{
             alignSelf: 'flex-start',
             padding: '6px 12px',
-            borderRadius: 8,
-            border: `1.5px dashed ${colors.accent}`,
+            borderRadius: 999,
+            border: `1.5px dashed ${brand.magenta}`,
+            background: brand.tagBg,
             fontWeight: 700,
             letterSpacing: 1,
             fontSize: 13,
-            color: colors.accentDeep,
+            color: brand.tagText,
           }}
         >
           {o.code}
@@ -62,7 +64,8 @@ function OfferCard({ offer: o, delay }: { offer: FestiveOffer; delay: number }) 
             patch({ couponCode: o.code });
             showSuccess(`${o.code} saved — it will be applied at checkout`);
           }}
-          style={{ marginTop: 'auto', fontWeight: 700 }}
+          className="press"
+          style={{ marginTop: 'auto', fontWeight: 700, color: brand.magenta }}
           aria-label={`Apply ${o.code} and book`}
         >
           Apply &amp; book →
@@ -81,7 +84,7 @@ export function FestiveOffers() {
       className="wrap"
       sx={{ pt: { xs: 7, md: 10 }, display: 'flex', flexDirection: 'column', gap: { xs: 3.5, md: 4.5 } }}
     >
-      <SectionTitle id="festive-offers" eyebrow="FESTIVE OFFERS" title="Celebrate with these deals" />
+      <SectionHeader id="festive-offers" eyebrow="FESTIVE OFFERS" title="Celebrate with these deals" />
       <GridContainer spacing={2.5}>
         {festiveOffers.map((o, i) => (
           <GridItem key={o.code} size={{ xs: 12, md: 6, lg: 4 }}>

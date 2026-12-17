@@ -18,13 +18,15 @@ const MAP_BODY = 312;
 export type LocationMapProps = {
   searchRef?: Ref<TextInputInstance>;
   onUseCurrentLocation?: () => void;
+  /** Shows a back chevron inside the search bar (no header on this screen). */
+  onBack?: () => void;
 };
 
 /**
  * Map hero of Set Location: illustrated map, floating search bar,
  * "Tailor will visit here" tooltip with a bouncing pin and a pulsing shadow.
  */
-export function LocationMap({ searchRef, onUseCurrentLocation }: LocationMapProps) {
+export function LocationMap({ searchRef, onUseCurrentLocation, onBack }: LocationMapProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { s, select } = useResponsive();
@@ -40,6 +42,11 @@ export function LocationMap({ searchRef, onUseCurrentLocation }: LocationMapProp
 
       <View style={[styles.searchWrap, { top: insets.top + s(4) }]}>
         <ResponsiveContainer style={styles.search}>
+          {onBack ? (
+            <PressableScale onPress={onBack} accessibilityLabel="Back" hitSlop={10}>
+              <Icon name="chevronLeft" size={22} color="primary" strokeWidth={2.4} />
+            </PressableScale>
+          ) : null}
           <Icon name="search" size={18} color="primary" strokeWidth={2} />
           <TextInput
             ref={searchRef}

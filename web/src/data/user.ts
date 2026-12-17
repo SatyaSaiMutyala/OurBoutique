@@ -33,14 +33,18 @@ export const addresses: Address[] = [
   },
 ];
 
-export const visitAddress = `${addresses[0].line1}, ${addresses[0].area}`;
+/** "Flat 302, Pearl Plaza, Road No. 36, Jubilee Hills" — how a visit address reads on orders. */
+export const visitAddressText = (a: Pick<Address, 'line1' | 'area'>) => `${a.line1}, ${a.area}`;
+
+/** Default visit address (sample orders; new bookings use the address picked in the visit step). */
+export const visitAddress = visitAddressText(addresses[0]);
 
 export type SavedPaymentMethod = { id: string; label: string; sub: string; short: string; tint: string; tone: string };
 
 export const savedPaymentMethods: SavedPaymentMethod[] = [
   { id: 'phonepe', label: 'PhonePe UPI', sub: 'priya@ybl', short: 'Pe', tint: '#EFE6FA', tone: '#5F259F' },
   { id: 'gpay', label: 'Google Pay', sub: 'priya@okhdfc', short: 'G', tint: '#E8F0FE', tone: '#1A73E8' },
-  { id: 'card', label: 'Credit / Debit card', sub: 'Visa ending 4417', short: '▭', tint: '#FBE3EE', tone: '#8E1655' },
+  { id: 'card', label: 'Credit / Debit card', sub: 'Visa ending 4417', short: '▭', tint: '#FCD9EA', tone: '#6E0A5E' },
 ];
 
 export type RewardEntry = { id: string; title: string; date: string; amount: number };

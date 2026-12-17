@@ -1,42 +1,55 @@
 import { Link } from 'react-router-dom';
+import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import type { FestiveOffer } from '../../../../data/campaign';
 import { useBooking } from '../../../../store';
-import { AppText } from '../../../components';
 import { app } from '../../../theme';
 
-/** Coupon card: photo · dashed divider · title · code chip · "Apply & book →" (saves the code for checkout). */
+/** Coupon card: photo · dashed divider · serif title · code chip · "Apply & book →" (saves the code for checkout). */
 export function OfferCard({ offer: o, className }: { offer: FestiveOffer; className?: string }) {
   const { patch } = useBooking();
   const { showSuccess } = useSnackbar();
   return (
     <article
       className={className}
-      style={{ display: 'flex', borderRadius: 16, overflow: 'hidden', background: app.colors.surface, border: `1px solid ${app.colors.border}` }}
+      style={{
+        display: 'flex',
+        borderRadius: 14,
+        overflow: 'hidden',
+        background: app.brand.lavenderCard,
+        border: `1px solid ${app.brand.cardBorder}`,
+        boxShadow: app.brand.cardShadow,
+      }}
     >
-      <img src={o.image} alt="" style={{ width: '36%', minHeight: 150, objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+      <img src={o.image} alt="" style={{ width: '34%', minHeight: 140, objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
       <div
         style={{
           flex: 1,
           minWidth: 0,
-          padding: 14,
+          padding: '12px 14px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'flex-start',
           gap: 6,
-          borderLeft: `2px dashed ${app.colors.border}`,
+          borderLeft: `2px dashed ${app.brand.cardBorder}`,
+          fontFamily: app.fonts.sans,
         }}
       >
-        <AppText as="h3" family="serif" size={21} weight="bold" color="primaryDeep">
-          {o.title}
-        </AppText>
-        <AppText size={13} color="textBody">
-          {o.text}
-        </AppText>
-        <span style={{ padding: '4px 10px', borderRadius: 8, border: `1.5px dashed ${app.colors.accent}` }}>
-          <AppText as="span" size={12} weight="bold" color="accentDark" letterSpacing={1}>
-            {o.code}
-          </AppText>
+        <h3 style={{ margin: 0, fontFamily: app.fonts.serif, fontSize: 20, fontWeight: 700, color: app.brand.heading }}>{o.title}</h3>
+        <p style={{ margin: 0, fontSize: 13, color: app.brand.textMuted }}>{o.text}</p>
+        <span
+          style={{
+            padding: '3px 10px',
+            borderRadius: 8,
+            border: `1.5px dashed ${app.brand.magenta}`,
+            background: '#fff',
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: 1,
+            color: app.brand.tagText,
+          }}
+        >
+          {o.code}
         </span>
         <Link
           to={o.to}
@@ -46,9 +59,20 @@ export function OfferCard({ offer: o, className }: { offer: FestiveOffer; classN
             showSuccess(`${o.code} saved — it will be applied at checkout`);
           }}
           className="press"
-          style={{ marginTop: 'auto', paddingTop: 4, fontFamily: app.fonts.sans, fontSize: 13, fontWeight: 700, color: app.colors.primary, textDecoration: 'none' }}
+          style={{
+            marginTop: 'auto',
+            paddingTop: 2,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 13.5,
+            fontWeight: 600,
+            color: app.brand.magenta,
+            textDecoration: 'none',
+          }}
         >
-          Apply &amp; book →
+          Apply &amp; book
+          <Icon name="arrowRight" size={16} color={app.brand.magenta} strokeWidth={2.2} />
         </Link>
       </div>
     </article>

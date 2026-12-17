@@ -1,10 +1,10 @@
 import { Box } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Tag } from '../../../components/common';
 import { paths } from '../../../constants/routes';
 import { findBoutique } from '../../../data/boutiques';
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { customerStage, orderStatusLabel, orderStatusTone, orderTotal } from '../../../utils/orders';
@@ -28,7 +28,7 @@ function OrderAction({ order }: { order: Order }) {
   const full = { width: '100%' } as const;
   const bookAgain = () => {
     selectBoutique(order.boutiqueId);
-    navigate(paths.boutique(order.boutiqueId));
+    navigate(paths.boutiqueServices(order.boutiqueId));
   };
   switch (customerStage(order)) {
     case 'outForDelivery':
@@ -52,6 +52,13 @@ function OrderAction({ order }: { order: Order }) {
         </ActionButton>
       );
     case 'delivered':
+      if (!order.rating) {
+        return (
+          <ActionButton primary to={paths.delivered(order.id)} style={full} aria-label={`Rate order ${order.id}`}>
+            Rate
+          </ActionButton>
+        );
+      }
       return (
         <ActionButton
           style={full}
@@ -85,7 +92,7 @@ export function OrderRow({ order, className }: Props) {
         alignItems: 'center',
         px: { xs: 2, sm: 2.75 },
         py: 2.25,
-        borderBottom: `1px solid ${colors.border}`,
+        borderBottom: `1px solid ${brand.divider}`,
       }}
     >
       <Box
@@ -95,7 +102,9 @@ export function OrderRow({ order, className }: Props) {
         sx={{ width: { xs: 60, sm: 70 }, height: { xs: 60, sm: 70 }, borderRadius: '14px', objectFit: 'cover', flexShrink: 0 }}
       />
       <Box sx={{ flex: { xs: '1 1 0', sm: '1 1 220px' }, minWidth: 0 }}>
-        <b style={{ fontSize: 16, overflowWrap: 'anywhere' }}>{title}</b>
+        <Link to={paths.track(order.id)} aria-label={`${title}, order #${order.id}`} style={{ textDecoration: 'none' }}>
+          <b style={{ fontSize: 16.5, overflowWrap: 'anywhere', color: brand.heading }}>{title}</b>
+        </Link>
         <div style={{ fontSize: 13, color: colors.textMuted }}>#{order.id}</div>
         <Box sx={{ display: { xs: 'block', sm: 'none' }, mt: 0.75 }}>
           <StatusPill order={order} />

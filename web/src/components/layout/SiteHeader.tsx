@@ -1,85 +1,134 @@
-import { useState } from 'react';
-import { Box, Drawer, IconButton } from '@mui/material';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { LOCATION_LABEL, mainNav, type NavItem } from '../../data/site';
+import { useState, type FormEvent } from 'react';
+import { Box } from '@mui/material';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { mainNav, type NavItem } from '../../data/site';
 import { paths } from '../../constants/routes';
-import { useAuth } from '../../store';
-import { colors, gradients, shadows } from '../../theme/tokens';
+import { useAuth, useCart } from '../../store';
+import { brand, colors, fonts } from '../../theme/tokens';
 import { Icon } from '../common/Icon';
 import { BrandLogo } from './BrandLogo';
 
 const isActive = (item: NavItem, pathname: string) =>
   item.to === pathname || item.match.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
+/** Bag icon with the magenta count badge (same as the phone header). */
+function BagLink() {
+  const { count } = useCart();
+  return (
+    <Link
+      to={paths.cart}
+      aria-label={count ? `Bag, ${count} item${count === 1 ? '' : 's'}` : 'Bag'}
+      className="press"
+      style={{ position: 'relative', display: 'inline-flex', padding: 6, color: brand.heading }}
+    >
+      <Icon name="bag" size={27} color={brand.heading} strokeWidth={1.8} />
+      {count > 0 && (
+        <span
+          data-testid="site-bag-badge"
+          style={{
+            position: 'absolute',
+            top: -1,
+            right: -3,
+            minWidth: 19,
+            height: 19,
+            padding: '0 5px',
+            boxSizing: 'border-box',
+            borderRadius: 10,
+            background: brand.badge,
+            color: colors.white,
+            fontSize: 11.5,
+            fontWeight: 700,
+            lineHeight: '16px',
+            textAlign: 'center',
+            border: `1.5px solid ${colors.white}`,
+          }}
+        >
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Inline search (≥1200) — submits to /search; an icon link below that. */
+function HeaderSearch() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(paths.search(q.trim() || undefined));
+  };
+  return (
+    <>
+      <Box
+        component="form"
+        role="search"
+        onSubmit={submit}
+        sx={{
+          display: { xs: 'none', lg: 'flex' },
+          alignItems: 'center',
+          gap: 1,
+          width: 260,
+          height: 42,
+          px: 1.75,
+          borderRadius: 999,
+          border: `1px solid ${brand.cardBorder}`,
+          background: brand.lavenderCard,
+          '&:focus-within': { borderColor: brand.plum },
+        }}
+      >
+        <Icon name="search" size={18} color={brand.plum} />
+        <input
+          aria-label="Search tailors, dresses, boutiques"
+          placeholder="Search tailors, dresses…"
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            border: 0,
+            outline: 0,
+            background: 'transparent',
+            fontFamily: fonts.body,
+            fontSize: 14,
+            color: colors.text,
+          }}
+        />
+      </Box>
+      <Box sx={{ display: { xs: 'inline-flex', lg: 'none' } }}>
+        <Link to={paths.search()} aria-label="Search" className="press" style={{ display: 'inline-flex', padding: 6 }}>
+          <Icon name="search" size={25} color={brand.heading} />
+        </Link>
+      </Box>
+    </>
+  );
+}
+
 /**
- * Sticky site header.
- * ≥1200: logo · nav · location · profile · Book a Tailor (design layout)
- * 900–1199: location pill hidden
- * <900: logo + Book a Tailor + menu button → drawer with nav, location and profile
+ * Sticky site header — the desktop form of the redesign's app header (web/design/mobile-v2):
+ * logo · Home / Tailoring / Shop Dresses (pink pill) / Boutiques / My Account · search · bag · profile · Book a Tailor.
+ * Below 900px the site renders the app shell instead, so this is desktop/laptop only.
  */
 export function SiteHeader() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { signedIn, user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
 
   const profile = signedIn ? (
     <Link
       to={paths.account()}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: colors.text }}
+      aria-label={`My account, ${user.name}`}
+      className="press"
+      style={{ display: 'inline-flex', borderRadius: '50%', border: `2px solid ${brand.navPill}` }}
     >
       <img src={user.avatar} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
-      {user.name}
     </Link>
   ) : (
     <Link
-      to={paths.login(pathname)}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: colors.text }}
+      to={pathname === '/login' ? pathname + search : paths.login(pathname + search)}
+      style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14.5, fontWeight: 700, color: brand.heading }}
     >
-      <Icon name="user" size={20} color={colors.primary} />
+      <Icon name="user" size={20} color={brand.plum} />
       Sign in
-    </Link>
-  );
-
-  const location = (
-    <Link
-      to={paths.boutiques}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        padding: '9px 14px',
-        borderRadius: 22,
-        background: colors.tint,
-        border: `1px solid ${colors.border}`,
-        fontSize: 14,
-        fontWeight: 600,
-        color: colors.text,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      <Icon name="mapPin" size={16} color={colors.primary} />
-      {LOCATION_LABEL}
-      <Icon name="chevronDown" size={14} color={colors.text} />
-    </Link>
-  );
-
-  const bookCta = (
-    <Link
-      to={paths.boutiques}
-      className="press shine"
-      style={{
-        padding: '12px 20px',
-        borderRadius: 12,
-        background: gradients.primaryButton,
-        color: colors.white,
-        fontSize: 15,
-        fontWeight: 700,
-        boxShadow: shadows.button,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      Book a Tailor
     </Link>
   );
 
@@ -90,86 +139,71 @@ export function SiteHeader() {
         position: 'sticky',
         top: 0,
         zIndex: 1100,
-        background: 'rgba(255,255,255,0.96)',
+        background: 'rgba(255,255,255,0.97)',
         backdropFilter: 'saturate(1.2) blur(6px)',
-        borderBottom: `1px solid ${colors.border}`,
-        boxShadow: shadows.header,
+        borderBottom: `1px solid ${brand.divider}`,
+        boxShadow: '0 4px 18px rgba(110,10,94,0.05)',
       }}
     >
-      <Box
-        className="wrap"
-        sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 3.5 }, py: '14px' }}
-      >
+      <Box className="wrap" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, lg: 2.5 }, py: '10px' }}>
         <BrandLogo />
 
         <Box
           component="nav"
           aria-label="Main"
-          sx={{ display: { xs: 'none', md: 'flex' }, gap: { md: 2.5, lg: 3.25 }, flex: 1, justifyContent: 'center' }}
+          sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, lg: 1 }, flex: 1, justifyContent: 'center' }}
         >
-          {mainNav.map(item => (
-            <NavLink
-              key={item.label}
-              to={item.to}
-              className={`navlink${isActive(item, pathname) ? ' active' : ''}`}
-              style={{ color: isActive(item, pathname) ? colors.primary : undefined, whiteSpace: 'nowrap' }}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </Box>
-
-        <Box sx={{ display: { xs: 'none', lg: 'flex' } }}>{location}</Box>
-        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>{profile}</Box>
-        <Box sx={{ display: { xs: 'none', sm: 'flex' }, ml: { xs: 'auto', md: 0 } }}>{bookCta}</Box>
-
-        <IconButton
-          aria-label="Open menu"
-          onClick={() => setOpen(true)}
-          sx={{ display: { md: 'none' }, ml: { xs: 'auto', sm: 0 }, border: `1px solid ${colors.border}`, borderRadius: '12px' }}
-        >
-          <Icon name="menu" size={22} color={colors.primaryDeep} />
-        </IconButton>
-      </Box>
-
-      <Drawer
-        anchor="right"
-        open={open}
-        onClose={close}
-        slotProps={{ paper: { sx: { width: 'min(86vw, 340px)', bgcolor: colors.page, p: 2.5, gap: 2.5 } } }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <BrandLogo size="sm" onClick={close} />
-          <IconButton aria-label="Close menu" onClick={close}>
-            <Icon name="close" size={22} color={colors.text} />
-          </IconButton>
-        </Box>
-        <Box onClick={close}>{profile}</Box>
-        <Box component="nav" aria-label="Mobile" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {mainNav.map(item => {
             const active = isActive(item, pathname);
+            const pill = item.pill;
             return (
-              <Link
+              <NavLink
                 key={item.label}
                 to={item.to}
-                onClick={close}
+                aria-current={active ? 'page' : undefined}
                 style={{
-                  padding: '12px 14px',
-                  borderRadius: 12,
+                  position: 'relative',
+                  padding: pill ? '8px 16px' : '8px 12px',
+                  borderRadius: 999,
+                  background: pill ? brand.navPill : 'transparent',
+                  color: active || pill ? brand.navActive : brand.heading,
                   fontSize: 15,
-                  fontWeight: 600,
-                  color: active ? colors.primary : colors.text,
-                  background: active ? colors.tintPink : 'transparent',
+                  fontWeight: active || pill ? 700 : 600,
+                  whiteSpace: 'nowrap',
+                  boxShadow: active && !pill ? `inset 0 -3px 0 ${brand.navActive}` : undefined,
+                  borderBottomLeftRadius: active && !pill ? 0 : 999,
+                  borderBottomRightRadius: active && !pill ? 0 : 999,
                 }}
               >
                 {item.label}
-              </Link>
+              </NavLink>
             );
           })}
         </Box>
-        <Box onClick={close} sx={{ display: 'flex' }}>{location}</Box>
-        <Box onClick={close} sx={{ display: 'flex', '& a': { flex: 1, textAlign: 'center' } }}>{bookCta}</Box>
-      </Drawer>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, lg: 1.25 } }}>
+          <HeaderSearch />
+          <BagLink />
+          {profile}
+          <Link
+            to={paths.tailoring}
+            className="press shine"
+            style={{
+              marginLeft: 6,
+              padding: '11px 20px',
+              borderRadius: 999,
+              background: brand.plum,
+              color: colors.white,
+              fontSize: 14.5,
+              fontWeight: 700,
+              boxShadow: '0 8px 18px rgba(110,10,94,0.22)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Book a Tailor
+          </Link>
+        </Box>
+      </Box>
     </Box>
   );
 }

@@ -1,7 +1,6 @@
 import {
   DEFAULT_DAY,
   DEFAULT_INSTRUCTIONS,
-  DEFAULT_NECK,
   DEFAULT_QUANTITIES,
   DEFAULT_REFERENCE,
   DEFAULT_SLOT,
@@ -19,7 +18,6 @@ export type BookingDraft = {
   boutiqueId: string;
   /** serviceId → qty */
   quantities: Record<string, number>;
-  neckIndex: number;
   /** Index into REFERENCE_PHOTOS, or null when none / own upload used. */
   referenceIndex: number | null;
   /** Look picked from "Get this stitched" (shown as the reference photo). */
@@ -31,6 +29,8 @@ export type BookingDraft = {
   slotIndex: number;
   speed: Speed;
   couponCode: string | null;
+  /** Saved address (Account → Addresses) the tailor visits; null = the default saved address. */
+  addressId: string | null;
 };
 
 export type State = {
@@ -44,7 +44,6 @@ export type State = {
 const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
   boutiqueId,
   quantities: { ...DEFAULT_QUANTITIES },
-  neckIndex: DEFAULT_NECK,
   referenceIndex: DEFAULT_REFERENCE,
   referenceLookId: null,
   uploadedReference: null,
@@ -53,6 +52,7 @@ const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
   slotIndex: DEFAULT_SLOT,
   speed: 'standard',
   couponCode: null,
+  addressId: null,
 });
 
 export const initialState: State = {
@@ -67,7 +67,8 @@ export type Action =
   | { type: 'signIn' }
   | { type: 'signOut' }
   | { type: 'booking/patch'; patch: Partial<BookingDraft> }
-  | { type: 'booking/selectBoutique'; boutiqueId: string }
+  /** `serviceId` (a style picked on Book Tailor) is preselected when the boutique offers it. */
+  | { type: 'booking/selectBoutique'; boutiqueId: string; serviceId?: string }
   | { type: 'booking/setQty'; serviceId: string; qty: number }
   | { type: 'booking/startFromLook'; lookId: string }
   | { type: 'booking/reset' }
@@ -85,10 +86,16 @@ export function reducer(state: State, action: Action): State {
       return { ...state, signedIn: false };
     case 'booking/patch':
       return { ...state, booking: { ...b, ...action.patch } };
-    case 'booking/selectBoutique':
-      return action.boutiqueId === b.boutiqueId
-        ? state
-        : { ...state, booking: { ...b, boutiqueId: action.boutiqueId, quantities: { ...DEFAULT_QUANTITIES } } };
+    case 'booking/selectBoutique': {
+      const same = action.boutiqueId === b.boutiqueId;
+      let quantities = same ? b.quantities : { ...DEFAULT_QUANTITIES };
+      const sid = action.serviceId;
+      const offered = !!sid && !!findBoutique(action.boutiqueId)?.services.some(s => s.id === sid);
+      // A style picked on Book Tailor becomes the booking's item (unless it is already in the cart).
+      if (sid && offered && !(quantities[sid] > 0)) quantities = { [sid]: 1 };
+      if (same && quantities === b.quantities) return state;
+      return { ...state, booking: { ...b, boutiqueId: action.boutiqueId, quantities } };
+    }
     case 'booking/setQty':
       return {
         ...state,
@@ -103,6 +110,7 @@ export function reducer(state: State, action: Action): State {
         ...state,
         booking: {
           ...freshBooking(look.boutiqueId),
+          addressId: b.addressId,
           quantities: service ? { [service.id]: 1 } : { ...DEFAULT_QUANTITIES },
           referenceLookId: look.id,
           referenceIndex: null,
@@ -110,7 +118,8 @@ export function reducer(state: State, action: Action): State {
       };
     }
     case 'booking/reset':
-      return { ...state, booking: freshBooking(b.boutiqueId) };
+      // The visit address the customer chose is kept for her next booking.
+      return { ...state, booking: { ...freshBooking(b.boutiqueId), addressId: b.addressId } };
     case 'orders/add':
       return { ...state, orders: [action.order, ...state.orders], nextOrderNumber: state.nextOrderNumber + 1 };
     case 'orders/patch':

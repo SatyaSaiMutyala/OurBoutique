@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
 import { orderTotal } from '../../../utils/orders';
@@ -31,7 +31,7 @@ export function BillBreakdown({ order, includeItemLine }: { order: Order; includ
   const lines = includeItemLine ? order.bill : order.bill.slice(1);
   return (
     <>
-      <div style={{ height: 1, background: colors.border }} />
+      <div style={{ height: 1, background: brand.cardBorder }} />
       {lines.map(line => (
         <div key={line.label} style={row}>
           <span style={{ color: colors.textBody }}>{line.label}</span>
@@ -44,7 +44,7 @@ export function BillBreakdown({ order, includeItemLine }: { order: Order; includ
           <b style={{ color: colors.success }}>−{formatINR(order.discount.amount)}</b>
         </div>
       )}
-      <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${colors.border}` }}>
+      <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${brand.cardBorder}` }}>
         <b>Total</b>
         <b>{formatINR(orderTotal(order))}</b>
       </div>

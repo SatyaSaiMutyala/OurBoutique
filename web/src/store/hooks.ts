@@ -1,14 +1,15 @@
 import { useCallback, useMemo } from 'react';
 import { nextStatus, orderIdFor, profileMeasurements, visitCodeFor, type CustomerStage, type OrderEvent } from '../contract';
-import { FULL_SLOTS, NECK_STYLES, REFERENCE_PHOTOS, VISIT_DAYS, VISIT_SLOTS } from '../data/booking';
+import { FULL_SLOTS, REFERENCE_PHOTOS, VISIT_DAYS, VISIT_SLOTS } from '../data/booking';
 import { findBoutique } from '../data/boutiques';
 import { findCoupon } from '../data/coupons';
 import { findLook } from '../data/looks';
-import { visitAddress } from '../data/user';
-import type { Boutique, Coupon, Order } from '../types/models';
+import { visitAddressText } from '../data/user';
+import type { Address, Boutique, Coupon, Order } from '../types/models';
 import { customerStage } from '../utils/orders';
 import { couponDiscount, quote, type CartLine, type Quote } from '../utils/pricing';
 import { useStore } from './context';
+import { useAddresses } from './shopHooks';
 import type { BookingDraft } from './state';
 
 /* ─── Auth ───────────────────────────────────────────────────── */
@@ -78,6 +79,22 @@ export function useOrders() {
   /** Free cancellation while the booking is requested or accepted (nothing was charged). */
   const cancelOrder = useCallback((id: string) => apply(id, { type: 'customerCancel' }), [apply]);
 
+  /**
+   * Moves the home visit to another day / slot (`VISIT_DAYS` / `VISIT_SLOTS`) while the visit hasn't
+   * happened yet (requested or accepted). Returns false when not allowed or the slot is full.
+   */
+  const rescheduleVisit = useCallback(
+    (id: string, dayIndex: number, slotIndex: number) => {
+      const order = orders.find(o => o.id === id);
+      const day = VISIT_DAYS[dayIndex];
+      const time = VISIT_SLOTS[slotIndex];
+      if (!order || !canReschedule(order) || !day || !time || FULL_SLOTS.includes(slotIndex)) return false;
+      dispatch({ type: 'orders/patch', id, patch: { visit: { ...order.visit, date: day.label, time } } });
+      return true;
+    },
+    [dispatch, orders],
+  );
+
   const getOrder = useCallback((id: string | undefined) => orders.find(o => o.id === id), [orders]);
 
   const spotlight = useMemo(() => {
@@ -88,8 +105,11 @@ export function useOrders() {
     return orders[0];
   }, [orders]);
 
-  return { orders, getOrder, spotlight, payOrder, confirmDelivery, cancelOrder };
+  return { orders, getOrder, spotlight, payOrder, confirmDelivery, cancelOrder, rescheduleVisit };
 }
+
+/** The home visit can be moved until the tailor has visited (booking requested or accepted). */
+export const canReschedule = (o: Pick<Order, 'status'>) => o.status === 'request' || o.status === 'accepted';
 
 /* ─── Measurements ───────────────────────────────────────────── */
 
@@ -116,15 +136,24 @@ export type BookingSummary = {
   visitLabel: string;
   /** Who the order is for at booking — the customer's first name ("Priya"); the tailor adds people at the visit. */
   peopleLabel: string;
-  /** "Round neck" */
+  /** "As per reference photo" or "Design discussed at home visit". */
   designLabel: string;
   /** Selected reference photo (look, upload or example), if any. */
   referenceImage: string | null;
+  /** Saved address the tailor visits (the default one until the customer changes it). */
+  address: Address | undefined;
+  /** "Flat 302, Pearl Plaza, Road No. 36, Jubilee Hills" */
+  visitAddress: string;
 };
+
+/** The booking's design line: the tailor finalises neck, sleeves etc. with the customer at the visit. */
+export const designLabelFor = (referenceImage: string | null) =>
+  referenceImage ? 'As per reference photo' : 'Design discussed at home visit';
 
 export function useBooking() {
   const { state, dispatch } = useStore();
   const draft = state.booking;
+  const { addresses } = useAddresses();
 
   const summary = useMemo<BookingSummary>(() => {
     const boutique = findBoutique(draft.boutiqueId) ?? findBoutique('sri-vani')!;
@@ -133,6 +162,11 @@ export function useBooking() {
       .filter(l => l.qty > 0);
     const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
     const look = findLook(draft.referenceLookId);
+    const address = addresses.find(a => a.id === draft.addressId) ?? addresses.find(a => a.isDefault) ?? addresses[0];
+    const referenceImage =
+      draft.uploadedReference ??
+      look?.image ??
+      (draft.referenceIndex !== null ? (REFERENCE_PHOTOS[draft.referenceIndex] ?? null) : null);
     return {
       boutique,
       cart,
@@ -141,13 +175,12 @@ export function useBooking() {
       quote: quote(cart, draft.speed, coupon),
       visitLabel: `${VISIT_DAYS[draft.dayIndex].label} · ${VISIT_SLOTS[draft.slotIndex]}`,
       peopleLabel: state.user.name,
-      designLabel: `${NECK_STYLES[draft.neckIndex].label} neck`,
-      referenceImage:
-        draft.uploadedReference ??
-        look?.image ??
-        (draft.referenceIndex !== null ? (REFERENCE_PHOTOS[draft.referenceIndex] ?? null) : null),
+      designLabel: designLabelFor(referenceImage),
+      referenceImage,
+      address,
+      visitAddress: address ? visitAddressText(address) : '',
     };
-  }, [draft, state.user.name]);
+  }, [addresses, draft, state.user.name]);
 
   const patch = useCallback((p: Partial<BookingDraft>) => dispatch({ type: 'booking/patch', patch: p }), [dispatch]);
 
@@ -168,7 +201,7 @@ export function useBooking() {
 
   /** Creates the booking request (FREE — nothing is charged now) and resets the draft. The boutique accepts it next. */
   const confirmBooking = useCallback((): Order => {
-    const { boutique, cart, quote: q, peopleLabel, designLabel, coupon } = summary;
+    const { boutique, cart, quote: q, peopleLabel, designLabel, coupon, visitAddress } = summary;
     const id = orderIdFor(state.nextOrderNumber);
     const first = cart[0]?.service;
     const look = findLook(draft.referenceLookId);
@@ -201,7 +234,13 @@ export function useBooking() {
     draft,
     summary,
     patch,
-    selectBoutique: useCallback((boutiqueId: string) => dispatch({ type: 'booking/selectBoutique', boutiqueId }), [dispatch]),
+    /** Makes this the booking's boutique; `serviceId` (style picked on Book Tailor) is preselected if offered. */
+    selectBoutique: useCallback(
+      (boutiqueId: string, serviceId?: string) => dispatch({ type: 'booking/selectBoutique', boutiqueId, serviceId }),
+      [dispatch],
+    ),
+    /** Visit address for this booking (a saved address id). */
+    setAddress: useCallback((addressId: string) => dispatch({ type: 'booking/patch', patch: { addressId } }), [dispatch]),
     setQty: useCallback((serviceId: string, qty: number) => dispatch({ type: 'booking/setQty', serviceId, qty }), [dispatch]),
     startFromLook: useCallback((lookId: string) => dispatch({ type: 'booking/startFromLook', lookId }), [dispatch]),
     applyCoupon,

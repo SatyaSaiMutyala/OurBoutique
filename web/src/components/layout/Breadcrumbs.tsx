@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import { colors } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 
 export type Crumb = { label: string; to?: string };
 
@@ -17,13 +17,19 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
         return (
           <Fragment key={`${c.label}-${i}`}>
             {last || !c.to ? (
-              <b aria-current={last ? 'page' : undefined}>{c.label}</b>
+              <b aria-current={last ? 'page' : undefined} style={{ color: brand.heading }}>
+                {c.label}
+              </b>
             ) : (
-              <Link to={c.to} style={{ color: colors.textMuted, fontWeight: 500 }}>
+              <Link to={c.to} style={{ color: brand.magenta, fontWeight: 600 }}>
                 {c.label}
               </Link>
             )}
-            {!last && <span aria-hidden>/</span>}
+            {!last && (
+              <span aria-hidden style={{ color: colors.textFaint }}>
+                ›
+              </span>
+            )}
           </Fragment>
         );
       })}

@@ -1,6 +1,7 @@
 /**
  * Booking draft — what the customer picks across the booking flow
- * (Boutique & services → Choose design → Schedule visit) and how it becomes an order.
+ * (Boutique & services → Choose design → Schedule visit → Review) and how it becomes an order.
+ * No neck / sleeve questions: the customer shares a reference photo and notes; the tailor discusses the rest at the visit.
  * No measurements: the tailor takes them for everyone at the home visit (contract `measurements.ts`).
  * Pure functions only; state lives in `BookingProvider`.
  */
@@ -8,26 +9,25 @@ import { orderIdFor, quoteOrder, visitCodeFor, type OrderQuote } from '../contra
 import { currentUser, getBoutique, homeVisitAddress, tailorFor } from '../data';
 import {
   boutiqueServices,
+  couponDiscount,
   defaultDeliverySpeed,
-  defaultNeckStyle,
   defaultReferencePhoto,
   defaultServiceQuantities,
-  defaultSleeveStyle,
   defaultTailorInstructions,
   defaultTimeSlot,
   defaultVisitDate,
-  neckStyles,
-  sleeveStyles,
+  DESIGN_AT_VISIT,
+  DESIGN_FROM_PHOTO,
+  findCoupon,
   timeSlots,
   visitDates,
   type BookingService,
+  type Coupon,
   type DeliverySpeed,
 } from '../data/booking';
 import type { Order } from '../types/models';
 
 export type DesignChoice = {
-  neck: string;
-  sleeve: string;
   /** Selected reference photo id, or null for none. */
   referencePhoto: string | null;
   instructions: string;
@@ -43,15 +43,20 @@ export type BookingDraft = {
   visitDateId: string;
   timeSlotId: string;
   speed: DeliverySpeed['id'];
+  /** Coupon code applied on the review step (null = none). */
+  couponCode: string | null;
+  /** True until the customer changes the cart (a category tap may then replace the default cart). */
+  pristine: boolean;
 };
 
-/** A draft with the design's defaults (2 × Blouse at Sri Vani, Wed 3 Dec · 4:00 PM, Standard). */
-export const createBookingDraft = (boutiqueId = 'sri-vani'): BookingDraft => ({
+/**
+ * A draft with the design's defaults (2 × Blouse at Sri Vani, Wed 3 Dec · 4:00 PM, Standard).
+ * With `serviceId` (booked from a category) the cart starts with just that service.
+ */
+export const createBookingDraft = (boutiqueId = 'sri-vani', serviceId?: string): BookingDraft => ({
   boutiqueId,
-  quantities: { ...defaultServiceQuantities },
+  quantities: serviceId ? { [serviceId]: 1 } : { ...defaultServiceQuantities },
   design: {
-    neck: defaultNeckStyle,
-    sleeve: defaultSleeveStyle,
     referencePhoto: defaultReferencePhoto,
     instructions: defaultTailorInstructions,
     addedChips: [],
@@ -59,6 +64,8 @@ export const createBookingDraft = (boutiqueId = 'sri-vani'): BookingDraft => ({
   visitDateId: defaultVisitDate,
   timeSlotId: defaultTimeSlot,
   speed: defaultDeliverySpeed,
+  couponCode: null,
+  pristine: true,
 });
 
 export type BookingLine = { service: BookingService; quantity: number };
@@ -70,6 +77,8 @@ export type BookingSummary = {
   /** "Blouse × 2, Gown" */
   itemsLabel: string;
   quote: OrderQuote;
+  /** Applied coupon (undefined when none / unknown). */
+  coupon?: Coupon;
   visitDate: (typeof visitDates)[number];
   timeSlot: (typeof timeSlots)[number];
 };
@@ -83,50 +92,82 @@ export function summarizeBooking(draft: BookingDraft): BookingSummary {
     .filter(line => line.quantity > 0);
   const itemsLabel = lines.map(lineLabel).join(', ');
   const stitching = lines.reduce((sum, l) => sum + l.quantity * l.service.price, 0);
+  const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
   return {
     lines,
     count: lines.reduce((sum, l) => sum + l.quantity, 0),
     itemsLabel,
-    quote: quoteOrder({ stitching, fastrack: draft.speed === 'fastrack', itemsLabel: itemsLabel || undefined }),
+    coupon,
+    quote: quoteOrder({
+      stitching,
+      fastrack: draft.speed === 'fastrack',
+      couponDiscount: couponDiscount(coupon, stitching),
+      itemsLabel: itemsLabel || undefined,
+    }),
     visitDate: visitDates.find(d => d.id === draft.visitDateId) ?? visitDates[0],
     timeSlot: timeSlots.find(t => t.id === draft.timeSlotId) ?? timeSlots[0],
   };
 }
 
-/** "Round neck · Elbow sleeves" */
+/** "As per reference photo" when a photo is chosen, else "Design discussed at home visit". */
 export function designLabel(design: DesignChoice): string {
-  const neck = neckStyles.find(n => n.id === design.neck)?.label;
-  const sleeve = sleeveStyles.find(s => s.id === design.sleeve)?.label;
-  return [neck && `${neck} neck`, sleeve && `${sleeve} sleeves`].filter(Boolean).join(' · ');
+  return design.referencePhoto ? DESIGN_FROM_PHOTO : DESIGN_AT_VISIT;
+}
+
+/** Bill lines the customer sees for a quote, with the coupon as a negative line. */
+export function quoteBillLines(summary: BookingSummary, couponCode?: string | null) {
+  const { quote } = summary;
+  return quote.discount > 0 && couponCode
+    ? [...quote.customerLines, { label: `Coupon ${couponCode}`, amount: -quote.discount }]
+    : quote.customerLines;
 }
 
 /** "Priya" — the people label a new booking starts with. */
-export const customerFirstName = () => currentUser.name.trim().split(/\s+/)[0] ?? currentUser.name;
+export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] || name;
+export const customerFirstName = () => firstNameOf(currentUser.name);
+
+export type BookingContext = {
+  /** Where the tailor visits (the address picked for the booking). */
+  visitAddress?: string;
+  /** Customer's full name (profile). */
+  customerName?: string;
+};
 
 /** The order a confirmed booking creates (status `request` — the boutique still has to accept). */
-export function buildBookingOrder(draft: BookingDraft, orderNumber: number, bookedOn: string): Order | null {
+export function buildBookingOrder(
+  draft: BookingDraft,
+  orderNumber: number,
+  bookedOn: string,
+  context: BookingContext = {},
+): Order | null {
   const summary = summarizeBooking(draft);
   if (summary.count === 0) return null;
   const boutique = getBoutique(draft.boutiqueId);
   const id = orderIdFor(orderNumber);
+  const design = designLabel(draft.design);
+  const coupon = summary.quote.discount > 0 ? summary.coupon?.code : undefined;
+  const firstName = context.customerName ? firstNameOf(context.customerName) : customerFirstName();
   return {
     id,
     item: summary.itemsLabel,
     // Only the customer is known at booking — the tailor records everyone else at the visit.
-    details: [customerFirstName(), designLabel(draft.design)].filter(Boolean).join(' · '),
+    details: [firstName, design].join(' · '),
+    design,
+    instructions: draft.design.instructions.trim() || undefined,
+    coupon,
     boutique: boutique.name,
     boutiqueId: boutique.id,
     boutiqueImage: boutique.image,
     image: summary.lines[0].service.image,
     status: 'request',
     fastrack: draft.speed === 'fastrack',
-    bill: summary.quote.customerLines,
+    bill: quoteBillLines(summary, coupon),
     bookedOn,
     visit: {
       date: summary.visitDate.label,
       time: summary.timeSlot.label,
       code: visitCodeFor(id),
-      address: homeVisitAddress,
+      address: context.visitAddress ?? homeVisitAddress,
     },
     tailor: tailorFor(boutique.id),
   };

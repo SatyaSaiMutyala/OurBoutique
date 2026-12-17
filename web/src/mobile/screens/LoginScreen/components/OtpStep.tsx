@@ -3,21 +3,23 @@ import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import { DEMO_OTP, LOGIN_COPY, OTP_LENGTH, OTP_RESEND_SECONDS } from '../../../../data/auth';
 import { formatPhone } from '../../../../utils/format';
-import { AppButton, AppHeader, AppScreen, AppText } from '../../../components';
+import { AppText } from '../../../components';
+import { PillButton } from '../../../components/brand';
 import { app } from '../../../theme';
-import { actionCard, column, formCard, linkButton } from './authStyles';
+import { fieldLabel, linkButton } from './authStyles';
+import { AuthLayout } from './AuthLayout';
 import { OtpInput } from './OtpInput';
 
 type Props = {
   phone: string;
-  /** Header back → change the number. */
+  /** "← Change number". */
   onBack: () => void;
   onVerified: () => void;
 };
 
 const formatSeconds = (sec: number) => `00:${String(sec).padStart(2, '0')}`;
 
-/** Step 2 — RN screens/VerifyOtp: 4 OTP boxes, auto-read countdown, Resend, Verify. */
+/** Step 2: "Verify OTP" · 4 OTP boxes, auto-read countdown, Resend, demo hint, Verify. */
 export function OtpStep({ phone, onBack, onVerified }: Props) {
   const { showError, showSuccess } = useSnackbar();
   const [otp, setOtp] = useState('');
@@ -50,56 +52,55 @@ export function OtpStep({ phone, onBack, onVerified }: Props) {
   };
 
   return (
-    <AppScreen
-      header={<AppHeader title="Verify number" subtitle={`Code sent to ${formatPhone(phone)}`} onBack={onBack} />}
-      padding={0}
-      constrain={false}
-    >
-      <form onSubmit={verify} noValidate>
-        <div style={formCard(22)}>
-          <div style={column}>
-            <AppText as="h2" size={22} weight="bold" className="fu">
-              {`Enter ${OTP_LENGTH}-digit OTP`}
-            </AppText>
-            <div className="fu d1" style={{ marginTop: 20 }}>
-              <OtpInput value={otp} onChange={setOtp} length={OTP_LENGTH} />
-            </div>
-            <div
-              className="fu d2"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 16 }}
-            >
-              <div aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                {secondsLeft > 0 ? (
-                  <>
-                    <Icon name="loader" size={14} color={app.colors.primary} strokeWidth={3} className="spin" />
-                    <AppText size={13.5} color="textMuted">
-                      {`Auto-reading SMS… ${formatSeconds(secondsLeft)}`}
-                    </AppText>
-                  </>
-                ) : (
-                  <AppText size={13.5} color="textMuted">
-                    Didn’t get the code?
-                  </AppText>
-                )}
-              </div>
-              <button type="button" onClick={resend} aria-label="Resend OTP" style={{ ...linkButton, fontSize: 13.5, padding: 8, margin: -8 }}>
-                Resend
-              </button>
-            </div>
-            <div className="fu d3" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14 }}>
-              <Icon name="info" size={14} color={app.colors.textSubtle} />
-              <AppText size={12.5} color="textSubtle">
-                Demo OTP: {DEMO_OTP}
-              </AppText>
-            </div>
-          </div>
+    <AuthLayout title="Verify OTP" subtitle={`Code sent to ${formatPhone(phone)}`} back={{ label: 'Change number', onClick: onBack }}>
+      <form onSubmit={verify} noValidate style={{ marginTop: 22 }}>
+        <div className="fu d1">
+          <span aria-hidden style={fieldLabel}>{`Enter ${OTP_LENGTH}-digit OTP`}</span>
+          <OtpInput value={otp} onChange={setOtp} length={OTP_LENGTH} />
         </div>
-        <div style={actionCard(false)}>
-          <div style={column}>
-            <AppButton type="submit">Verify</AppButton>
+        <div className="fu d2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
+          <div aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            {secondsLeft > 0 ? (
+              <>
+                <Icon name="loader" size={14} color={app.brand.plum} strokeWidth={3} className="spin" />
+                <AppText size={13.5} color={app.brand.textMuted}>
+                  {`Auto-reading SMS… ${formatSeconds(secondsLeft)}`}
+                </AppText>
+              </>
+            ) : (
+              <AppText size={13.5} color={app.brand.textMuted}>
+                Didn’t get the code?
+              </AppText>
+            )}
           </div>
+          <button type="button" onClick={resend} aria-label="Resend OTP" style={{ ...linkButton, fontSize: 13.5, padding: 8, margin: -8 }}>
+            Resend
+          </button>
+        </div>
+        <div
+          className="fu d3"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginTop: 16,
+            padding: '10px 12px',
+            borderRadius: 12,
+            background: app.brand.lavenderCard,
+            border: `1px solid ${app.brand.cardBorder}`,
+          }}
+        >
+          <Icon name="info" size={15} color={app.brand.plum} />
+          <AppText size={12.5} color={app.brand.textMuted}>
+            Demo OTP: <b style={{ color: app.brand.plum }}>{DEMO_OTP}</b>
+          </AppText>
+        </div>
+        <div className="fu d4" style={{ marginTop: 24 }}>
+          <PillButton type="submit" size="lg" icon="check" fullWidth>
+            Verify
+          </PillButton>
         </div>
       </form>
-    </AppScreen>
+    </AuthLayout>
   );
 }

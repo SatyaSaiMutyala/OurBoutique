@@ -31,9 +31,16 @@ export function LoginScreen() {
   };
 
   if (step === 'otp') return <OtpStep key={phone} phone={phone} onBack={() => setStep('phone')} onVerified={verified} />;
+  const leave = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(paths.home, { replace: true });
+  };
+
   return (
     <PhoneStep
       initialPhone={phone}
+      onBack={leave}
       onSubmit={number => {
         setPhone(number);
         setStep('otp');

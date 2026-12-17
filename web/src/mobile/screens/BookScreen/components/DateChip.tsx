@@ -5,7 +5,7 @@ type Props = { weekday: string; day: string; caption: string; label: string; sel
 
 /** Mon / 1 / Today date pill — filled brand colour when selected. */
 export function DateChip({ weekday, day, caption, label, selected, onClick }: Props) {
-  const fg = selected ? 'white' : 'text';
+  const fg = selected ? 'white' : app.brand.text;
   return (
     <button
       type="button"
@@ -21,9 +21,10 @@ export function DateChip({ weekday, day, caption, label, selected, onClick }: Pr
         alignItems: 'center',
         gap: 1,
         padding: '10px 0',
-        borderRadius: 12,
-        border: `1.5px solid ${selected ? app.colors.primary : app.colors.border}`,
-        background: selected ? app.colors.primary : app.colors.surface,
+        borderRadius: 14,
+        border: `1.5px solid ${selected ? app.brand.plum : app.brand.cardBorder}`,
+        background: selected ? app.gradients.button : '#fff',
+        boxShadow: selected ? app.shadows.button : 'none',
         cursor: 'pointer',
         WebkitTapHighlightColor: 'transparent',
       }}

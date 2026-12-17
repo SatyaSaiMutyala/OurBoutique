@@ -35,15 +35,15 @@ export function TimeSlotGrid({ slots, selected, isBooked, onSelect }: Props) {
               className="press"
               style={{
                 height: 44,
-                borderRadius: 10,
-                border: `1.5px solid ${on ? app.colors.primary : app.colors.border}`,
-                background: on ? app.colors.surfaceSelected : booked ? bookingColors.surfaceDisabled : app.colors.surface,
+                borderRadius: 999,
+                border: `1.5px solid ${on ? app.brand.plum : app.brand.cardBorder}`,
+                background: on ? app.brand.pinkCard : booked ? bookingColors.surfaceDisabled : '#fff',
                 cursor: booked ? 'default' : 'pointer',
                 padding: 0,
                 WebkitTapHighlightColor: 'transparent',
               }}
             >
-              <AppText as="span" size={13.5} weight="semibold" color={on ? 'primary' : booked ? 'textDisabled' : 'text'} strike={booked}>
+              <AppText as="span" size={13.5} weight="semibold" color={on ? app.brand.plum : booked ? 'textDisabled' : app.brand.text} strike={booked}>
                 {slot}
               </AppText>
             </button>
@@ -51,10 +51,10 @@ export function TimeSlotGrid({ slots, selected, isBooked, onSelect }: Props) {
         })}
       </div>
       <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
-        <AppText size={11.5} color="textMuted">
+        <AppText size={11.5} color={app.brand.textMuted}>
           ● Available
         </AppText>
-        <AppText size={11.5} color="textMuted" strike>
+        <AppText size={11.5} color={app.brand.textMuted} strike>
           Booked
         </AppText>
       </div>

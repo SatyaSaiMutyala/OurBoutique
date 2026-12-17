@@ -19,5 +19,22 @@ export const homeAddress: Address = {
   flat: 'Flat 402',
 };
 
+export const userEmail = 'priya.sharma@gmail.com';
+
+export const workAddress: Address = {
+  id: 'a2',
+  label: 'Work',
+  area: 'Madhapur',
+  line1: 'Cyber Towers, Hitech City',
+  city: 'Hyderabad',
+  pincode: '500081',
+  flat: '5th Floor, Wing B',
+};
+
+/** Account → Saved addresses (the first one is where tailors visit by default). */
+export const savedAddresses: Address[] = [homeAddress, workAddress];
+
 /** "Flat 402, Pearl Plaza, Road No. 36, Jubilee Hills" — where the tailor visits (design drops the building number). */
-export const homeVisitAddress = [homeAddress.flat, homeAddress.line1.replace(/^\d+,\s*/, ''), homeAddress.area].join(', ');
+export const visitAddressOf = (a: Address) => [a.flat, a.line1.replace(/^\d+,\s*/, ''), a.area].filter(Boolean).join(', ');
+
+export const homeVisitAddress = visitAddressOf(homeAddress);

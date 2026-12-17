@@ -14,8 +14,6 @@ import { STAGE_LABELS, WORK_STAGES, workStageIndex } from '../../utils/orders';
 import { ProgressPhotos } from './components/ProgressPhotos';
 import { StageRow } from './components/StageRow';
 
-/** CTA per picked stage index — exactly as in the design. */
-const CTAS = ['Save stage', 'Save stage', 'Save stage', 'Mark Ready for Delivery', 'Go to Handover'];
 const READY_INDEX = WORK_STAGES.length - 1;
 
 /** Index of the current work stage; −1 before payment, last index once handed over. */
@@ -45,13 +43,15 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
 
   const pick = (i: number) => (awaitingPayment ? blocked() : setPicked(i));
 
-  const cta = CTAS[picked] ?? CTAS[0];
+  // The button always says what it will do with the picked stage.
+  const cta =
+    picked === READY_INDEX ? (order.stage === 'ready' || order.stage === 'outForDelivery' ? 'Go to Handover' : 'Mark Ready for Delivery') : 'Save stage';
 
   const onSubmit = () => {
     if (awaitingPayment) return blocked();
     // Already handed over → just reopen the handover screen.
     if (order.stage === 'outForDelivery' || order.stage === 'delivered') {
-      navigation.navigate(Routes.DeliveryHandover, { orderId: order.id });
+      navigation.replace(Routes.DeliveryHandover, { orderId: order.id });
       return;
     }
     const stage = WORK_STAGES[picked]?.key;
@@ -60,7 +60,9 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
       return;
     }
     if (picked === READY_INDEX) {
-      navigation.navigate(Routes.DeliveryHandover, { orderId: order.id });
+      if (notify) showSnackbar({ message: `${firstName} notified · order is ready for delivery`, type: 'success' });
+      // Replace so "back" from the handover returns to where the stage was opened from.
+      navigation.replace(Routes.DeliveryHandover, { orderId: order.id });
       return;
     }
     showSnackbar({ message: notify ? `Stage updated · ${firstName} notified` : 'Stage updated', type: 'success' });
@@ -84,7 +86,7 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
 
       <ProgressPhotos
         firstName={firstName}
-        onAddPhoto={() => showSnackbar({ message: 'Camera opens here to add a progress photo', type: 'info' })}
+        onAddPhoto={() => showSnackbar({ message: 'Adding progress photos comes with the live app · sample photos shown', type: 'info' })}
       />
 
       <FadeInUp index={1} style={styles.section}>

@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { Card, Icon, Tag, type IconName } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { GridContainer, GridItem } from '../../../components/layout';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { Address } from '../../../types/models';
 import { newId } from './accountUtils';
 import { AddressDialog } from './AddressDialog';
@@ -22,7 +22,7 @@ const textButton = {
   fontSize: 14,
   fontWeight: 700,
   cursor: 'pointer',
-  color: colors.primary,
+  color: brand.magenta,
 } as const;
 
 const blank = (): Address => ({ id: newId('addr'), label: 'Home', line1: '', area: '', city: 'Hyderabad', pincode: '' });
@@ -79,8 +79,8 @@ export function AddressesSection({ addresses, onChange }: Props) {
                   flexDirection: 'column',
                   gap: 1.5,
                   borderRadius: '18px',
-                  borderColor: a.isDefault ? colors.borderAccent : colors.border,
-                  background: a.isDefault ? colors.tintSoft : colors.white,
+                  borderColor: a.isDefault ? brand.plum : brand.cardBorder,
+                  background: a.isDefault ? brand.lavenderCard : colors.white,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -89,14 +89,14 @@ export function AddressesSection({ addresses, onChange }: Props) {
                       width: 38,
                       height: 38,
                       borderRadius: 12,
-                      background: colors.tintPink,
+                      background: brand.chipTile,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
                     }}
                   >
-                    <Icon name={LABEL_ICON[a.label]} size={19} strokeWidth={1.9} />
+                    <Icon name={LABEL_ICON[a.label]} size={19} strokeWidth={1.9} color={brand.plum} />
                   </span>
                   <b style={{ fontSize: 16, flex: 1 }}>{a.label}</b>
                   {a.isDefault && (

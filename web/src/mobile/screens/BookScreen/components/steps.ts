@@ -13,15 +13,6 @@ export const parseStep = (value: string | null): BookStep =>
 
 export const bookStepPath = (step: BookStep) => `${paths.book}?step=${step}`;
 
-/** Glyph paths in a 34 × 30 viewBox (same as the app's `sleeveStyles`). */
-export const SLEEVE_STYLES = [
-  { label: 'Sleeveless', path: 'M10 4 L10 26 M24 4 L24 26' },
-  { label: 'Elbow', path: 'M6 4 L2 18 L10 20 L12 8' },
-  { label: 'Short', path: 'M6 4 L3 12 L11 13 L12 6' },
-  { label: 'Puff', path: 'M6 6 C -2 8, 2 18, 10 14 L12 6' },
-] as const;
-export const DEFAULT_SLEEVE = 1;
-
 /** "+ Add lining" suggestion chips under the tailor instructions. */
 export const INSTRUCTION_CHIPS = ['Add lining', 'Hooks at front', 'Padded', 'Piping'] as const;
 

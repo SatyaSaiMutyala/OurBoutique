@@ -6,15 +6,15 @@ type Props = {
   children: ReactNode;
   onClick?: () => void;
   icon?: IconName;
-  /** outline = brand outline (OrderCard primary action), text = bare link-style, muted = grey text. */
+  /** outline = magenta outline pill, text = bare plum link-style, muted = grey text. */
   variant?: 'outline' | 'text' | 'muted';
   ariaLabel?: string;
   type?: 'button' | 'submit';
 };
 
-/** Compact app action (12.5–13px bold): "Edit", "Set default", "Remove". */
+/** Compact action (13px bold): "Edit", "Set default", "Remove". */
 export function SmallButton({ children, onClick, icon, variant = 'text', ariaLabel, type = 'button' }: Props) {
-  const color = variant === 'muted' ? app.colors.textMuted : app.colors.primary;
+  const color = variant === 'muted' ? app.brand.textMuted : variant === 'outline' ? app.brand.plum : app.brand.magenta;
   return (
     <button
       type={type}
@@ -26,10 +26,10 @@ export function SmallButton({ children, onClick, icon, variant = 'text', ariaLab
         alignItems: 'center',
         gap: 5,
         flexShrink: 0,
-        padding: variant === 'outline' ? '5px 12px' : 0,
-        borderRadius: 8,
-        border: variant === 'outline' ? `1.5px solid ${app.colors.primary}` : 'none',
-        background: variant === 'outline' ? app.colors.surface : 'transparent',
+        padding: variant === 'outline' ? '5px 13px' : 0,
+        borderRadius: 999,
+        border: variant === 'outline' ? `1.5px solid ${app.brand.magenta}` : 'none',
+        background: variant === 'outline' ? '#fff' : 'transparent',
         fontFamily: app.fonts.sans,
         fontSize: 13,
         fontWeight: 700,

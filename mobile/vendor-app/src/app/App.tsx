@@ -3,7 +3,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '../navigation';
 import { SnackbarProvider } from '../components/feedback';
-import { OrdersProvider } from '../store';
+import { OrdersProvider, PartnerProvider } from '../store';
 import { colors } from '../theme';
 
 const navTheme = {
@@ -24,9 +24,11 @@ export default function App({ initialState }: AppProps) {
         <SnackbarProvider>
           {/* Inside the snackbar provider: order events (customer paid, delivery confirmed) show snackbars. */}
           <OrdersProvider>
-            <NavigationContainer theme={navTheme} initialState={initialState}>
-              <RootNavigator />
-            </NavigationContainer>
+            <PartnerProvider>
+              <NavigationContainer theme={navTheme} initialState={initialState}>
+                <RootNavigator />
+              </NavigationContainer>
+            </PartnerProvider>
           </OrdersProvider>
         </SnackbarProvider>
       </KeyboardProvider>

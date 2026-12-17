@@ -4,7 +4,7 @@ import { Button, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { PAYMENT_NOTE, UPI_PATTERN } from '../../../data/account';
 import type { SavedPaymentMethod } from '../../../data/user';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { newId } from './accountUtils';
 import { Panel } from './Panel';
 
@@ -88,7 +88,7 @@ export function PaymentMethodsSection({ methods, onChange }: Props) {
             component="li"
             key={m.id}
             className={`fu d${Math.min(i + 1, 9)}`}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1.75, px: { xs: 2, sm: 2.75 }, py: 2, borderBottom: `1px solid ${colors.border}` }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.75, px: { xs: 2, sm: 2.75 }, py: 2, borderBottom: `1px solid ${brand.divider}` }}
           >
             <MethodLogo method={m} />
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -156,10 +156,10 @@ export function PaymentMethodsSection({ methods, onChange }: Props) {
               alignItems: 'center',
               gap: 6,
               padding: '10px 16px',
-              borderRadius: 12,
-              border: `1.5px dashed ${colors.borderAccent}`,
-              background: colors.tintSoft,
-              color: colors.primary,
+              borderRadius: 999,
+              border: `1.5px dashed ${brand.magenta}`,
+              background: brand.lavenderCard,
+              color: brand.magenta,
               fontSize: 14,
               fontWeight: 700,
               cursor: 'pointer',

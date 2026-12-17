@@ -1,4 +1,6 @@
+import type { ImageSourcePropType } from 'react-native';
 import type { IconName } from '../components/common';
+import { images } from '../assets/images';
 import { partner } from './partner';
 
 /** Store profile stats strip (design 18 · "My store"). */
@@ -25,6 +27,24 @@ export type StoreMenuItem = {
   info?: string;
 };
 
+/** Shop gallery customers see on the boutique page (sample photos until uploads land with the backend). */
+export type GalleryPhoto = { id: string; source: ImageSourcePropType; caption: string };
+
+export const galleryPhotos: GalleryPhoto[] = [
+  { id: 'g1', source: images.shop.front, caption: 'Shop front' },
+  { id: 'g2', source: images.shop.inside, caption: 'Work area' },
+  { id: 'g3', source: images.progress.blouse1, caption: 'Bridal blouse' },
+  { id: 'g4', source: images.progress.blouse2, caption: 'Aari work blouse' },
+  { id: 'g5', source: images.designs.reference1, caption: 'Designer blouse' },
+  { id: 'g6', source: images.fabrics.pink, caption: 'Silk fabrics' },
+  { id: 'g7', source: images.fabrics.blue, caption: 'Cotton fabrics' },
+  { id: 'g8', source: images.brand.partnerHero, caption: 'Our tailors' },
+  { id: 'g9', source: images.progress.blouse1, caption: 'Maggam work' },
+  { id: 'g10', source: images.designs.reference1, caption: 'Boat neck blouse' },
+  { id: 'g11', source: images.progress.blouse2, caption: 'Finishing' },
+  { id: 'g12', source: images.shop.inside, caption: 'Trial room' },
+];
+
 /** Menu groups, in design order (each group is a white block with 8px gap between). */
 export const storeMenuGroups: StoreMenuItem[][] = [
   [
@@ -43,7 +63,7 @@ export const storeMenuGroups: StoreMenuItem[][] = [
       icon: 'mapPin',
       info: `You get orders within 5 km of ${partner.area}`,
     },
-    { key: 'gallery', title: 'Shop gallery', subtitle: '12 photos', icon: 'image', info: 'Shop gallery · 12 photos visible to customers' },
+    { key: 'gallery', title: 'Shop gallery', subtitle: `${galleryPhotos.length} photos`, icon: 'image' },
   ],
   [
     { key: 'kyc', title: 'KYC & documents', subtitle: 'All verified', icon: 'idCard', verified: true },

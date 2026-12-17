@@ -1,6 +1,6 @@
 /**
  * Dummy data for the booking flow:
- * Boutiques → Boutique & services → Choose design → Schedule visit.
+ * Boutiques → Boutique & services → Choose design → Schedule visit → Review & confirm.
  * No measurements here: the tailor takes them at the home visit.
  */
 import type { ImageSourcePropType } from 'react-native';
@@ -59,30 +59,10 @@ export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
 /** Customers never enter measurements — the tailor takes them at the home visit (contract `measurements.ts`). */
 export const measuredAtVisitNote = 'Your tailor takes measurements at the home visit';
 
-/** Booking steps after the boutique page (step progress on Choose design / Schedule visit). */
-export const BOOKING_STEPS = { design: 1, visit: 2, total: 2 } as const;
+/** Booking steps after the boutique page (step progress on Choose design / Schedule visit / Review). */
+export const BOOKING_STEPS = { design: 1, visit: 2, review: 3, total: 3 } as const;
 
 /* ─── Choose design ──────────────────────────────────────────── */
-
-/** Glyph paths are drawn in a 34 × 30 viewBox. */
-export type StyleOption = { id: string; label: string; path: string };
-
-export const neckStyles: StyleOption[] = [
-  { id: 'round', label: 'Round', path: 'M5 6 C 10 22, 24 22, 29 6' },
-  { id: 'boat', label: 'Boat', path: 'M4 8 C 12 12, 22 12, 30 8' },
-  { id: 'v-neck', label: 'V Neck', path: 'M6 6 L17 24 L28 6' },
-  { id: 'sweetheart', label: 'Sweetheart', path: 'M5 6 C 6 18, 15 18, 17 13 C 19 18, 28 18, 29 6' },
-];
-
-export const sleeveStyles: StyleOption[] = [
-  { id: 'sleeveless', label: 'Sleeveless', path: 'M10 4 L10 26 M24 4 L24 26' },
-  { id: 'elbow', label: 'Elbow', path: 'M6 4 L2 18 L10 20 L12 8' },
-  { id: 'short', label: 'Short', path: 'M6 4 L3 12 L11 13 L12 6' },
-  { id: 'puff', label: 'Puff', path: 'M6 6 C -2 8, 2 18, 10 14 L12 6' },
-];
-
-export const defaultNeckStyle = 'round';
-export const defaultSleeveStyle = 'elbow';
 
 export type ReferencePhoto = { id: string; image: ImageSourcePropType };
 
@@ -97,6 +77,42 @@ export const defaultReferencePhoto = 'ref-1';
 export const defaultTailorInstructions = 'Perfect fitting please. Add latkans at the back.';
 
 export const instructionChips: string[] = ['Add lining', 'Hooks at front', 'Padded', 'Piping'];
+
+/** Design summary on review / confirmed / track / orders (no neck or sleeve questions — the tailor discusses the design at the visit). */
+export const DESIGN_FROM_PHOTO = 'As per reference photo';
+export const DESIGN_AT_VISIT = 'Design discussed at home visit';
+
+/* ─── Coupons (same codes as the customer web) ───────────────── */
+
+export type Coupon = {
+  code: string;
+  title: string;
+  description: string;
+  /** Flat rupees off. */
+  flat?: number;
+  /** Percent off stitching, capped at `maxOff`. */
+  percent?: number;
+  maxOff?: number;
+  /** Minimum stitching amount. */
+  minOrder?: number;
+};
+
+export const coupons: Coupon[] = [
+  { code: 'FIRST100', title: '₹100 off', description: 'Your first order with any boutique', flat: 100 },
+  { code: 'FEST25', title: 'Flat 25% off', description: 'Festive Week · up to ₹1,000', percent: 25, maxOff: 1000 },
+  { code: 'MAGGAM150', title: '₹150 off', description: 'Orders above ₹1,200', flat: 150, minOrder: 1200 },
+  { code: 'PRIYA100', title: '₹100 off', description: 'Referral reward for you and your friend', flat: 100 },
+];
+
+export const findCoupon = (code: string) => coupons.find(c => c.code === code.trim().toUpperCase());
+
+/** Rupees a coupon takes off this stitching amount (0 when it doesn't apply). */
+export function couponDiscount(coupon: Coupon | undefined, stitching: number): number {
+  if (!coupon || stitching <= 0) return 0;
+  if (coupon.minOrder && stitching < coupon.minOrder) return 0;
+  const off = coupon.percent ? Math.min(Math.round((stitching * coupon.percent) / 100), coupon.maxOff ?? Infinity) : coupon.flat ?? 0;
+  return Math.min(off, stitching);
+}
 
 /* ─── Schedule visit ─────────────────────────────────────────── */
 

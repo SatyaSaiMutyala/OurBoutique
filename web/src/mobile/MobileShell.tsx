@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { PageLoader } from '../components/feedback/PageLoader';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
 import { BottomTabBar } from './components/BottomTabBar';
-import { isTabRoot } from './tabs';
+import { showsTabBar } from './tabs';
 import { app } from './theme';
 
 /**
@@ -31,7 +31,7 @@ export default function MobileShell() {
           <Outlet />
         </Suspense>
       </main>
-      {isTabRoot(pathname) && <BottomTabBar />}
+      {showsTabBar(pathname) && <BottomTabBar />}
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Box } from '@mui/material';
+import { Button } from '../../components/common';
 import { useParams } from 'react-router-dom';
 import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
@@ -12,13 +14,15 @@ import { OrderJourney } from '../../features/orders/components/OrderJourney';
 import { OrderMeasurementsCard } from '../../features/orders/components/OrderMeasurementsCard';
 import { OrderNotice } from '../../features/orders/components/OrderNotice';
 import { OrderSummaryCard } from '../../features/orders/components/OrderSummaryCard';
+import { RescheduleVisitDialog } from '../../features/orders/components/RescheduleVisitDialog';
 import { StatusHero } from '../../features/orders/components/StatusHero';
 import { TailorCard } from '../../features/orders/components/TailorCard';
 import { firstName } from '../../features/orders/utils/copy';
 import { orderCrumbs } from '../../features/orders/utils/crumbs';
-import { useOrders } from '../../store';
+import { canReschedule, useOrders } from '../../store';
 import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
+import { openInNewTab, orderChatHref } from '../../utils/contact';
 import { orderTotal } from '../../utils/orders';
 
 /** Plum banner under the fabric card: confirm delivery, or pay the final bill. */
@@ -49,7 +53,8 @@ function NextStepBanner({ order }: { order: Order }) {
 export function TrackOrder() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();
-  const { show } = useSnackbar();
+  const { showInfo } = useSnackbar();
+  const [rescheduling, setRescheduling] = useState(false);
   const order = getOrder(orderId);
 
   if (!order) {
@@ -67,7 +72,10 @@ export function TrackOrder() {
   }
 
   const boutique = findBoutique(order.boutiqueId);
-  const chat = () => show(`${firstName(order.tailor.name)} will reply in the app chat shortly`, 'info');
+  const chat = () => {
+    openInNewTab(orderChatHref(order));
+    showInfo(`Opening WhatsApp chat with ${firstName(order.tailor.name)}`);
+  };
 
   return (
     <>
@@ -88,11 +96,17 @@ export function TrackOrder() {
           >
             <TailorCard tailor={order.tailor} boutique={boutique} onChat={chat} />
             <OrderSummaryCard order={order} />
+            {canReschedule(order) && (
+              <Button variant="outline" size="md" startIcon="calendar" fullWidth onClick={() => setRescheduling(true)}>
+                Reschedule visit
+              </Button>
+            )}
             <CancelBookingButton order={order} />
             <FestivePromoCard />
           </GridItem>
         </GridContainer>
       </Box>
+      {rescheduling && <RescheduleVisitDialog order={order} open onClose={() => setRescheduling(false)} />}
     </>
   );
 }

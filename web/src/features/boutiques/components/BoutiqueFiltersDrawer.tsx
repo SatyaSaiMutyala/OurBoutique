@@ -1,6 +1,6 @@
 import { Box, Drawer } from '@mui/material';
 import { Button } from '../../../components/common';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import type { BoutiqueFilters } from '../hooks/useBoutiqueFilters';
 import { BoutiqueFilterPanel } from './BoutiqueFilterPanel';
 
@@ -32,7 +32,7 @@ export function BoutiqueFiltersDrawer({ open, onClose, filters, update, onClear,
       <Box sx={{ flex: 1, overflowY: 'auto', px: 2.5 }}>
         <BoutiqueFilterPanel filters={filters} update={update} onClear={onClear} onClose={onClose} />
       </Box>
-      <Box sx={{ p: '12px 20px 16px', borderTop: `1px solid ${colors.border}` }}>
+      <Box sx={{ p: '12px 20px 16px', borderTop: `1px solid ${brand.cardBorder}` }}>
         <Button fullWidth onClick={onClose}>
           {resultCount === 1 ? 'Show 1 boutique' : `Show ${resultCount} boutiques`}
         </Button>

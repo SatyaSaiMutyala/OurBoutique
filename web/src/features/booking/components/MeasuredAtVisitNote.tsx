@@ -1,6 +1,6 @@
 import { Icon } from '../../../components/common';
 import { MEASURED_AT_VISIT_NOTE } from '../../../data/booking';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
 /** Lavender note on the booking pages: no measurements to enter — the tailor takes them at the visit. */
 export function MeasuredAtVisitNote() {
@@ -14,12 +14,12 @@ export function MeasuredAtVisitNote() {
         gap: 12,
         padding: '14px 18px',
         borderRadius: 16,
-        background: colors.violetTint,
+        background: brand.lavenderCard,
         color: colors.text,
         fontSize: 14.5,
       }}
     >
-      <Icon name="ruler" size={22} color={colors.purple} strokeWidth={1.8} />
+      <Icon name="ruler" size={22} color={brand.plum} strokeWidth={1.8} />
       <span>
         <b>{MEASURED_AT_VISIT_NOTE}.</b> Nothing to measure now — the tailor measures every person and saves it to your
         account.

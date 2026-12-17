@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Box } from '@mui/material';
+import { Icon } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { SPEED_OPTIONS, VISIT_DAYS, VISIT_SLOTS } from '../../../data/booking';
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { BookingPanel } from './BookingPanel';
+import { VisitAddressDialog } from './VisitAddressDialog';
 
 /** Chip rows wrap like the design from `sm`; on phones they scroll sideways. */
 const chipRowSx = {
@@ -15,9 +18,11 @@ const chipRowSx = {
   px: { xs: 2, sm: 0 },
 } as const;
 
-/** "Schedule home visit" — day, time slot (full slots struck through) and stitching speed. */
+/** "Schedule home visit" — day, time slot (full slots struck through), stitching speed and the visit address. */
 export function ScheduleVisitSection() {
-  const { draft, patch, isSlotFull } = useBooking();
+  const { draft, summary, patch, setAddress, isSlotFull } = useBooking();
+  const [pickingAddress, setPickingAddress] = useState(false);
+  const address = summary.address;
   return (
     <BookingPanel id="schedule" title="Schedule home visit" delay={2}>
       <Box role="group" aria-label="Visit day" className="no-scrollbar" sx={chipRowSx}>
@@ -36,9 +41,9 @@ export function ScheduleVisitSection() {
                 width: 86,
                 flexShrink: 0,
                 padding: '12px 0',
-                borderRadius: 14,
-                border: `1.5px solid ${selected ? colors.primary : colors.border}`,
-                background: selected ? colors.primary : colors.white,
+                borderRadius: 16,
+                border: `1.5px solid ${selected ? brand.plum : brand.cardBorder}`,
+                background: selected ? brand.plum : colors.white,
                 color: selected ? colors.white : colors.text,
                 cursor: 'pointer',
                 display: 'flex',
@@ -70,9 +75,9 @@ export function ScheduleVisitSection() {
               style={{
                 flexShrink: 0,
                 padding: '12px 20px',
-                borderRadius: 12,
-                border: `1.5px solid ${selected ? colors.primary : colors.border}`,
-                background: selected ? colors.tintSoft : full ? colors.tintDisabled : colors.white,
+                borderRadius: 999,
+                border: `1.5px solid ${selected ? brand.plum : brand.cardBorder}`,
+                background: selected ? brand.navPill : full ? colors.tintDisabled : colors.white,
                 color: selected ? colors.primary : full ? colors.textFaint : colors.text,
                 fontSize: 14.5,
                 fontWeight: 600,
@@ -135,6 +140,41 @@ export function ScheduleVisitSection() {
           );
         })}
       </GridContainer>
+
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.75,
+          p: '14px 16px',
+          borderRadius: '16px',
+          border: `1px solid ${brand.cardBorder}`,
+          background: brand.lavenderCard,
+        }}
+      >
+        <Icon name="mapPin" size={22} color={brand.magenta} fill={brand.magenta} strokeWidth={1.2} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <b style={{ fontSize: 15.5, color: brand.heading }}>Visit address{address ? ` · ${address.label}` : ''}</b>
+          <div style={{ fontSize: 14, color: colors.textMuted, overflowWrap: 'anywhere' }}>
+            {summary.visitAddress || 'Add an address for the home visit'}
+          </div>
+        </Box>
+        <button
+          type="button"
+          onClick={() => setPickingAddress(true)}
+          aria-label="Change visit address"
+          className="press"
+          style={{ background: 'none', border: 'none', padding: 6, cursor: 'pointer', color: brand.magenta, fontSize: 14.5, fontWeight: 700, font: 'inherit' }}
+        >
+          <b style={{ color: brand.magenta }}>Change</b>
+        </button>
+      </Box>
+      <VisitAddressDialog
+        open={pickingAddress}
+        selectedId={address?.id}
+        onClose={() => setPickingAddress(false)}
+        onSelect={setAddress}
+      />
     </BookingPanel>
   );
 }

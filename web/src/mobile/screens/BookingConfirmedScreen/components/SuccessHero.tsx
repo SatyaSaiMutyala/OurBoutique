@@ -5,8 +5,8 @@ import { app } from '../../../theme';
 import { bookingColors } from '../../BookScreen/components/tokens';
 
 const CONFETTI_COLORS = [
-  app.colors.accent,
-  app.colors.primary,
+  app.brand.magenta,
+  app.brand.plum,
   app.colors.star,
   bookingColors.violetBright,
   bookingColors.successBright,
@@ -36,7 +36,7 @@ function Confetti() {
           style={{
             position: 'absolute',
             left: `${(left / DESIGN_FRAME) * 100}%`,
-            top: `calc(env(safe-area-inset-top, 0px) + ${top}px)`,
+            top: top - 30,
             width: w,
             height: h,
             borderRadius: 2,
@@ -52,7 +52,7 @@ function Confetti() {
 
 /** White disc with a drawn checkmark, popping in with two expanding rings. */
 function SuccessCheck({ size = 82 }: { size?: number }) {
-  const ring = { position: 'absolute', inset: 0, borderRadius: '50%', background: app.colors.white } as const;
+  const ring = { position: 'absolute', inset: 0, borderRadius: '50%', background: '#E9B6D6' } as const;
   return (
     <div aria-hidden style={{ position: 'relative', width: size, height: size }}>
       <span className="ring" style={ring} />
@@ -63,8 +63,8 @@ function SuccessCheck({ size = 82 }: { size?: number }) {
           position: 'absolute',
           inset: 0,
           borderRadius: '50%',
-          background: app.colors.white,
-          boxShadow: app.shadows.accent,
+          background: app.gradients.button,
+          boxShadow: app.shadows.button,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -74,7 +74,7 @@ function SuccessCheck({ size = 82 }: { size?: number }) {
           <path
             className="draw"
             d={iconPaths.check}
-            stroke={app.colors.primary}
+            stroke="#fff"
             strokeWidth={3}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -87,16 +87,19 @@ function SuccessCheck({ size = 82 }: { size?: number }) {
 
 type Props = { title: string; /** Big amount line ("Free"). */ amount: string; caption?: string; height?: number };
 
-/** Full-bleed gradient success hero: popping check + rings, falling confetti, staggered title / amount / caption. */
-export function SuccessHero({ title, amount, caption, height = 292 }: Props) {
+/** Pink hero card of the redesign: popping plum check + rings, falling confetti, serif title, big amount and caption. */
+export function SuccessHero({ title, amount, caption, height = 250 }: Props) {
   return (
-    <header
+    <section
       style={{
         position: 'relative',
         overflow: 'hidden',
-        background: app.gradients.header,
-        paddingTop: 'env(safe-area-inset-top, 0px)',
-        minHeight: `calc(env(safe-area-inset-top, 0px) + ${height}px)`,
+        margin: `0 ${app.brand.gutter}px`,
+        borderRadius: 18,
+        background: app.brand.heroPink,
+        border: `1px solid ${app.brand.cardBorder}`,
+        boxShadow: app.brand.cardShadow,
+        minHeight: height,
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
@@ -104,8 +107,8 @@ export function SuccessHero({ title, amount, caption, height = 292 }: Props) {
       }}
     >
       <Confetti />
-      <div style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 8px)', left: 10, zIndex: 1 }}>
-        <IconButton icon="close" label="Go to home" variant="plain" size={36} iconSize={22} strokeWidth={2.4} to={paths.home} />
+      <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
+        <IconButton icon="close" label="Go to home" variant="plain" color={app.brand.plum} size={36} iconSize={22} strokeWidth={2.4} to={paths.home} />
       </div>
       <div
         style={{
@@ -117,22 +120,22 @@ export function SuccessHero({ title, amount, caption, height = 292 }: Props) {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          padding: '0 24px 26px',
+          padding: '26px 24px 22px',
         }}
       >
-        <SuccessCheck />
-        <AppText as="h1" className="fu d2" size={22} weight="bold" color="white" align="center" style={{ marginTop: 16 }}>
+        <SuccessCheck size={72} />
+        <AppText as="h1" className="fu d2" family="serif" size={23} weight="bold" color={app.brand.heading} align="center" style={{ marginTop: 14 }}>
           {title}
         </AppText>
-        <AppText className="fu d3" size={40} weight="bold" color="white" align="center" style={{ marginTop: 6 }}>
+        <AppText className="fu d3" size={36} weight="bold" color={app.brand.plum} align="center" style={{ marginTop: 4 }}>
           {amount}
         </AppText>
         {caption ? (
-          <AppText className="fu d4" size={14} color="white" align="center" style={{ marginTop: 4, opacity: 0.88 }}>
+          <AppText className="fu d4" size={14} color={app.brand.textMuted} align="center" style={{ marginTop: 4 }}>
             {caption}
           </AppText>
         ) : null}
       </div>
-    </header>
+    </section>
   );
 }

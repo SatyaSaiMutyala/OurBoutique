@@ -2,6 +2,8 @@ import { Box } from '@mui/material';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Icon } from '../../components/common';
+import { SUPPORT } from '../../data/account';
+import { openInNewTab } from '../../utils/contact';
 import { useSnackbar } from '../../components/feedback';
 import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
@@ -18,7 +20,7 @@ import { srOnly } from '../../features/orders/utils/a11y';
 import { orderCrumbs } from '../../features/orders/utils/crumbs';
 import { paymentDetailsError } from '../../features/orders/utils/payment';
 import { useOrders } from '../../store';
-import { colors } from '../../theme/tokens';
+import { brand, colors } from '../../theme/tokens';
 import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
 import { customerStage, orderStatusLabel, orderTotal } from '../../utils/orders';
@@ -78,9 +80,9 @@ function PaymentForm({ order }: { order: Order }) {
 
             <Box
               className="fu d1"
-              sx={{ background: colors.white, border: `1px solid ${colors.border}`, borderRadius: '22px', overflow: 'hidden' }}
+              sx={{ background: colors.white, border: `1px solid ${brand.cardBorder}`, borderRadius: '18px', overflow: 'hidden' }}
             >
-              <Box sx={{ p: { xs: '16px 18px', sm: '18px 22px' }, borderBottom: `1px solid ${colors.border}` }}>
+              <Box sx={{ p: { xs: '16px 18px', sm: '18px 22px' }, borderBottom: `1px solid ${brand.cardBorder}` }}>
                 <b id={LIST_HEADING_ID} style={{ fontSize: 20 }}>
                   Choose payment method
                 </b>
@@ -143,7 +145,12 @@ function PaymentForm({ order }: { order: Order }) {
               </Box>
             </Box>
 
-            <SupportChatCard onChat={() => show('Meera will message you here in a moment', 'info')} />
+            <SupportChatCard
+              onChat={() => {
+                openInNewTab(SUPPORT.whatsapp);
+                show('Opening WhatsApp chat with Meera', 'info');
+              }}
+            />
           </GridItem>
 
           <GridItem component="aside" size={{ xs: 12, md: 5, lg: 4 }} sx={{ minWidth: 0, alignSelf: 'flex-start' }}>

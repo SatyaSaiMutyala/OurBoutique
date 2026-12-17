@@ -2,14 +2,14 @@ import { Fragment } from 'react';
 import { Box } from '@mui/material';
 import { Icon } from '../../../components/common';
 import { BOOKING_STEPS } from '../../../data/booking';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 
-const LINE_TODO = '#EAD7E0';
-const CIRCLE_TODO = '#E1CBD6';
+const circle = { width: 32, height: 32, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const;
 
-const circle = { width: 30, height: 30, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as const;
-
-/** Booking progress: steps before `active` are done (green ✓), `active` is current (plum). */
+/**
+ * Booking progress in the BrandStepper look (redesign): numbered plum circles joined by lines inside a lavender card.
+ * Steps before `active` are done (plum ✓), `active` is current (plum, bold plum label), later ones are idle.
+ */
 export function BookingStepper({ active }: { active: number }) {
   return (
     <Box
@@ -20,24 +20,23 @@ export function BookingStepper({ active }: { active: number }) {
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        flexWrap: { xs: 'nowrap', md: 'wrap' },
-        overflowX: { xs: 'auto', md: 'visible' },
-        p: { xs: '14px 16px', sm: '18px 22px' },
-        background: colors.white,
-        border: `1px solid ${colors.border}`,
-        borderRadius: '16px',
+        flexWrap: 'nowrap',
+        overflowX: 'auto',
+        p: { xs: '14px 16px', sm: '16px 24px' },
+        background: brand.lavenderCard,
+        border: `1px solid ${brand.cardBorder}`,
+        boxShadow: brand.cardShadow,
+        borderRadius: '18px',
       }}
     >
       {BOOKING_STEPS.map((label, i) => {
         const done = i < active;
         const current = i === active;
+        const on = done || current;
         return (
           <Fragment key={label}>
             {i > 0 && (
-              <span
-                aria-hidden
-                style={{ flex: 1, height: 2, minWidth: 20, background: i - 1 < active ? colors.success : LINE_TODO }}
-              />
+              <span aria-hidden style={{ flex: 1, height: 2, minWidth: 20, borderRadius: 2, background: i <= active ? brand.plum : colors.borderStrong }} />
             )}
             <div
               role="listitem"
@@ -46,30 +45,23 @@ export function BookingStepper({ active }: { active: number }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 10,
-                fontSize: 14,
-                fontWeight: current ? 700 : 600,
-                color: done || current ? colors.text : colors.textMuted,
+                fontSize: 15,
+                fontWeight: current ? 700 : 500,
+                color: current ? brand.plum : on ? brand.heading : colors.textMuted,
                 whiteSpace: 'nowrap',
               }}
             >
-              {done ? (
-                <span style={{ ...circle, background: colors.success }}>
-                  <Icon name="check" size={16} color={colors.white} strokeWidth={3} />
-                </span>
-              ) : (
-                <span
-                  style={{
-                    ...circle,
-                    background: current ? colors.primary : colors.white,
-                    border: `2px solid ${current ? colors.primary : CIRCLE_TODO}`,
-                    color: current ? colors.white : colors.textMuted,
-                    fontWeight: 700,
-                    fontSize: 14,
-                  }}
-                >
-                  {i + 1}
-                </span>
-              )}
+              <span
+                style={{
+                  ...circle,
+                  background: on ? brand.plum : colors.borderMuted,
+                  color: colors.white,
+                  fontWeight: 600,
+                  fontSize: 14,
+                }}
+              >
+                {done ? <Icon name="check" size={16} color={colors.white} strokeWidth={3} /> : i + 1}
+              </span>
               {label}
             </div>
           </Fragment>

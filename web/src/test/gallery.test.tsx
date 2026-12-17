@@ -18,13 +18,16 @@ describe('boutique gallery · desktop', () => {
   it('shows photos before services as 9:16 tiles with "View all"', async () => {
     setViewport(VIEWPORTS.desktop);
     renderApp('/boutiques/sri-vani');
-    const photos = await screen.findByRole('heading', { level: 2, name: 'Photos' });
-    const services = screen.getByRole('heading', { level: 2, name: /Services & prices/ });
-    expect(before(photos, services)).toBe(true);
+    // Tabs like the app: Photos is the first, default tab; Services comes second.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Photos' })).toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map(t => t.textContent?.replace(/\d+$/, ''))).toEqual(['Photos', 'Services', 'Shop', 'Reviews', 'About']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(before(tabs[0], tabs[1])).toBe(true);
 
     const list = screen.getByRole('list', { name: 'Sri Vani Boutique photos' });
     const tiles = within(list).getAllByRole('button', { name: /^Open photo \d+ of 12$/ });
-    expect(tiles).toHaveLength(6);
+    expect(tiles).toHaveLength(12);
     expect(tiles.every(t => t.tagName === 'BUTTON')).toBe(true);
     expect(within(tiles[0]).getByRole('img', { name: 'Sri Vani Boutique — photo 1' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /View all 12 photos/ })).toBeInTheDocument();
@@ -71,7 +74,7 @@ describe('boutique gallery · phone', () => {
     renderApp('/boutiques/sri-vani');
     await screen.findByRole('heading', { level: 1, name: 'Sri Vani Boutique' });
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map(t => t.textContent)).toEqual(['Photos', 'Services', 'Reviews', 'About']);
+    expect(tabs.map(t => t.textContent)).toEqual(['Photos', 'Services', 'Shop', 'Reviews', 'About']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
 
     const list = screen.getByRole('list', { name: 'Sri Vani Boutique photos' });

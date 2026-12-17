@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
 import { SCRATCH_CARD } from '../../../data/account';
 import { useOrders } from '../../../store';
-import { colors, gradients } from '../../../theme/tokens';
+import { colors, fonts, gradients, shadows } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 
 const CARD: CSSProperties = {
@@ -12,7 +12,8 @@ const CARD: CSSProperties = {
   height: '100%',
   borderRadius: 22,
   padding: 22,
-  background: gradients.violet,
+  background: gradients.primaryButton,
+  boxShadow: shadows.button,
   color: colors.white,
   overflow: 'hidden',
 };
@@ -43,7 +44,7 @@ export function ScratchCard({ className = 'fu d3' }: { className?: string }) {
 
   const body = (
     <>
-      <b style={{ fontSize: 18 }}>{pending ? 'Scratch card waiting!' : `You won ${formatINR(SCRATCH_CARD.wonAmount)}!`}</b>
+      <b style={{ fontFamily: fonts.heading, fontSize: 20 }}>{pending ? 'Scratch card waiting!' : `You won ${formatINR(SCRATCH_CARD.wonAmount)}!`}</b>
       <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>
         {pending
           ? `Rate order #${SCRATCH_CARD.orderId} to unlock up to ${formatINR(SCRATCH_CARD.maxReward)}.`

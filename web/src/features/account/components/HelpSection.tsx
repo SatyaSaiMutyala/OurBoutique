@@ -1,16 +1,16 @@
 import { useId, useState } from 'react';
 import { Box } from '@mui/material';
 import { Card, Icon, type IconName } from '../../../components/common';
-import { useSnackbar } from '../../../components/feedback';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { HELP_FAQS, SUPPORT, type Faq } from '../../../data/account';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { Panel } from './Panel';
+import { cardTitle } from './panelStyles';
 
 function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: () => void }) {
   const id = useId();
   return (
-    <li style={{ borderBottom: `1px solid ${colors.border}` }}>
+    <li style={{ borderBottom: `1px solid ${brand.divider}` }}>
       <h3 style={{ margin: 0 }}>
         <Box
           component="button"
@@ -26,21 +26,21 @@ function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: (
             px: { xs: 2, sm: 2.75 },
             py: 2,
             border: 'none',
-            background: open ? colors.tintSoft : 'transparent',
+            background: open ? brand.lavenderCard : 'transparent',
             color: colors.text,
             fontSize: 15.5,
             fontWeight: 700,
             textAlign: 'left',
             cursor: 'pointer',
             transition: 'background .2s ease',
-            '&:hover': { background: colors.tintSoft },
+            '&:hover': { background: brand.lavenderCard },
           }}
         >
           <span style={{ flex: 1 }}>{faq.q}</span>
           <Icon
             name="chevronDown"
             size={18}
-            color={colors.primary}
+            color={brand.magenta}
             style={{ transition: 'transform .25s ease', transform: open ? 'rotate(180deg)' : 'none' }}
           />
         </Box>
@@ -50,7 +50,7 @@ function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: (
         role="region"
         hidden={!open}
         className="fade"
-        sx={{ px: { xs: 2, sm: 2.75 }, pb: 2, background: colors.tintSoft, fontSize: 14.5, lineHeight: 1.6, color: colors.textBody }}
+        sx={{ px: { xs: 2, sm: 2.75 }, pb: 2, background: brand.lavenderCard, fontSize: 14.5, lineHeight: 1.6, color: colors.textBody }}
       >
         {faq.a}
       </Box>
@@ -62,7 +62,6 @@ type Contact = { icon: IconName; title: string; sub: string; href?: string; onCl
 
 /** /account/help — FAQ accordion + WhatsApp / Call / Email cards. */
 export function HelpSection() {
-  const { show } = useSnackbar();
   const [open, setOpen] = useState<number | null>(0);
 
   const contacts: Contact[] = [
@@ -70,11 +69,11 @@ export function HelpSection() {
       icon: 'messageCircle',
       title: 'Chat on WhatsApp',
       sub: 'Replies in about 2 mins',
-      onClick: () => show('Connecting you to our WhatsApp support…', 'info'),
+      href: SUPPORT.whatsapp,
       tint: colors.successTint,
       tone: colors.success,
     },
-    { icon: 'phone', title: 'Call us', sub: SUPPORT.phoneLabel, href: `tel:${SUPPORT.phone}`, tint: colors.tintPink, tone: colors.primary },
+    { icon: 'phone', title: 'Call us', sub: SUPPORT.phoneLabel, href: `tel:${SUPPORT.phone}`, tint: brand.pinkCard, tone: brand.plum },
     { icon: 'send', title: 'Email', sub: SUPPORT.email, href: `mailto:${SUPPORT.email}`, tint: colors.violetTint, tone: colors.violet },
   ];
 
@@ -86,7 +85,8 @@ export function HelpSection() {
     height: '100%',
     p: 2,
     borderRadius: '18px',
-    border: `1px solid ${colors.border}`,
+    border: `1px solid ${brand.cardBorder}`,
+    boxShadow: brand.cardShadow,
     background: colors.white,
     color: colors.text,
     textAlign: 'left',
@@ -105,8 +105,8 @@ export function HelpSection() {
           ))}
         </ul>
       </Panel>
-      <Card className="fu d2" sx={{ p: { xs: 2, sm: 2.75 } }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Still need help?</h2>
+      <Card tint className="fu d2" sx={{ p: { xs: 2, sm: 2.75 } }}>
+        <h2 style={cardTitle(20)}>Still need help?</h2>
         <p style={{ margin: '4px 0 16px', fontSize: 14, color: colors.textMuted }}>We’re here 8 AM – 10 PM, all days.</p>
         <GridContainer spacing={1.5}>
           {contacts.map(c => {
@@ -135,7 +135,13 @@ export function HelpSection() {
             return (
               <GridItem key={c.title} size={{ xs: 12, lg: 4 }}>
                 {c.href ? (
-                  <Box component="a" href={c.href} className="lift" sx={cardSx}>
+                  <Box
+                    component="a"
+                    href={c.href}
+                    className="lift"
+                    sx={cardSx}
+                    {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
                     {content}
                   </Box>
                 ) : (

@@ -2,7 +2,7 @@ import { Box } from '@mui/material';
 import { useId, useState, type CSSProperties, type FormEvent } from 'react';
 import { Button, Icon, Stars } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { firstName, itemPhrase } from '../utils/copy';
 
@@ -36,7 +36,7 @@ function Chip({ active, radio, children, onClick }: { active: boolean; radio?: b
         alignItems: 'center',
         gap: 6,
         padding: '9px 14px',
-        borderRadius: 22,
+        borderRadius: 18,
         fontSize: 14,
         fontWeight: 600,
         cursor: 'pointer',
@@ -84,8 +84,8 @@ export function DeliveryFeedbackForm({ order, onConfirm }: { order: Order; onCon
       className="fu d1"
       sx={{
         background: colors.white,
-        border: `1px solid ${colors.border}`,
-        borderRadius: '22px',
+        border: `1px solid ${brand.cardBorder}`,
+        borderRadius: '18px',
         p: { xs: '20px 18px', sm: '26px' },
         display: 'flex',
         flexDirection: 'column',
@@ -94,7 +94,7 @@ export function DeliveryFeedbackForm({ order, onConfirm }: { order: Order; onCon
       }}
     >
       <div>
-        <Box component="h1" sx={{ m: 0, fontFamily: fonts.heading, fontWeight: 600, fontSize: { xs: 26, sm: 32 }, lineHeight: 1.2 }}>
+        <Box component="h1" sx={{ m: 0, fontFamily: fonts.heading, fontWeight: 700, fontSize: { xs: 26, sm: 32 }, lineHeight: 1.2, color: brand.heading }}>
           Received your outfit?
         </Box>
         <p style={{ margin: '6px 0 0 0', fontSize: 15, color: colors.textBody }}>
@@ -102,7 +102,7 @@ export function DeliveryFeedbackForm({ order, onConfirm }: { order: Order; onCon
         </p>
       </div>
 
-      <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 14, borderRadius: 16, background: colors.tintMuted }}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: 14, borderRadius: 16, background: brand.chipTile }}>
         <img src={order.image} alt="" style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover', flexShrink: 0 }} />
         <div style={{ minWidth: 0 }}>
           <b style={{ fontSize: 16 }}>

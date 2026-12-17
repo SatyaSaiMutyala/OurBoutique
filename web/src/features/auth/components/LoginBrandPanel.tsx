@@ -3,9 +3,10 @@ import { images } from '../../../assets/images';
 import { Icon } from '../../../components/common';
 import { LOGIN_COPY, LOGIN_TRUST } from '../../../data/auth';
 import { BRAND_NAME } from '../../../data/site';
-import { colors, fonts, shadows } from '../../../theme/tokens';
+import { v2Images } from '../../../mobile/assetsV2';
+import { brand, colors, fonts, shadows } from '../../../theme/tokens';
 
-const BG = 'linear-gradient(120deg,#FDEBF2 0%,#F9D3E2 55%,#F4B9CE 100%)';
+const BG = brand.heroPink;
 
 /** Left half of the login card: brand, headline, trust bullets and a floating look photo (md+). */
 export function LoginBrandPanel() {
@@ -38,11 +39,8 @@ export function LoginBrandPanel() {
           pointerEvents: 'none',
         }}
       />
-      <Box className="slidein" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: colors.primaryDeep, position: 'relative' }}>
-        <Icon name="hanger" size={28} color={colors.primaryDeep} strokeWidth={1.8} />
-        <Box component="span" sx={{ fontFamily: fonts.script, fontSize: { xs: 30, md: 36 }, lineHeight: 1, whiteSpace: 'nowrap' }}>
-          {BRAND_NAME}
-        </Box>
+      <Box className="slidein" sx={{ position: 'relative', alignSelf: 'flex-start', p: '6px 12px', borderRadius: '16px', background: colors.white, boxShadow: brand.cardShadow }}>
+        <img src={v2Images.logo} alt={BRAND_NAME} style={{ display: 'block', height: 52, width: 'auto' }} />
       </Box>
       <Box
         component="h1"
@@ -51,15 +49,15 @@ export function LoginBrandPanel() {
           m: 0,
           position: 'relative',
           fontFamily: fonts.heading,
-          fontWeight: 600,
+          fontWeight: 700,
           fontSize: { xs: 26, sm: 32, lg: 40 },
           lineHeight: 1.12,
-          color: colors.heading,
+          color: brand.heading,
         }}
       >
         {lead},
         <br />
-        <span style={{ color: colors.primary, fontStyle: 'italic' }}>{rest.join(', ')}</span>
+        <span style={{ color: brand.magenta, fontStyle: 'italic' }}>{rest.join(', ')}</span>
       </Box>
       <Box
         component="p"
@@ -92,7 +90,7 @@ export function LoginBrandPanel() {
               gap: { xs: 0.75, md: 1.5 },
               px: { xs: 1.25, md: 0 },
               py: { xs: 0.75, md: 0 },
-              borderRadius: '20px',
+              borderRadius: '18px',
               background: { xs: 'rgba(255,255,255,0.75)', md: 'transparent' },
             }}
           >
@@ -103,17 +101,17 @@ export function LoginBrandPanel() {
                 height: { xs: 'auto', md: 42 },
                 borderRadius: '12px',
                 background: { xs: 'transparent', md: colors.white },
-                boxShadow: { xs: 'none', md: shadows.lift },
+                boxShadow: { xs: 'none', md: brand.cardShadow },
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <Icon name={t.icon} size={18} color={colors.primary} />
+              <Icon name={t.icon} size={18} color={brand.magenta} />
             </Box>
             <span>
-              <Box component="b" sx={{ display: 'block', fontSize: { xs: 12.5, md: 15 }, color: colors.text, whiteSpace: 'nowrap' }}>
+              <Box component="b" sx={{ display: 'block', fontSize: { xs: 12.5, md: 15 }, color: brand.heading, whiteSpace: 'nowrap' }}>
                 {t.title}
               </Box>
               <Box component="span" sx={{ display: { xs: 'none', md: 'block' }, fontSize: 13, color: colors.textMuted }}>
@@ -133,7 +131,7 @@ export function LoginBrandPanel() {
             maxWidth: 260,
             aspectRatio: '4 / 5',
             objectFit: 'cover',
-            borderRadius: 22,
+            borderRadius: 18,
             border: `6px solid ${colors.white}`,
             boxShadow: shadows.floating,
           }}

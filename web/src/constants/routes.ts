@@ -15,6 +15,17 @@ export const ROUTES = {
   ACCOUNT_SECTION: '/account/:section',
   LOGIN: '/login',
   LOGOUT: '/logout',
+  /* Phone-width redesign (web/design/mobile-v2): tailoring hub + Shop Dresses. */
+  TAILORING: '/tailoring',
+  SHOP: '/shop',
+  SHOP_CATEGORY: '/shop/category/:categoryId',
+  PRODUCT: '/shop/product/:productId',
+  CART: '/cart',
+  CHECKOUT: '/checkout',
+  SHOP_ORDER: '/shop/orders/:orderId',
+  SEARCH: '/search',
+  /** Saved (wishlisted) dresses. */
+  SAVED: '/saved',
   NOT_FOUND: '*',
 } as const;
 
@@ -26,6 +37,11 @@ export const paths = {
   boutiques: '/boutiques',
   boutiquesFor: (style: string) => `/boutiques?style=${encodeURIComponent(style)}`,
   boutique: (id: string) => `/boutiques/${id}`,
+  /** Boutique page on the Services tab; `style` (picked on Book Tailor) is preselected there. */
+  boutiqueServices: (id: string, style?: string | null) =>
+    `/boutiques/${id}?tab=services${style ? `&style=${encodeURIComponent(style)}` : ''}`,
+  /** Boutique page on the Photos tab (design gallery). */
+  boutiquePhotos: (id: string) => `/boutiques/${id}?tab=photos`,
   festive: '/festive',
   book: '/book',
   bookReview: '/book/review',
@@ -37,5 +53,17 @@ export const paths = {
   trackLatest: '/track',
   account: (section?: AccountSection) => (section ? `/account/${section}` : '/account'),
   logout: '/logout',
+  /** Book Tailor — step 1 "Select Tailor" (optional `?style=`). */
+  tailoring: '/tailoring',
+  tailoringFor: (style: string) => `/tailoring?style=${encodeURIComponent(style)}`,
+  shop: '/shop',
+  /** `all` = every product ("View All"). */
+  shopCategory: (categoryId: string) => `/shop/category/${categoryId}`,
+  product: (productId: string) => `/shop/product/${productId}`,
+  cart: '/cart',
+  checkout: '/checkout',
+  shopOrder: (orderId: string) => `/shop/orders/${orderId}`,
+  saved: '/saved',
+  search: (q?: string) => (q ? `/search?q=${encodeURIComponent(q)}` : '/search'),
   login: (redirectTo?: string) => (redirectTo ? `/login?next=${encodeURIComponent(redirectTo)}` : '/login'),
 } as const;

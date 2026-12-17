@@ -1,5 +1,6 @@
 import { Box } from '@mui/material';
-import { Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { Button } from '../../components/common';
 import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
@@ -18,8 +19,14 @@ export function BookingFlow() {
   const { summary } = useBooking();
   const empty = useEmptyCartGuard();
   const { boutique } = summary;
+  const { hash } = useLocation();
 
-  if (empty) return <Navigate to={paths.boutique(boutique.id)} replace />;
+  // "Change" / "Edit" on the review page link to /book#schedule and /book#design: jump there once the page has rendered.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
+
+  if (empty) return <Navigate to={paths.boutiqueServices(boutique.id)} replace />;
 
   return (
     <>

@@ -4,7 +4,7 @@ import { Button } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { ADDRESS_LABELS, PINCODE_PATTERN } from '../../../data/account';
-import { fonts } from '../../../theme/tokens';
+import { brand, fonts } from '../../../theme/tokens';
 import type { Address } from '../../../types/models';
 
 type Props = {
@@ -38,7 +38,7 @@ export function AddressDialog({ address, isNew, onClose, onSave }: Props) {
       maxWidth="sm"
       slotProps={{ paper: { sx: { borderRadius: '22px', m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: undefined } } } }}
     >
-      <DialogTitle id={titleId} sx={{ fontFamily: fonts.heading, fontWeight: 600, fontSize: 22 }}>
+      <DialogTitle id={titleId} sx={{ fontFamily: fonts.heading, fontWeight: 700, fontSize: 24, color: brand.heading }}>
         {isNew ? 'Add address' : `Edit ${address.label.toLowerCase()} address`}
       </DialogTitle>
       <DialogContent>

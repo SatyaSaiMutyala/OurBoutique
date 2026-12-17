@@ -6,10 +6,10 @@ import { FadeInUp } from '../../components/animations';
 import { ResponsiveGrid, Screen } from '../../components/layout';
 import { BoutiqueCard, HomeHeader, OrderStatusBanner, PromoBanner } from '../../components/home';
 import { useSnackbar } from '../../components/feedback';
-import { boutiques, currentUser, homeAddress, promoSlides, quickActions, stitchingCategories } from '../../data';
+import { boutiques, currentUser, promoSlides, quickActions, stitchingCategories } from '../../data';
 import type { QuickAction } from '../../data/home';
 import { Routes, type MainTabScreenProps } from '../../navigation';
-import { useOrders } from '../../store';
+import { useAccount, useOrders } from '../../store';
 import { formatINR } from '../../utils/format';
 import { orderStage, orderTotal, pickSpotlightOrder, stageIndex, workProgress } from '../../utils/orders';
 import type { Order } from '../../types/models';
@@ -42,10 +42,12 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const { select } = useResponsive();
   const { showSnackbar } = useSnackbar();
   const { orders } = useOrders();
+  const { profile, selectedAddress } = useAccount();
   const spotlight = pickSpotlightOrder(orders);
 
   const goBoutiques = () => navigation.navigate(Routes.Boutiques);
-  const goTrack = () => spotlight && navigation.navigate(Routes.TrackOrder, { orderId: spotlight.id });
+  const goTrack = () =>
+    spotlight ? navigation.navigate(Routes.TrackOrder, { orderId: spotlight.id }) : navigation.navigate(Routes.Orders);
   const onSpotlightPress = () => {
     if (!spotlight) return;
     if (orderStage(spotlight) === 'paymentDue') navigation.navigate(Routes.Payment, { orderId: spotlight.id });
@@ -55,7 +57,8 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const onQuickAction = (action: QuickAction) => {
     switch (action.id) {
       case 'home-visit':
-        return navigation.navigate(Routes.ScheduleVisit);
+        // A home visit is booked with a boutique — pick one first.
+        return navigation.navigate(Routes.Boutiques);
       case 'upload-design':
         return navigation.navigate(Routes.ChooseDesign);
       case 'measurements':
@@ -69,13 +72,13 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
     <Screen
       header={
         <HomeHeader
-          user={currentUser}
-          address={homeAddress}
-          hasNotifications
+          user={{ ...currentUser, name: profile.name }}
+          address={selectedAddress}
+          hasNotifications={!!spotlight}
           onAvatarPress={() => navigation.navigate(Routes.Account)}
-          onLocationPress={() => navigation.navigate(Routes.SetLocation)}
+          onLocationPress={() => navigation.navigate(Routes.Addresses, { pick: true })}
           onNotificationsPress={goTrack}
-          onHelpPress={() => showSnackbar({ message: 'Help & support is coming soon', type: 'info' })}
+          onHelpPress={() => navigation.navigate(Routes.Help)}
           onSearchPress={goBoutiques}
           onVoicePress={() => showSnackbar({ message: 'Voice search is coming soon', type: 'info' })}
         />
@@ -109,7 +112,10 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
         </ResponsiveGrid>
       </Section>
 
-      <PromoBanner slides={promoSlides} onPress={goBoutiques} />
+      <PromoBanner
+        slides={promoSlides}
+        onPress={slide => navigation.navigate(Routes.Boutiques, slide.id === 'fastrack' ? { category: 'fastrack' } : undefined)}
+      />
 
       <Section title="Quick actions" animateIndex={1}>
         <ResponsiveGrid columns={4} rowGap={18}>

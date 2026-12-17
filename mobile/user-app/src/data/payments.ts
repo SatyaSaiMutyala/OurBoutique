@@ -35,7 +35,10 @@ export const paymentMethods: PaymentMethod[] = [
 export function bookingSummaryRows(order: Order) {
   return [
     { label: 'Order ID', value: `#${order.id}` },
+    { label: 'Services', value: order.item },
+    ...(order.design ? [{ label: 'Design', value: order.design }] : []),
     { label: 'Home visit', value: `${order.visit.date} · ${order.visit.time}` },
+    ...(order.coupon ? [{ label: 'Coupon', value: order.coupon }] : []),
     { label: 'Estimated amount', value: formatINR(orderTotal(order)) },
     { label: 'Payment', value: 'After measurements' },
   ];

@@ -66,7 +66,7 @@ export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'
         return [{ ...track, primary: true }, invoice];
       case 'delivered':
         return order.rated
-          ? [{ label: 'Reorder', primary: true, onPress: () => navigation.navigate(Routes.Boutiques) }, invoice]
+          ? [{ label: 'Reorder', primary: true, onPress: () => navigation.navigate(Routes.BoutiqueDetail, { boutiqueId: order.boutiqueId }) }, invoice]
           : [{ label: 'Rate', primary: true, onPress: () => navigation.navigate(Routes.DeliveredRate, { orderId: order.id }) }, invoice];
     }
   };
@@ -81,7 +81,12 @@ export default function OrdersScreen({ navigation }: MainTabScreenProps<'Orders'
           <IconButton
             icon="filter"
             accessibilityLabel="Filter"
-            onPress={() => showSnackbar({ message: 'Filters coming soon', type: 'info' })}
+            onPress={() => {
+              // Cycles All → Active → Completed (same as the tabs below).
+              const next: OrdersFilter = filter === 'all' ? 'active' : filter === 'active' ? 'completed' : 'all';
+              setFilter(next);
+              showSnackbar({ message: `Showing ${next === 'all' ? 'all' : next} orders`, type: 'info' });
+            }}
           />
         }
       />

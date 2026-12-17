@@ -3,13 +3,16 @@ import { useSnackbar } from '../components/feedback';
 import { DEMO_PARTNER_ACCEPTS_AFTER_MS, NEXT_ORDER_NUMBER, nextStatus, type OrderEvent } from '../contract';
 import { seedOrders } from '../data/orders';
 import type { Order } from '../types/models';
-import { buildBookingOrder, type BookingDraft } from './bookingDraft';
+import { formatINR } from '../utils/format';
+import { orderTotal } from '../utils/orders';
+import { buildBookingOrder, type BookingContext, type BookingDraft } from './bookingDraft';
+import { demoPartnerStep, demoVisitMeasurements } from './demo';
 
 type OrdersContextValue = {
   orders: Order[];
   getOrder: (id: string) => Order | undefined;
   /** Free booking — creates a `request` order from the draft. Returns the new id, or null for an empty cart. */
-  createBooking: (draft: BookingDraft) => string | null;
+  createBooking: (draft: BookingDraft, context?: BookingContext) => string | null;
   /** Customer pays the full bill after measurements (`customerPay` → fabricCollected). False if not allowed. */
   payForOrder: (id: string) => boolean;
   /** `customerConfirmDelivery` → delivered. False if not allowed. */
@@ -35,6 +38,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const ordersRef = useRef<Order[]>(seedOrders);
   const nextNumber = useRef(NEXT_ORDER_NUMBER);
   const acceptTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // Orders booked in this session walk the full demo journey (sample orders keep their snapshot).
+  const sessionOrders = useRef(new Map<string, string>());
+  const partnerTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const commit = useCallback((next: Order[]) => {
     ordersRef.current = next;
@@ -57,10 +63,11 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const getOrder = useCallback((id: string) => orders.find(o => o.id === id), [orders]);
 
   const createBooking = useCallback(
-    (draft: BookingDraft) => {
-      const order = buildBookingOrder(draft, nextNumber.current, nowStamp());
+    (draft: BookingDraft, context?: BookingContext) => {
+      const order = buildBookingOrder(draft, nextNumber.current, nowStamp(), context);
       if (!order) return null;
       nextNumber.current += 1;
+      sessionOrders.current.set(order.id, order.details.split(' · ')[0]);
       commit([order, ...ordersRef.current]);
       return order.id;
     },
@@ -120,11 +127,57 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     });
   }, [orders, apply, showSnackbar]);
 
+  // Demo (session bookings only): the tailor visits & measures, then works through the stages and hands over.
   useEffect(() => {
-    const timers = acceptTimers.current;
+    const timers = partnerTimers.current;
+    const due = new Map<string, Order>();
+    orders.forEach(o => {
+      if (sessionOrders.current.has(o.id) && demoPartnerStep(o.status)) due.set(`${o.id}:${o.status}`, o);
+    });
+    timers.forEach((timer, key) => {
+      if (!due.has(key)) {
+        clearTimeout(timer);
+        timers.delete(key);
+      }
+    });
+    due.forEach((order, key) => {
+      const step = demoPartnerStep(order.status);
+      if (timers.has(key) || !step) return;
+      timers.set(
+        key,
+        setTimeout(() => {
+          timers.delete(key);
+          const updated = apply(order.id, step.event, o => {
+            if (step.event.type === 'partnerSubmitMeasurements') {
+              return { measurements: demoVisitMeasurements(o, sessionOrders.current.get(o.id) ?? 'Me') };
+            }
+            if (step.event.type === 'partnerHandover') {
+              return { deliveryAgent: 'Ramesh', deliveryEtaMins: 20, outForDeliveryAt: nowStamp() };
+            }
+            return {};
+          });
+          if (!updated) return;
+          if (updated.status === 'awaitingPayment') {
+            showSnackbar({
+              message: `${updated.tailor.name} took your measurements · pay ${formatINR(orderTotal(updated))} to start stitching`,
+              type: 'success',
+            });
+          } else if (updated.status === 'outForDelivery') {
+            showSnackbar({ message: `#${updated.id} is out for delivery · arriving in ~20 mins`, type: 'success' });
+          }
+        }, step.afterMs),
+      );
+    });
+  }, [orders, apply, showSnackbar]);
+
+  useEffect(() => {
+    const accept = acceptTimers.current;
+    const partner = partnerTimers.current;
     return () => {
-      timers.forEach(clearTimeout);
-      timers.clear();
+      [accept, partner].forEach(timers => {
+        timers.forEach(clearTimeout);
+        timers.clear();
+      });
     };
   }, []);
 

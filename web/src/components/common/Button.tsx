@@ -1,31 +1,31 @@
 import type { CSSProperties, MouseEventHandler, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { colors, gradients, shadows } from '../../theme/tokens';
+import { brand, colors, gradients, shadows } from '../../theme/tokens';
 import { Icon, type IconName } from './Icon';
 
 export type ButtonVariant =
-  /** Plum gradient — main CTA. */
+  /** Solid plum pill — main CTA (PillButton solid). */
   | 'primary'
-  /** Pink (#F9A1BA) on dark/gradient banners. */
+  /** Soft pink pill (nav-pill tint) — on dark/gradient banners. */
   | 'pink'
-  /** Translucent white with plum outline. */
+  /** White pill with magenta outline (PillButton outline, "Explore Store"). */
   | 'outline'
-  /** Transparent with white outline (on dark banners). */
+  /** Transparent pill with white outline (on dark banners). */
   | 'ghostLight'
-  /** Solid purple — payment CTA. */
+  /** Payment CTA — same solid plum pill. */
   | 'purple';
 
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 
-/** Heights used in the design: 44 · 46/52 · 54 · 56. */
-const HEIGHT: Record<ButtonSize, number> = { sm: 44, md: 48, lg: 54, xl: 56 };
+/** Pill heights (desktop scale of PillButton sm/md/lg). */
+const HEIGHT: Record<ButtonSize, number> = { sm: 42, md: 46, lg: 52, xl: 56 };
 
 const VARIANT: Record<ButtonVariant, CSSProperties> = {
-  primary: { background: gradients.primaryButton, color: colors.white, boxShadow: shadows.buttonStrong },
-  pink: { background: colors.pink400, color: '#3A0B22' },
-  outline: { background: 'rgba(255,255,255,0.7)', color: colors.primary, border: `1.5px solid ${colors.primary}` },
-  ghostLight: { background: 'transparent', color: colors.white, border: '2px solid rgba(255,255,255,0.92)' },
-  purple: { background: colors.purple, color: colors.white, boxShadow: '0 10px 22px rgba(102,40,140,0.3)' },
+  primary: { background: gradients.primaryButton, color: colors.white, boxShadow: shadows.button },
+  pink: { background: brand.navPill, color: brand.plum },
+  outline: { background: colors.white, color: brand.plum, border: `1.5px solid ${brand.magenta}` },
+  ghostLight: { background: 'transparent', color: colors.white, border: '1.5px solid rgba(255,255,255,0.92)' },
+  purple: { background: gradients.primaryButton, color: colors.white, boxShadow: shadows.buttonStrong },
 };
 
 export type ButtonProps = {
@@ -50,7 +50,7 @@ export type ButtonProps = {
   'aria-label'?: string;
 };
 
-/** The design's button: 12px radius, 700 weight, `press` hover/active motion. */
+/** The redesign's pill button (same look as the brand kit's PillButton): 999px radius, 600 weight, `press` motion. */
 export function Button({
   children,
   variant = 'primary',
@@ -76,11 +76,11 @@ export function Button({
     justifyContent: 'center',
     gap: 10,
     height: HEIGHT[size],
-    padding: '0 26px',
-    borderRadius: 12,
+    padding: size === 'sm' ? '0 20px' : '0 28px',
+    borderRadius: 999,
     border: 'none',
     fontSize: size === 'sm' ? 14 : 16,
-    fontWeight: 700,
+    fontWeight: 600,
     letterSpacing: 0.1,
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.55 : 1,

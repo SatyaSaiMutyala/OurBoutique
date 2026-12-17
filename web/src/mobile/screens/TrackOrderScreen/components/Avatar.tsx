@@ -3,7 +3,7 @@ import { app } from '../../../theme';
 
 type Props = {
   src: string;
-  /** Design size in px. */
+  /** Size in px. */
   size?: number;
   /** Ring around the photo. */
   borderColor?: string;
@@ -12,7 +12,7 @@ type Props = {
   style?: CSSProperties;
 };
 
-/** Round photo — the app's <Avatar>. Decorative by default. */
+/** Round photo. Decorative by default. */
 export function Avatar({ src, size = 40, borderColor, borderWidth = 2, alt = '', style }: Props) {
   return (
     <img
@@ -26,7 +26,7 @@ export function Avatar({ src, size = 40, borderColor, borderWidth = 2, alt = '',
         flex: `0 0 ${size}px`,
         borderRadius: '50%',
         objectFit: 'cover',
-        background: app.colors.tintPink,
+        background: app.brand.chipTile,
         border: borderColor ? `${borderWidth}px solid ${borderColor}` : 'none',
         boxSizing: 'border-box',
         display: 'block',

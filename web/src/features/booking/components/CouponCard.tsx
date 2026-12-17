@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { Button, Card, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { useBooking } from '../../../store';
-import { colors } from '../../../theme/tokens';
+import { brand, colors } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 
 const removeLinkStyle = {
@@ -92,7 +92,7 @@ export function CouponCard() {
               height: 48,
               padding: '0 14px',
               borderRadius: 12,
-              border: `1px solid ${colors.border}`,
+              border: `1px solid ${brand.cardBorder}`,
               fontSize: 15,
               color: colors.text,
               letterSpacing: 0.5,

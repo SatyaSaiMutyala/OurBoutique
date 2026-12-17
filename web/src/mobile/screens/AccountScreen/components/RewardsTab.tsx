@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useMediaQuery } from '@mui/material';
 import { useSnackbar } from '../../../../components/feedback';
 import { useAuth } from '../../../../store';
+import { paths } from '../../../../constants/routes';
 import { formatINR } from '../../../../utils/format';
 import { AppHeader, AppScreen } from '../../../components';
+import { app } from '../../../theme';
 import { referralOffer, scratchCards as initialCards } from './accountScreenData';
 import { AppSection } from './AppSection';
 import { ReferralBanner } from './ReferralBanner';
@@ -13,7 +15,7 @@ import { fadeInUp } from './tokens';
 
 const shareText = (code: string) => `Get ₹100 off your first stitching order on My Style Boutique with my code ${code}.`;
 
-/** Rewards tab root (RN screens/Rewards): stats header · scratch cards · referral strip. */
+/** /account/rewards: stat tiles · scratch cards · referral strip. */
 export function RewardsTab() {
   const { user } = useAuth();
   const { showSuccess, showInfo } = useSnackbar();
@@ -49,19 +51,14 @@ export function RewardsTab() {
     }
   };
 
-  const header = (
-    <AppHeader title="Rewards" showBack={false} large>
-      <div className={fadeInUp()} style={{ display: 'flex', gap: 10, padding: '0 16px 18px' }}>
+  return (
+    <AppScreen header={<AppHeader title="Rewards" subtitle="Scratch cards & referrals" backTo={paths.account()} />} padding="4px 0 28px">
+      <div className={fadeInUp()} style={{ display: 'flex', gap: 8, padding: `0 ${app.brand.gutter}px` }}>
         <StatCard value={formatINR(totalWon)} label="Total won" />
-        <StatCard value={String(toScratch)} label="To scratch" />
+        <StatCard value={String(toScratch)} label="To scratch" tint={app.brand.pinkCard} />
         <StatCard value={code} label="Refer code" />
       </div>
-    </AppHeader>
-  );
-
-  return (
-    <AppScreen header={header} padding={0}>
-      <AppSection title="Scratch cards" first>
+      <AppSection title="Scratch cards" card={false} animateIndex={1}>
         <ul
           style={{
             listStyle: 'none',
@@ -85,7 +82,7 @@ export function RewardsTab() {
           ))}
         </ul>
       </AppSection>
-      <div className={fadeInUp(1)} style={{ marginTop: 8 }}>
+      <div className={fadeInUp(3)} style={{ margin: `20px ${app.brand.gutter}px 0` }}>
         <ReferralBanner
           title={referralOffer.title}
           subtitle={referralOffer.subtitle}

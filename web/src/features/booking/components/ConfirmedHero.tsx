@@ -3,12 +3,10 @@ import { images } from '../../../assets/images';
 import { Button, Icon } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { paths } from '../../../constants/routes';
-import { colors, fonts } from '../../../theme/tokens';
+import { brand, colors, fonts } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { customerStage } from '../../../utils/orders';
 import { Confetti } from './Confetti';
-
-const HERO_GRADIENT = `linear-gradient(160deg,${colors.primaryBright} 0%,${colors.primaryDeep} 70%,${colors.wine} 100%)`;
 
 type Props = {
   order: Order;
@@ -16,6 +14,8 @@ type Props = {
   userName: string;
   onDownloadReceipt: () => void;
   onCopyCode: () => void;
+  /** WhatsApp chat with the boutique. */
+  onChat: () => void;
 };
 
 /**
@@ -23,7 +23,7 @@ type Props = {
  * While the boutique hasn't accepted yet the headline says the request was sent; it switches to
  * "Booking confirmed" as soon as the order is accepted.
  */
-export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt, onCopyCode }: Props) {
+export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt, onCopyCode, onChat }: Props) {
   const tailorFirstName = order.tailor.name.split(' ')[0];
   const stage = customerStage(order);
   const headline =
@@ -33,14 +33,14 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
         ? 'Booking cancelled'
         : `Booking confirmed, ${userName}!`;
   return (
-    <Box component="section" sx={{ position: 'relative', background: HERO_GRADIENT, color: colors.white, overflow: 'hidden' }}>
+    <Box component="section" sx={{ position: 'relative', background: brand.heroPink, color: brand.heading, overflow: 'hidden' }}>
       <Confetti />
       <Box className="wrap" sx={{ position: 'relative', pt: { xs: 5, md: 7.5 }, pb: { xs: 5, md: 7.5 } }}>
         <GridContainer spacing={5} sx={{ alignItems: 'center' }}>
           <GridItem size={{ xs: 12, md: 7, lg: 6 }} sx={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
             <div style={{ position: 'relative', width: 90, height: 90, flexShrink: 0 }}>
-              <span className="ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: colors.white }} />
-              <span className="ring2" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: colors.white }} />
+              <span className="ring" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: brand.navPill }} />
+              <span className="ring2" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: brand.navPill }} />
               <div
                 className="pop"
                 style={{
@@ -48,14 +48,14 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                   width: 90,
                   height: 90,
                   borderRadius: '50%',
-                  background: colors.white,
+                  background: brand.plum,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 12px 28px rgba(228,90,132,0.35)',
+                  boxShadow: '0 12px 28px rgba(110,10,94,0.3)',
                 }}
               >
-                <svg width="45" height="45" viewBox="0 0 24 24" fill="none" stroke={colors.primary} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="45" height="45" viewBox="0 0 24 24" fill="none" stroke={colors.white} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path className="draw" d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
               </div>
@@ -63,11 +63,11 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
             <Box
               component="h1"
               className="fu d2"
-              sx={{ m: '8px 0 0', fontFamily: fonts.heading, fontSize: { xs: 32, sm: 40, lg: 48 }, fontWeight: 600, lineHeight: 1.2 }}
+              sx={{ m: '8px 0 0', fontFamily: fonts.heading, fontSize: { xs: 32, sm: 40, lg: 48 }, fontWeight: 700, lineHeight: 1.2, color: brand.heading }}
             >
               {headline}
             </Box>
-            <Box component="p" className="fu d3" sx={{ m: 0, fontSize: { xs: 16, sm: 18 }, opacity: 0.9, lineHeight: 1.6 }}>
+            <Box component="p" className="fu d3" sx={{ m: 0, fontSize: { xs: 16, sm: 18 }, color: colors.textBody, lineHeight: 1.6 }}>
               {stage === 'cancelled' ? (
                 <>
                   Order <b>#{order.id}</b> · Nothing was charged.
@@ -78,8 +78,8 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                   will visit you on{' '}
                   <b>
                     {order.visit.date} at {order.visit.time}
-                  </b>
-                  .
+                  </b>{' '}
+                  at {order.visit.address}.
                 </>
               )}
             </Box>
@@ -88,19 +88,27 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                 component="p"
                 role="status"
                 className="fu d3"
-                sx={{ m: 0, display: 'flex', alignItems: 'center', gap: 1, fontSize: { xs: 15, sm: 16 }, fontWeight: 600 }}
+                sx={{ m: 0, display: 'flex', alignItems: 'center', gap: 1, fontSize: { xs: 15, sm: 16 }, fontWeight: 600, color: brand.magenta }}
               >
-                <Icon name="clock" size={18} color={colors.white} />
+                <Icon name="clock" size={18} color={brand.magenta} />
                 Waiting for {boutiqueName} to accept — usually under 15 minutes.
               </Box>
             )}
             <div className="fu d4" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Button variant="pink" size="md" to={paths.track(order.id)} endIcon="chevronRight" style={{ height: 52 }}>
+              <Button size="lg" to={paths.track(order.id)} endIcon="arrowRight" shine>
                 Track order
               </Button>
-              <Button variant="ghostLight" size="md" onClick={onDownloadReceipt} endIcon="download" style={{ height: 52 }}>
+              <Button variant="outline" size="lg" onClick={onDownloadReceipt} endIcon="download">
                 Download receipt
               </Button>
+              <Button variant="outline" size="lg" to={paths.account('orders')} endIcon="chevronRight">
+                My orders
+              </Button>
+              {stage !== 'cancelled' && (
+                <Button variant="outline" size="lg" onClick={onChat} endIcon="messageCircle">
+                  Chat with boutique
+                </Button>
+              )}
             </div>
           </GridItem>
 
@@ -117,7 +125,7 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                   borderRadius: '160px 160px 26px 26px',
                   objectFit: 'cover',
                   objectPosition: 'top',
-                  border: '8px solid rgba(255,255,255,0.25)',
+                  border: `8px solid ${colors.white}`,
                 }}
               />
               <Box
@@ -130,12 +138,13 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                   borderRadius: '18px',
                   background: colors.white,
                   color: colors.text,
-                  boxShadow: '0 18px 40px rgba(0,0,0,0.25)',
+                  boxShadow: brand.cardShadowHover,
+                  border: `1px solid ${brand.cardBorder}`,
                 }}
               >
                 <div style={{ fontSize: 12, color: colors.textMuted }}>Your visit code</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <b style={{ fontSize: 28, letterSpacing: 5, color: colors.primaryDeep }}>{order.visit.code}</b>
+                  <b style={{ fontSize: 28, letterSpacing: 5, color: brand.plum }}>{order.visit.code}</b>
                   <button
                     type="button"
                     onClick={onCopyCode}
@@ -146,7 +155,7 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                       height: 32,
                       borderRadius: 10,
                       border: 'none',
-                      background: colors.tintPink,
+                      background: brand.navPill,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

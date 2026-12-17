@@ -4,42 +4,42 @@
  */
 export const colors = {
   /* Brand */
-  primary: '#8E1655',
-  primaryDeep: '#7A0A4E',
-  primaryBright: '#A3196A',
-  accent: '#E45A84',
-  accentDeep: '#B4184E',
-  heart: '#E0245E',
-  heading: '#3B0A23',
+  primary: '#6E0A5E',
+  primaryDeep: '#4A0840',
+  primaryBright: '#8E0A78',
+  accent: '#C2187E',
+  accentDeep: '#A0156E',
+  heart: '#E5197C',
+  heading: '#3B0A36',
 
   /* Text */
-  text: '#2B1630',
+  text: '#1F1420',
   textBody: '#4A3A4F',
-  textMuted: '#6E5A72',
+  textMuted: '#5B4A5C',
   textFaint: '#A796AA',
 
   /* Surfaces */
   white: '#FFFFFF',
-  page: '#FFF9FB',
-  body: '#FBE6F0',
-  tint: '#FDEFF4',
-  tintSoft: '#FFF5F9',
-  tintSoftAlt: '#FFF7FA',
-  tintPink: '#FBE3EE',
-  tintMuted: '#FBF1F6',
+  page: '#FFFFFF',
+  body: '#FFFFFF',
+  tint: '#FCF4FD',
+  tintSoft: '#FDF8FD',
+  tintSoftAlt: '#FBF6FB',
+  tintPink: '#FCD9EA',
+  tintMuted: '#F9EEF8',
   tintDisabled: '#F6F0F3',
 
   /* Lines */
-  border: '#F1D9E4',
-  borderStrong: '#E7CFDB',
-  borderAccent: '#E7A6BE',
+  border: '#EFE1F0',
+  borderStrong: '#E4D3E6',
+  borderAccent: '#E2A6CF',
   borderMuted: '#C9B4C3',
 
   /* Pinks */
-  pink100: '#F7E6EE',
-  pink200: '#F3CADB',
-  pink300: '#F3B9D2',
-  pink400: '#F9A1BA',
+  pink100: '#F9E8F6',
+  pink200: '#F3CDE6',
+  pink300: '#EFB6DA',
+  pink400: '#F29BCB',
 
   /* Status / accents */
   success: '#22894D',
@@ -58,10 +58,10 @@ export const colors = {
   blue: '#5B8DEF',
 
   /* Footer / dark */
-  footerTop: '#5E0C33',
-  footerBottom: '#3B0721',
-  darkPlum: '#2B0A1D',
-  wine: '#660C33',
+  footerTop: '#5A0A4D',
+  footerBottom: '#3B0A36',
+  darkPlum: '#2A0826',
+  wine: '#6E0A5E',
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -69,19 +69,19 @@ export type ColorToken = keyof typeof colors;
 export const gradients = {
   primaryButton: `linear-gradient(180deg,${colors.primaryBright} 0%,${colors.primaryDeep} 100%)`,
   footer: `linear-gradient(180deg,${colors.footerTop} 0%,${colors.footerBottom} 100%)`,
-  pinkBanner: 'linear-gradient(105deg,#E57B9D 0%,#F2A9BF 60%,#F6C3D2 100%)',
+  pinkBanner: 'linear-gradient(100deg,#FCE7F1 0%,#F8D8E8 100%)',
   violet: `linear-gradient(90deg,${colors.violet} 0%,${colors.violetSoft} 100%)`,
-  lookOverlay: 'linear-gradient(180deg,transparent,rgba(60,8,38,.85))',
+  lookOverlay: 'linear-gradient(180deg,transparent,rgba(59,10,54,.85))',
 } as const;
 
 export const shadows = {
-  header: '0 6px 20px rgba(122,10,78,0.05)',
-  button: '0 8px 18px rgba(122,10,78,0.25)',
-  buttonStrong: '0 8px 18px rgba(122,10,78,0.28)',
-  card: '0 18px 40px rgba(122,10,78,0.08)',
-  cardHover: '0 18px 40px rgba(122,10,78,.16)',
-  lift: '0 10px 24px rgba(122,10,78,.14)',
-  floating: '0 20px 44px rgba(122,10,78,0.16)',
+  header: '0 6px 20px rgba(110,10,94,0.05)',
+  button: '0 8px 18px rgba(110,10,94,0.25)',
+  buttonStrong: '0 8px 18px rgba(110,10,94,0.28)',
+  card: '0 18px 40px rgba(110,10,94,0.08)',
+  cardHover: '0 18px 40px rgba(110,10,94,.16)',
+  lift: '0 10px 24px rgba(110,10,94,.14)',
+  floating: '0 20px 44px rgba(110,10,94,0.16)',
 } as const;
 
 export const fonts = {
@@ -99,6 +99,35 @@ export const radii = {
   panel: 24,
   hero: 28,
   pill: 999,
+} as const;
+
+/**
+ * Redesign v2 (web/design/mobile-v2) — the same brand language on phone and desktop:
+ * plum headings + pills, magenta links, lavender/pink cards, peach/pink hero gradients.
+ */
+export const brand = {
+  plum: '#6E0A5E',
+  plumDeep: '#4A0840',
+  heading: '#3B0A36',
+  magenta: '#C2187E',
+  badge: '#E5197C',
+  navActive: '#8E0A78',
+  navPill: '#FCD9EA',
+  lavenderCard: '#FCF4FD',
+  pinkCard: '#FDE4F0',
+  cardBorder: '#EFE1F0',
+  chipTile: '#F9E8F6',
+  tagBg: '#FBE3F2',
+  tagText: '#A0156E',
+  productBg: '#F8F3EF',
+  divider: '#EEE7EF',
+  verified: '#1E2A44',
+  star: '#F5B800',
+  heroPeach: 'linear-gradient(100deg,#FCE6D6 0%,#FAE9E1 55%,#F7E3DC 100%)',
+  heroPink: 'linear-gradient(100deg,#FCE7F1 0%,#F8D8E8 100%)',
+  promoLavender: 'linear-gradient(100deg,#F8E9FB 0%,#F3DDF6 100%)',
+  cardShadow: '0 2px 10px rgba(110,10,94,0.06)',
+  cardShadowHover: '0 14px 32px rgba(110,10,94,0.12)',
 } as const;
 
 /** Max content width of `.wrap` in the design. */

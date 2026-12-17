@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSnackbar } from '../../../components/feedback';
-import { colors, gradients } from '../../../theme/tokens';
+import { brand, colors, gradients } from '../../../theme/tokens';
 import { scratchRewardFor } from '../utils/rewards';
 
 const tile = {
@@ -28,7 +28,7 @@ export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string;
   return (
     <div
       className={`${className} shine`}
-      style={{ position: 'relative', borderRadius: 22, padding: 22, background: gradients.violet, color: colors.white, overflow: 'hidden' }}
+      style={{ position: 'relative', borderRadius: 18, padding: 22, background: gradients.primaryButton, color: colors.white, overflow: 'hidden', boxShadow: brand.cardShadowHover }}
     >
       <b style={{ fontSize: 18 }}>{revealed ? 'You won!' : 'Scratch card unlocked!'}</b>
       <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>
@@ -36,7 +36,7 @@ export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string;
       </div>
       <div style={{ marginTop: 16 }} aria-live="polite">
         {revealed ? (
-          <div className="pop" style={{ ...tile, background: colors.white, color: colors.primaryDeep }}>
+          <div className="pop" style={{ ...tile, background: colors.white, color: brand.plum }}>
             <span style={{ fontSize: 30, lineHeight: 1.1 }}>{reward.headline}</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: colors.textMuted }}>{reward.caption}</span>
           </div>

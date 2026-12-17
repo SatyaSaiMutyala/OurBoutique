@@ -3,7 +3,7 @@ import { Icon, type IconName } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import { newId } from '../../../../features/account/components/accountUtils';
 import { AddressDialog } from '../../../../features/account/components/AddressDialog';
-import { addresses as initialAddresses } from '../../../../data/user';
+import { useAddresses } from '../../../../store';
 import type { Address } from '../../../../types/models';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
@@ -22,7 +22,7 @@ const blank = (): Address => ({ id: newId('addr'), label: 'Home', line1: '', are
 /** /account/addresses — saved addresses with Add / Edit / Set default / Delete. */
 export function AddressesPage() {
   const { showSuccess } = useSnackbar();
-  const [list, setList] = useState(() => initialAddresses.map(a => ({ ...a })));
+  const { addresses: list, setAddresses: setList } = useAddresses();
   const [editing, setEditing] = useState<Editing>(null);
 
   const save = (a: Address) => {
@@ -53,15 +53,15 @@ export function AddressesPage() {
               style={{
                 display: 'flex',
                 gap: 14,
-                padding: '14px 16px',
-                borderTop: i > 0 ? `1px solid ${app.colors.border}` : undefined,
-                background: a.isDefault ? app.colors.surfaceSelected : app.colors.surface,
+                padding: '14px',
+                borderTop: i > 0 ? `1px solid ${app.brand.divider}` : undefined,
+                background: a.isDefault ? app.brand.lavenderCard : '#fff',
               }}
             >
-              <IconTile icon={LABEL_ICON[a.label]} size={44} radius={14} iconSize={22} />
+              <IconTile icon={LABEL_ICON[a.label]} size={42} radius={12} iconSize={21} tint={a.isDefault ? '#fff' : undefined} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <AppText as="h2" size={15} weight="bold">
+                  <AppText as="h2" size={15} weight="bold" color={app.brand.text}>
                     {a.label}
                   </AppText>
                   {a.isDefault && (
@@ -114,7 +114,7 @@ export function AddressesPage() {
           )}
         </ul>
       </AppSection>
-      <AppSection animateIndex={2}>
+      <AppSection card={false} animateIndex={2}>
         <DashedAddButton label="Add address" onClick={() => setEditing({ address: blank(), isNew: true })} />
       </AppSection>
       {editing && <AddressDialog address={editing.address} isNew={editing.isNew} onClose={() => setEditing(null)} onSave={save} />}

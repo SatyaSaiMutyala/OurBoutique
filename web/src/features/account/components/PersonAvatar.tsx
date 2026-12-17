@@ -1,4 +1,4 @@
-import { colors } from '../../../theme/tokens';
+import { brand } from '../../../theme/tokens';
 import { initials } from './accountUtils';
 
 type Props = { name: string; src: string; size?: number };
@@ -25,8 +25,8 @@ export function PersonAvatar({ name, src, size = 50 }: Props) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: colors.tintPink,
-        color: colors.primary,
+        background: brand.navPill,
+        color: brand.plum,
         fontWeight: 700,
         fontSize: size * 0.36,
       }}
