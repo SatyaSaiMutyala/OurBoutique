@@ -9,11 +9,11 @@ type ActionKey = 'tailor' | 'shop' | 'boutiques';
 
 const ACTIONS: { key: ActionKey; title: string; sub: string; icon: string; iconW: number; to: string }[] = [
   { key: 'tailor', title: 'Book Tailor', sub: 'Doorstep Service', icon: v2Images.icons.sewing, iconW: 40, to: paths.tailoring },
-  { key: 'shop', title: 'Shop Dresses', sub: 'From Top Boutiques', icon: v2Images.icons.dress, iconW: 33, to: paths.shop },
+  { key: 'shop', title: 'Shop Now', sub: 'From Top Boutiques', icon: v2Images.icons.dress, iconW: 33, to: paths.shop },
   { key: 'boutiques', title: 'Find Boutiques', sub: 'Near You', icon: v2Images.icons.store, iconW: 35, to: paths.boutiques },
 ];
 
-/** The three cards under the hero (design 01/03). `highlight` paints one pink (Shop Dresses on /shop). */
+/** The three cards under the hero (design 01/03). `highlight` paints one pink (Shop Now on /shop). */
 export function ActionCards({ highlight }: { highlight?: ActionKey }) {
   return (
     <nav aria-label="Quick actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>

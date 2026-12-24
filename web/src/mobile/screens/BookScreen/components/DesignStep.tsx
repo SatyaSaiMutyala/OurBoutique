@@ -4,6 +4,7 @@ import { useSnackbar } from '../../../../components/feedback';
 import { paths } from '../../../../constants/routes';
 import { MEASURED_AT_VISIT_NOTE, REFERENCE_PHOTOS } from '../../../../data/booking';
 import { findLook } from '../../../../data/looks';
+import { DesignLevelPicker } from '../../../../features/booking/components/DesignLevelPicker';
 import { useBooking } from '../../../../store';
 import { AppHeader, AppScreen, StickyFooter } from '../../../components';
 import { BrandStepper, PillButton, TAILOR_STEPS } from '../../../components/brand';
@@ -28,7 +29,7 @@ function toggleChip(instructions: string, chip: string): string {
   return base ? `${base}${/[.!?]$/.test(base) ? '' : '.'} ${chip}.` : `${chip}.`;
 }
 
-/** Step 2 of the tailoring flow · Choose Design — reference photo and tailor notes (no measurements). */
+/** Step 2 of the tailoring flow · Choose Design — design level per item, reference photo and tailor notes (no measurements). */
 export function DesignStep({ backTo, onNext }: Props) {
   const { draft, summary, patch } = useBooking();
   const { showError } = useSnackbar();
@@ -107,19 +108,22 @@ export function DesignStep({ backTo, onNext }: Props) {
         <BrandStepper steps={TAILOR_STEPS} active={1} />
       </div>
       <InfoBanner tone="tip" icon="ruler" message={`${MEASURED_AT_VISIT_NOTE}.`} className="fu d1" style={{ margin: `0 ${app.brand.gutter}px 12px` }} />
+      <Section title="Design level" first animateIndex={1}>
+        <DesignLevelPicker compact />
+      </Section>
+
       <Section
         title="Reference photo"
         actionLabel="Gallery"
         actionAriaLabel="Design gallery"
         onAction={() => navigate(paths.boutiquePhotos(summary.boutique.id))}
-        first
-        animateIndex={1}
+        animateIndex={2}
       >
         <ReferencePhotoRow options={options} onUpload={() => inputRef.current?.click()} />
         <input ref={inputRef} type="file" accept="image/*" hidden aria-label="Upload a reference photo file" onChange={onFile} />
       </Section>
 
-      <Section title="Instructions for tailor" titleId="tailor-notes-title" animateIndex={2}>
+      <Section title="Instructions for tailor" titleId="tailor-notes-title" animateIndex={3}>
         <textarea
           aria-labelledby="tailor-notes-title"
           value={draft.instructions}

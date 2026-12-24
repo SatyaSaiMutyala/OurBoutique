@@ -1,20 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, createStyles } from '../../theme';
+import { brand, brandGradients, colors, createStyles } from '../../theme';
 import { useResponsive } from '../../hooks/useResponsive';
-import { AppText, GradientView } from '../common';
+import { AppText, GradientView, IconButton } from '../common';
 import { iconPaths } from '../common/iconPaths';
 import { FadeInUp } from '../animations';
-import { ResponsiveContainer } from '../layout';
 import { PingRing, PopIn } from '../animations';
 
 /** Light pink confetti (#F9A1BA) — no matching theme token. */
 const CONFETTI_PINK = colors.confetti;
 const CONFETTI_COLORS = [
-  colors.accent,
-  colors.primary,
+  brand.magenta,
+  brand.plum,
   colors.star,
   colors.violetBright,
   colors.successBright,
@@ -59,7 +57,7 @@ function ConfettiPiece({ left, top, w, h, delay, color }: { left: number; top: n
           backgroundColor: color,
           opacity: v.interpolate({ inputRange: [0, 0.12, 1], outputRange: [0, 1, 0] }),
           transform: [
-            { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-s(40), s(170)] }) },
+            { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-s(60), s(170)] }) },
             { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '320deg'] }) },
           ],
         },
@@ -79,7 +77,7 @@ export function Confetti() {
   );
 }
 
-/** White disc with a drawn checkmark, popping in with two expanding rings. */
+/** Plum disc with a drawn checkmark, popping in with two expanding rings. */
 export function SuccessCheck({ size = 82 }: { size?: number }) {
   const { s } = useResponsive();
   const styles = useStyles();
@@ -93,13 +91,13 @@ export function SuccessCheck({ size = 82 }: { size?: number }) {
   const box = { width: px, height: px, borderRadius: px / 2 };
   return (
     <View style={box}>
-      <PingRing color={colors.white} radius={px / 2} />
-      <PingRing color={colors.white} radius={px / 2} delay={1000} />
+      <PingRing color="#E9B6D6" radius={px / 2} />
+      <PingRing color="#E9B6D6" radius={px / 2} delay={1000} />
       <PopIn style={[styles.disc, box]}>
         <Svg width={px / 2} height={px / 2} viewBox="0 0 24 24">
           <AnimatedPath
             d={iconPaths.check}
-            stroke={colors.primary}
+            stroke={colors.white}
             strokeWidth={3}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -115,55 +113,65 @@ export function SuccessCheck({ size = 82 }: { size?: number }) {
 
 export type SuccessHeroProps = {
   title: string;
-  /** Big amount line, e.g. "₹1,500". */
+  /** Big amount line, e.g. "Free" / "₹1,500". */
   amount: string;
   caption?: string;
-  /** Design height of the hero below the status bar (design frame height − 48px status bar). */
-  height?: number;
-  style?: StyleProp<ViewStyle>;
+  /** Round ✕ at the top right (leave the flow). */
+  onClose?: () => void;
 };
 
-/**
- * Full-bleed gradient success hero (Booking confirmed, Delivered & paid):
- * popping check + rings, falling confetti, staggered title / amount / caption.
- */
-export function SuccessHero({ title, amount, caption, height = 292, style }: SuccessHeroProps) {
+/** Pink hero card: popping check + rings, falling confetti, serif title, big amount and caption. */
+export function SuccessHero({ title, amount, caption, onClose }: SuccessHeroProps) {
   const styles = useStyles();
-  const { s } = useResponsive();
-  const insets = useSafeAreaInsets();
   return (
-    <GradientView gradient="header" style={[styles.root, { paddingTop: insets.top, minHeight: insets.top + s(height) }, style]}>
-      <Confetti />
-      <ResponsiveContainer style={styles.content}>
-        <SuccessCheck />
+    <View style={styles.shadow}>
+      <GradientView gradient={brandGradients.heroPink} style={styles.root}>
+        <Confetti />
+        {onClose ? (
+          <View style={styles.close}>
+            <IconButton icon="close" accessibilityLabel="Go to home" variant="plain" color={brand.plum} size={36} iconSize={22} strokeWidth={2.4} onPress={onClose} />
+          </View>
+        ) : null}
+        <SuccessCheck size={72} />
         <FadeInUp index={2}>
-          <AppText size={22} weight="bold" color="white" align="center" style={styles.title}>
+          <AppText family="serif" size={23} weight="bold" color={brand.heading} align="center" style={styles.title}>
             {title}
           </AppText>
         </FadeInUp>
         <FadeInUp index={3}>
-          <AppText size={40} weight="bold" color="white" align="center" style={styles.amount}>
+          <AppText size={36} weight="bold" color={brand.plum} align="center" style={styles.amount}>
             {amount}
           </AppText>
         </FadeInUp>
         {caption ? (
           <FadeInUp index={4}>
-            <AppText size={14} color="white" align="center" style={styles.caption}>
+            <AppText size={14} color={brand.textMuted} align="center" style={styles.amount}>
               {caption}
             </AppText>
           </FadeInUp>
         ) : null}
-      </ResponsiveContainer>
-    </GradientView>
+      </GradientView>
+    </View>
   );
 }
 
-const useStyles = createStyles(({ s, shadows: sh }) => ({
-  root: { overflow: 'hidden', justifyContent: 'center' },
+const useStyles = createStyles(({ s, shadows }) => ({
+  shadow: { borderRadius: s(18), ...shadows.brandCard },
+  root: {
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: s(250),
+    borderRadius: s(18),
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
+    paddingTop: s(26),
+    paddingHorizontal: s(24),
+    paddingBottom: s(22),
+  },
+  close: { position: 'absolute', top: s(8), right: s(8), zIndex: 1 },
   piece: { position: 'absolute', borderRadius: s(2) },
-  content: { alignItems: 'center', paddingHorizontal: s(24), paddingBottom: s(26) },
-  disc: { backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...sh.accent },
-  title: { marginTop: s(16) },
-  amount: { marginTop: s(6) },
-  caption: { marginTop: s(4), opacity: 0.88 },
+  disc: { backgroundColor: brand.plum, alignItems: 'center', justifyContent: 'center', ...shadows.button },
+  title: { marginTop: s(14) },
+  amount: { marginTop: s(4) },
 }));

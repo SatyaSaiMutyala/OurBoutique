@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { formatINR } from '../../../utils/format';
 import { billTotal } from '../../../utils/pricing';
 import type { Boutique, Order } from '../../../types/models';
@@ -29,7 +30,7 @@ export function buildReceipt(order: Order, boutique: Boutique | undefined): stri
     `${'Estimated total'.padEnd(24)}${formatINR(total)}`,
     '',
     'Amount due now: ₹0 (free booking)',
-    'You pay the final bill in full after the tailor measures you at home.',
+    `You pay ${ADVANCE_PCT}% of the final bill after the tailor measures you at home, and the rest at delivery.`,
   ];
   return `${lines.join('\n')}\n`;
 }

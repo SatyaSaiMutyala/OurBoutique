@@ -23,26 +23,33 @@ import { canReschedule, useOrders } from '../../store';
 import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
 import { openInNewTab, orderChatHref } from '../../utils/contact';
-import { orderTotal } from '../../utils/orders';
+import { ADVANCE_PCT } from '../../contract';
+import { orderSplit, orderTotal } from '../../utils/orders';
 
-/** Plum banner under the fabric card: confirm delivery, or pay the final bill. */
+/** Plum banner under the fabric card: pay the balance / confirm delivery, or pay the advance. */
 function NextStepBanner({ order }: { order: Order }) {
+  const { advance, balance } = orderSplit(order);
   if (order.status === 'outForDelivery') {
-    return (
+    return order.balance ? (
       <ActionBanner
         title="Received your outfit?"
-        text="Check the fit and rate your tailor."
+        text={order.balance.method === 'cash' ? `Give ${formatINR(balance)} cash to the delivery partner, check the fit and rate your tailor.` : 'Check the fit and rate your tailor.'}
         action={{ label: 'Confirm delivery', to: paths.delivered(order.id) }}
+      />
+    ) : (
+      <ActionBanner
+        title={`Balance due · ${formatINR(balance)}`}
+        text={`Your outfit is on the way. Pay the rest online now, or in cash to the delivery partner.`}
+        action={{ label: `Pay ${formatINR(balance)}`, to: paths.delivered(order.id) }}
       />
     );
   }
   if (order.status === 'awaitingPayment') {
-    const total = formatINR(orderTotal(order));
     return (
       <ActionBanner
-        title={`Payment due · ${total}`}
-        text={`${firstName(order.tailor.name)} confirmed the final bill after measurements. Pay to start stitching.`}
-        action={{ label: `Pay ${total}`, to: paths.pay(order.id) }}
+        title={`Advance due · ${formatINR(advance)}`}
+        text={`${firstName(order.tailor.name)} confirmed the final bill of ${formatINR(orderTotal(order))} after measurements. Pay ${ADVANCE_PCT}% to start stitching; ${formatINR(balance)} at delivery.`}
+        action={{ label: `Pay ${formatINR(advance)}`, to: paths.pay(order.id) }}
       />
     );
   }

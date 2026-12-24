@@ -1,7 +1,7 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText, PressableScale } from '../common';
 import { ResponsiveGrid } from '../layout';
-import { colors, createStyles, type ResponsiveValue } from '../../theme';
+import { brand, colors, createStyles, type ResponsiveValue } from '../../theme';
 import type { TimeSlot } from '../../data/booking';
 
 export type TimeSlotGridProps = {
@@ -43,7 +43,7 @@ export function TimeSlotGrid({
               <AppText
                 size={13.5}
                 weight="semibold"
-                color={selected ? 'primary' : booked ? 'textDisabled' : 'text'}
+                color={selected ? brand.plum : booked ? 'textDisabled' : brand.text}
                 strike={booked}
               >
                 {slot.label}
@@ -54,10 +54,10 @@ export function TimeSlotGrid({
       </ResponsiveGrid>
       {showLegend ? (
         <View style={styles.legend}>
-          <AppText size={11.5} color="textMuted">
+          <AppText size={11.5} color={brand.textMuted}>
             ● Available
           </AppText>
-          <AppText size={11.5} color="textMuted" strike>
+          <AppText size={11.5} color={brand.textMuted} strike>
             Booked
           </AppText>
         </View>
@@ -71,12 +71,12 @@ const useStyles = createStyles(({ s }) => ({
     height: s(44),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: s(10),
+    borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: brand.cardBorder,
     backgroundColor: colors.surface,
   },
   booked: { backgroundColor: colors.surfaceDisabled },
-  selected: { borderColor: colors.primary, backgroundColor: colors.surfaceSelected },
+  selected: { borderColor: brand.plum, backgroundColor: brand.pinkCard },
   legend: { flexDirection: 'row', gap: s(14), marginTop: s(10) },
 }));

@@ -90,7 +90,7 @@ export function ShopCategory() {
       <Breadcrumbs
         items={[
           { label: 'Home', to: paths.home },
-          { label: 'Shop Dresses', to: paths.shop },
+          { label: 'Shop Now', to: paths.shop },
           { label: category ? category.name : 'All Dresses' },
         ]}
       />

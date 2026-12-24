@@ -1,5 +1,6 @@
-import { isWorkStatus, toCustomerStage, WORK_PROGRESS, type CustomerStage } from '../contract';
+import { ADVANCE_PCT, canPayBalance, isWorkStatus, splitPayment, toCustomerStage, WORK_PROGRESS, type CustomerStage } from '../contract';
 import type { Order } from '../types/models';
+import { formatINR } from './format';
 import { billTotal } from './pricing';
 
 /** What the customer sees for an order (derived from the contract status). */
@@ -7,6 +8,28 @@ export const customerStage = (o: Order): CustomerStage => toCustomerStage(o.stat
 
 /** Customer total (= the contract quote's `customerTotal`). */
 export const orderTotal = (o: Order) => billTotal(o.bill, o.discount?.amount);
+
+/** The advance (paid after measurements) and the balance (paid at delivery) of the order. */
+export const orderSplit = (o: Order) => splitPayment(orderTotal(o));
+
+export type PaymentDue = { kind: 'advance' | 'balance'; amount: number; label: string };
+
+/**
+ * What the customer can pay now: the advance once the bill is ready, or the balance while the
+ * order is out for delivery (unless already paid online or cash was chosen). Null = nothing.
+ */
+export function paymentDue(o: Order): PaymentDue | null {
+  const { advance, balance } = orderSplit(o);
+  if (o.status === 'awaitingPayment') return { kind: 'advance', amount: advance, label: `${ADVANCE_PCT}% advance` };
+  if (canPayBalance(o.status) && !o.balance) return { kind: 'balance', amount: balance, label: 'Balance' };
+  return null;
+}
+
+/** "Pay 40% (₹600) after measurements · ₹900 at delivery" */
+export function payPlanText(total: number) {
+  const { advance, balance } = splitPayment(total);
+  return `Pay ${ADVANCE_PCT}% (${formatINR(advance)}) after measurements · ${formatINR(balance)} at delivery`;
+}
 
 export const isOrderActive = (o: Order) => {
   const stage = customerStage(o);
@@ -34,11 +57,11 @@ export function orderStatusLabel(o: Order): string {
     case 'visitScheduled':
       return `Visit ${o.visit.date}`;
     case 'paymentDue':
-      return 'Payment due';
+      return 'Advance due';
     case 'stitching':
       return `Stitching · ready ${o.readyBy ?? 'soon'}`;
     case 'outForDelivery':
-      return 'Out for delivery';
+      return o.balance ? 'Out for delivery' : 'Out for delivery · balance due';
     case 'delivered':
       return `Delivered ${o.deliveredOn ?? ''}`.trim();
     case 'cancelled':

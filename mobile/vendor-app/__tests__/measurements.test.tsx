@@ -72,7 +72,7 @@ describe('measurements in the partner app', () => {
     expect(screen.getByLabelText('Person 2 name').props.value).toBe('Amma');
     seen('0/8 filled');
 
-    await press('Submit & Request Payment');
+    await press('Submit & Request Advance');
     seen('Fill all 8 measurements for Priya · 8 left');
 
     // Six fields typed → "6/8 filled"
@@ -81,19 +81,19 @@ describe('measurements in the partner app', () => {
     }
     await settle(100);
     seen('6/8 filled');
-    await press('Submit & Request Payment');
+    await press('Submit & Request Advance');
     seen('Fill all 8 measurements for Priya · 2 left');
 
     // Out of range is reported by field
     await fireEvent.changeText(screen.getByLabelText('Priya Blouse length in inches'), '95');
-    await press('Submit & Request Payment');
+    await press('Submit & Request Advance');
     seen('Priya: Blouse length must be 1–80 in');
 
     // An empty name is not allowed
     await fireEvent.changeText(screen.getByLabelText('Person 2 name'), '  ');
     await fireEvent.changeText(screen.getByLabelText('Priya Blouse length in inches'), '14');
     await fireEvent.changeText(screen.getByLabelText('Priya Neck depth front in inches'), '6');
-    await press('Submit & Request Payment');
+    await press('Submit & Request Advance');
     seen('Enter the name of person 2');
     seen('Take measurements'); // still on the visit screen
     await view.unmount();
@@ -112,7 +112,22 @@ describe('measurements in the partner app', () => {
     await view.unmount();
   });
 
-  it('stores the measurements and asks for payment', async () => {
+  it('a custom / bridal design needs the tailor’s price, and the advance follows it', async () => {
+    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1035' }));
+    seen('Custom design price');
+    // ₹1,000 Kurthi Set, no design charge yet: 40% of ₹1,100 (visit fee under ₹1,500)
+    seen(/pays 40% \(₹440\) in her app.*rest ₹660 at delivery/);
+    await press('Submit & Request Advance');
+    seen('Enter your price for Anitha’s custom design');
+    await fireEvent.changeText(screen.getByLabelText('Custom design price for Anitha'), '₹1,500');
+    await settle(100);
+    expect(screen.getByLabelText('Custom design price for Anitha').props.value).toBe('1500');
+    // ₹2,500 stitching → home visit free → 40% = ₹1,000
+    seen(/pays 40% \(₹1,000\) in her app.*rest ₹1,500 at delivery/);
+    await view.unmount();
+  });
+
+  it('stores the measurements and asks for the advance', async () => {
     const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1024' }));
     await type('Priya', ['36', '30', '38', '14', '10', '16', '14', '6']);
     await fireEvent.changeText(screen.getByLabelText('Person 2 name'), 'Kamala');
@@ -120,9 +135,9 @@ describe('measurements in the partner app', () => {
     seen('✓ Complete');
     seen('2/2 done · inches');
 
-    await press('Submit & Request Payment');
-    seen('Payment request sent to Priya');
-    seen('Waiting for payment');
+    await press('Submit & Request Advance');
+    seen('Advance request of ₹600 sent to Priya');
+    seen('Waiting for the advance');
     seen('Bust 36 · Waist 30 · Hip 38');
     seen('Blouse · Kamala');
     seen('Bust 38.5 · Waist 32 · Hip 40');
@@ -132,7 +147,7 @@ describe('measurements in the partner app', () => {
 
   it('cannot be submitted twice', async () => {
     const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1033' }));
-    await press('Submit & Request Payment');
+    await press('Submit & Request Advance');
     seen('Measurements already submitted · order is awaiting payment');
     seen('Take measurements');
     await view.unmount();

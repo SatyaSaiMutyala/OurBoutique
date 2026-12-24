@@ -139,7 +139,7 @@ function NotFound() {
           <PillButton to={`${paths.account('orders')}?tab=shop`} variant="outline" icon={null}>
             My Orders
           </PillButton>
-          <PillButton to={paths.shop}>Shop Dresses</PillButton>
+          <PillButton to={paths.shop}>Shop Now</PillButton>
         </div>
       </div>
     </AppScreen>

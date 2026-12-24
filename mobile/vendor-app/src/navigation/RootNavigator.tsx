@@ -15,6 +15,9 @@ import DeliveryHandoverScreen from '../screens/DeliveryHandover';
 import OrderDeliveredScreen from '../screens/OrderDelivered';
 import ShopGalleryScreen from '../screens/ShopGallery';
 import ReviewsScreen from '../screens/Reviews';
+import MyProductsScreen from '../screens/MyProducts';
+import ProductFormScreen from '../screens/ProductForm';
+import ProductOrderScreen from '../screens/ProductOrder';
 import { MainTabs } from './MainTabs';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
@@ -48,6 +51,11 @@ export function RootNavigator() {
       {/* Store & profile */}
       <Stack.Screen name={Routes.ShopGallery} component={ShopGalleryScreen} />
       <Stack.Screen name={Routes.Reviews} component={ReviewsScreen} />
+
+      {/* Ready-made dresses: partner uploads and packs, our delivery partner collects and delivers */}
+      <Stack.Screen name={Routes.MyProducts} component={MyProductsScreen} />
+      <Stack.Screen name={Routes.ProductForm} component={ProductFormScreen} />
+      <Stack.Screen name={Routes.ProductOrder} component={ProductOrderScreen} />
     </Stack.Navigator>
   );
 }

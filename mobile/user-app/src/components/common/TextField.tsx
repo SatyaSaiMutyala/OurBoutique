@@ -1,6 +1,6 @@
 import { useState, type Ref } from 'react';
 import { TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type ViewStyle } from 'react-native';
-import { colors, createStyles, fontFamilies } from '../../theme';
+import { brand, colors, createStyles, fontFamilies } from '../../theme';
 import { AppText } from './AppText';
 
 export type TextFieldProps = TextInputProps & {
@@ -24,7 +24,7 @@ export function TextField({ ref, label, containerStyle, style, multiline, onFocu
       <TextInput
         ref={ref}
         placeholderTextColor={colors.textPlaceholder}
-        selectionColor={colors.accent}
+        selectionColor={brand.plum}
         multiline={multiline}
         onFocus={e => {
           setFocused(true);
@@ -47,9 +47,9 @@ const useStyles = createStyles(({ s, fs }) => ({
   container: { gap: s(6) },
   input: {
     height: s(44),
-    borderRadius: s(10),
+    borderRadius: s(12),
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: brand.cardBorder,
     paddingHorizontal: s(12),
     fontFamily: fontFamilies.medium,
     fontSize: fs(15),
@@ -57,5 +57,5 @@ const useStyles = createStyles(({ s, fs }) => ({
     backgroundColor: colors.white,
   },
   multiline: { height: undefined, minHeight: s(60), paddingTop: s(12), paddingBottom: s(12), textAlignVertical: 'top', lineHeight: fs(21) },
-  focused: { borderColor: colors.accent },
+  focused: { borderColor: brand.plum },
 }));

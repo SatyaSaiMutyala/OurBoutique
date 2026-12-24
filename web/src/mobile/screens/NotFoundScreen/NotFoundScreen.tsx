@@ -9,7 +9,7 @@ type QuickLink = { icon: IconName; label: string; sub: string; to: string };
 
 const QUICK_LINKS: QuickLink[] = [
   { icon: 'scissors', label: 'Book a tailor', sub: 'Doorstep measurements & stitching', to: paths.tailoring },
-  { icon: 'bag', label: 'Shop Dresses', sub: 'From top boutiques', to: paths.shop },
+  { icon: 'bag', label: 'Shop Now', sub: 'From top boutiques', to: paths.shop },
   { icon: 'truck', label: 'Track order', sub: 'See where your outfit is', to: paths.trackLatest },
   { icon: 'user', label: 'My Account', sub: 'Orders, measurements & more', to: paths.account() },
 ];

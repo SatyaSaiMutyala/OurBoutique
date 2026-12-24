@@ -62,7 +62,7 @@ describe('desktop pages · redesign structure', () => {
     expect(screen.getAllByRole('button', { name: /Confirm booking/i }).length).toBeGreaterThan(0);
   });
 
-  it('footer carries the v2 logo and Tailoring / Shop Dresses links', async () => {
+  it('footer carries the v2 logo and Tailoring / Shop Now links', async () => {
     setViewport(VIEWPORTS.desktop);
     renderApp('/festive');
     expect(await screen.findByRole('heading', { level: 1, name: /Festive Edit/ })).toBeInTheDocument();
@@ -70,6 +70,6 @@ describe('desktop pages · redesign structure', () => {
     expect(within(footer).getByRole('img', { name: 'My Style Boutique' })).toBeInTheDocument();
     const nav = within(footer).getByRole('navigation', { name: 'Book or shop' });
     expect(within(nav).getByRole('link', { name: 'Tailoring' })).toHaveAttribute('href', '/tailoring');
-    expect(within(nav).getByRole('link', { name: 'Shop Dresses' })).toHaveAttribute('href', '/shop');
+    expect(within(nav).getByRole('link', { name: 'Shop Now' })).toHaveAttribute('href', '/shop');
   });
 });

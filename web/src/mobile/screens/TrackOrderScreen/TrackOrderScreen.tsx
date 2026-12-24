@@ -10,7 +10,7 @@ import { canReschedule, useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
 import { openInNewTab, orderChatHref, telHref } from '../../../utils/contact';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderTotal } from '../../../utils/orders';
+import { customerStage, orderSplit, orderTotal } from '../../../utils/orders';
 import { AppHeader, AppScreen, AppText, IconButton, StickyFooter } from '../../components';
 import { PillButton } from '../../components/brand';
 import { app } from '../../theme';
@@ -36,7 +36,10 @@ function TrackOrderView({ order }: { order: Order }) {
   const [rescheduling, setRescheduling] = useState(false);
   const reschedulable = canReschedule(order);
   const stage = customerStage(order);
-  const amount = formatINR(orderTotal(order));
+  const split = orderSplit(order);
+  /** The advance (what is paid after measurements). */
+  const amount = formatINR(split.advance);
+  const total = formatINR(orderTotal(order));
   const step = stepIndex(stage);
   const cancellable = canCustomerCancel(order.status);
   const boutique = findBoutique(order.boutiqueId);
@@ -95,7 +98,7 @@ function TrackOrderView({ order }: { order: Order }) {
     stitching: null,
     outForDelivery: (
       <PillButton to={paths.delivered(order.id)} fullWidth size="lg">
-        I’ve received it · Confirm
+        {order.balance ? 'I’ve received it · Confirm' : `Pay ${formatINR(split.balance)} balance`}
       </PillButton>
     ),
     delivered: order.rating ? null : (
@@ -124,7 +127,7 @@ function TrackOrderView({ order }: { order: Order }) {
       }
       footer={
         action ? (
-          <StickyFooter caption={stage === 'paymentDue' ? 'Final bill' : undefined} value={stage === 'paymentDue' ? amount : undefined}>
+          <StickyFooter caption={stage === 'paymentDue' ? `Advance of ${total}` : undefined} value={stage === 'paymentDue' ? amount : undefined}>
             {action}
           </StickyFooter>
         ) : undefined
@@ -215,10 +218,24 @@ function TrackOrderView({ order }: { order: Order }) {
         <KeyValueRow label="Home visit" value={`${order.visit.date} · ${order.visit.time}`} size={13.5} />
         <KeyValueRow label="Visit address" value={order.visit.address} size={13.5} />
         <KeyValueRow
-          label={order.paidOn ? 'Paid' : stage === 'paymentDue' ? 'To pay' : stage === 'cancelled' ? 'Charged' : 'Estimate'}
-          value={stage === 'cancelled' ? 'Nothing' : order.paidOn ? `${amount}${order.paidWith ? ` · ${order.paidWith}` : ''}` : amount}
+          label={stage === 'cancelled' ? 'Charged' : order.paidOn || stage === 'paymentDue' ? 'Order total' : 'Estimate'}
+          value={stage === 'cancelled' ? 'Nothing' : total}
           size={13.5}
         />
+        {stage !== 'cancelled' && (order.paidOn || stage === 'paymentDue') ? (
+          <>
+            <KeyValueRow
+              label={order.paidOn ? 'Advance paid' : 'Advance to pay'}
+              value={`${amount}${order.paidWith ? ` · ${order.paidWith}` : ''}`}
+              size={13.5}
+            />
+            <KeyValueRow
+              label={order.balance?.paidOn ? 'Balance paid' : order.balance?.method === 'cash' ? 'Balance · cash' : 'Balance at delivery'}
+              value={formatINR(split.balance)}
+              size={13.5}
+            />
+          </>
+        ) : null}
       </Section>
 
       <Section title="Order journey" animateIndex={6}>

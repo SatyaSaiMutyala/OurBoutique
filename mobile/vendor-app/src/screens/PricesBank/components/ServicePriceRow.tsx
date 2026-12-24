@@ -9,28 +9,42 @@ import { formatINR } from '../../../utils/format';
 const MAX_PRICE_DIGITS = 5;
 
 export type ServicePriceRowProps = {
-  service: ServicePrice;
+  /** Anything with a name and a price: a stitching item or a design charge. */
+  service: Pick<ServicePrice, 'name' | 'price'> & { enabled?: boolean };
+  /** Small grey line under the name ("Piping, pleats, basic detailing"). */
+  caption?: string;
+  /** "+" before the price (design extras). */
+  plus?: boolean;
   editing: boolean;
   draft: string;
-  onToggle: (enabled: boolean) => void;
+  /** Leave out for rows that can't be switched off (design charges). */
+  onToggle?: (enabled: boolean) => void;
   onStartEdit: () => void;
   onDraftChange: (digits: string) => void;
   onCommit: () => void;
 };
 
-/** Switch · service name · tappable price pill that turns into a numeric input. */
-export function ServicePriceRow({ service, editing, draft, onToggle, onStartEdit, onDraftChange, onCommit }: ServicePriceRowProps) {
+/** (Switch) · name and caption · tappable price pill that turns into a numeric input. */
+export function ServicePriceRow({ service, caption, plus, editing, draft, onToggle, onStartEdit, onDraftChange, onCommit }: ServicePriceRowProps) {
   const styles = useStyles();
+  const enabled = service.enabled ?? true;
   return (
     <View style={styles.row}>
-      <ToggleSwitch value={service.enabled} onValueChange={onToggle} accessibilityLabel={`Toggle ${service.name}`} />
-      <AppText size={15} weight="semibold" color={service.enabled ? 'text' : 'textDisabled'} style={styles.name} numberOfLines={1}>
-        {service.name}
-      </AppText>
+      {onToggle ? <ToggleSwitch value={enabled} onValueChange={onToggle} accessibilityLabel={`Toggle ${service.name}`} /> : null}
+      <View style={styles.name}>
+        <AppText size={15} weight="semibold" color={enabled ? 'text' : 'textDisabled'} numberOfLines={1}>
+          {service.name}
+        </AppText>
+        {caption ? (
+          <AppText size={12} color="textMuted" numberOfLines={2}>
+            {caption}
+          </AppText>
+        ) : null}
+      </View>
       {editing ? (
         <View style={[styles.pill, styles.pillEditing]}>
           <AppText size={15} weight="bold">
-            ₹
+            {plus ? '+ ₹' : '₹'}
           </AppText>
           <TextInput
             value={draft}
@@ -51,7 +65,7 @@ export function ServicePriceRow({ service, editing, draft, onToggle, onStartEdit
       ) : (
         <PressableScale onPress={onStartEdit} accessibilityLabel={`Edit ${service.name} price, ${formatINR(service.price)}`} hitSlop={6} style={styles.pill}>
           <AppText size={15} weight="bold">
-            {formatINR(service.price)}
+            {plus ? `+ ${formatINR(service.price)}` : formatINR(service.price)}
           </AppText>
         </PressableScale>
       )}

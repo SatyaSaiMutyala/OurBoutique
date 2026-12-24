@@ -23,15 +23,15 @@ import { useOrders } from '../../store';
 import { brand, colors } from '../../theme/tokens';
 import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
-import { customerStage, orderStatusLabel, orderTotal } from '../../utils/orders';
+import { customerStage, orderSplit, orderStatusLabel, paymentDue, type PaymentDue } from '../../utils/orders';
 
 /** Simulated gateway round-trip. */
 const PROCESSING_MS = 1200;
 const LIST_HEADING_ID = 'payment-methods-heading';
 
-function PaymentForm({ order }: { order: Order }) {
+function PaymentForm({ order, due }: { order: Order; due: PaymentDue }) {
   const navigate = useNavigate();
-  const { payOrder } = useOrders();
+  const { payOrder, payBalance } = useOrders();
   const { show, showError, showSuccess } = useSnackbar();
 
   const [methodId, setMethodId] = useState<PaymentMethod['id']>(PAYMENT_METHODS[0].id);
@@ -46,7 +46,7 @@ function PaymentForm({ order }: { order: Order }) {
   const method = PAYMENT_METHODS.find(m => m.id === methodId) ?? PAYMENT_METHODS[0];
   const vpaOf = (m: PaymentMethod) => vpas[m.id] ?? m.sub;
   const boutique = findBoutique(order.boutiqueId);
-  const total = formatINR(orderTotal(order));
+  const total = formatINR(due.amount);
 
   const pay = () => {
     if (processing) return;
@@ -57,13 +57,19 @@ function PaymentForm({ order }: { order: Order }) {
     }
     setProcessing(true);
     timer.current = window.setTimeout(() => {
-      if (!payOrder(order.id, method.label)) {
+      const ok = due.kind === 'advance' ? payOrder(order.id, method.label) : payBalance(order.id, method.label);
+      if (!ok) {
         setProcessing(false);
-        showError(`Order #${order.id} can’t be paid right now — it isn’t waiting for payment.`);
+        showError(`Order #${order.id} has nothing to pay right now. Please check the order and try again.`);
         return;
       }
-      showSuccess(`Paid ${total} · stitching has started`);
-      navigate(paths.track(order.id), { replace: true });
+      if (due.kind === 'advance') {
+        showSuccess(`Advance of ${total} paid · stitching has started`);
+        navigate(paths.track(order.id), { replace: true });
+      } else {
+        showSuccess(`Balance of ${total} paid · confirm delivery once you have your outfit`);
+        navigate(paths.delivered(order.id), { replace: true });
+      }
     }, PROCESSING_MS);
   };
 
@@ -76,7 +82,7 @@ function PaymentForm({ order }: { order: Order }) {
       <Box component="section" className="wrap" sx={{ pt: 3, pb: { xs: 7, md: 10 } }}>
         <GridContainer spacing={{ xs: 2.75, md: 3.75 }}>
           <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
-            <PaymentHeader boutiqueName={boutique?.name ?? 'your boutique'} amount={total} measuredOn={order.measuredOn} />
+            <PaymentHeader boutiqueName={boutique?.name ?? 'your boutique'} amount={total} measuredOn={order.measuredOn} due={due} order={order} />
 
             <Box
               className="fu d1"
@@ -154,7 +160,7 @@ function PaymentForm({ order }: { order: Order }) {
           </GridItem>
 
           <GridItem component="aside" size={{ xs: 12, md: 5, lg: 4 }} sx={{ minWidth: 0, alignSelf: 'flex-start' }}>
-            <PaymentSummaryCard order={order} boutique={boutique} processing={processing} onPay={pay} />
+            <PaymentSummaryCard order={order} boutique={boutique} processing={processing} onPay={pay} due={due} />
           </GridItem>
         </GridContainer>
       </Box>
@@ -166,15 +172,21 @@ function nothingToPayReason(order: Order): string {
   switch (customerStage(order)) {
     case 'requested':
     case 'visitScheduled':
-      return 'You’ll pay the final bill in the app once your tailor has taken measurements.';
+      return 'You’ll pay the advance in the app once your tailor has taken measurements; the rest at delivery.';
     case 'cancelled':
       return 'This booking was cancelled — nothing was charged.';
+    case 'stitching':
+      return 'The advance is paid. You’ll pay the balance when your outfit is out for delivery.';
+    case 'outForDelivery':
+      return order.balance?.method === 'cash'
+        ? `You chose cash: give ${formatINR(orderSplit(order).balance)} to the delivery partner.`
+        : 'The balance is paid — confirm delivery once you have your outfit.';
     default:
-      return 'This order is already paid in full — nothing is collected on delivery.';
+      return 'This order is fully paid.';
   }
 }
 
-/** Pay the final bill after the tailor's home visit (new page in the 06-checkout visual style). */
+/** Pay the advance after the tailor's home visit, or the balance at delivery (06-checkout visual style). */
 export function Payment() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();
@@ -193,7 +205,8 @@ export function Payment() {
     );
   }
 
-  if (order.status !== 'awaitingPayment') {
+  const due = paymentDue(order);
+  if (!due) {
     return (
       <OrderNotice
         crumbs={orderCrumbs(order.id, 'Payment')}
@@ -208,5 +221,5 @@ export function Payment() {
     );
   }
 
-  return <PaymentForm order={order} />;
+  return <PaymentForm order={order} due={due} />;
 }

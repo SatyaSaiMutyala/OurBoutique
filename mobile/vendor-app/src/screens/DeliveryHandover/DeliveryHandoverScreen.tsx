@@ -10,7 +10,9 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { useOrder, useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
 import type { DeliveredBy, VendorOrder } from '../../types/models';
-import { STAGE_LABELS, customerPaysOf } from '../../utils/orders';
+import { PLATFORM_SETTINGS, type BalanceMethod } from '../../contract';
+import { formatINR } from '../../utils/format';
+import { STAGE_LABELS, advanceOf, balanceOf } from '../../utils/orders';
 import { ChecklistItem } from './components/ChecklistItem';
 import { DelivererOption } from './components/DelivererOption';
 import { PaidCard } from './components/PaidCard';
@@ -23,7 +25,7 @@ function ironedItem(order: VendorOrder) {
   return `All ${names.length} pieces ironed & tagged by name`;
 }
 
-/** Delivery handover (design 15): who delivers, payment status, packing checklist, confirmation request. */
+/** Delivery handover (design 15): who delivers, the balance (online or cash), packing checklist, confirmation request. */
 export default function DeliveryHandoverScreen({ navigation, route }: RootStackScreenProps<'DeliveryHandover'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
@@ -33,6 +35,11 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
   const waiting = order.stage === 'outForDelivery';
 
   const [by, setBy] = useState<DeliveredBy>(order.deliveredBy ?? 'partner');
+  // Cash only when the admin allows it (Settings → "Cash at delivery").
+  const cashAllowed = PLATFORM_SETTINGS.cashOnDelivery;
+  const [method, setMethod] = useState<BalanceMethod>(order.balance?.method ?? 'online');
+  const balance = formatINR(balanceOf(order));
+  const collector = by === 'self' ? 'You collect' : 'Ramesh collects';
   const checklist = useMemo(() => [ironedItem(order), 'Leftover fabric packed', 'Invoice printed'], [order]);
   const [checked, setChecked] = useState<boolean[]>(() => checklist.map(() => waiting));
 
@@ -53,7 +60,7 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
       showSnackbar({ message: 'Complete the packing checklist', type: 'error' });
       return;
     }
-    if (!requestDeliveryConfirmation(order.id, by)) {
+    if (!requestDeliveryConfirmation(order.id, by, cashAllowed ? method : 'online')) {
       showSnackbar({ message: `Mark the order ready before handover · now ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
     }
   };
@@ -68,7 +75,9 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
               <View style={styles.waiting} accessibilityLiveRegion="polite">
                 <ActivityIndicator size="small" color={colors.primary} />
                 <AppText size={13.5} weight="semibold" color="textBody">
-                  Waiting for {firstName} to confirm…
+                  {order.balance?.method === 'cash'
+                    ? `Waiting for ${firstName} to confirm…`
+                    : `Waiting for ${firstName} to pay ${balance} & confirm…`}
                 </AppText>
               </View>
             ) : null}
@@ -96,9 +105,40 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
         </View>
       </FadeInUp>
 
-      <PaidCard amount={customerPaysOf(order)} paidAt={order.paidAt} />
+      <PaidCard advance={advanceOf(order)} balance={balanceOf(order)} paidAt={order.paidAt} />
 
       <FadeInUp index={2} style={[styles.section, styles.gap]}>
+        <AppText size={15} weight="bold" style={styles.whoTitle} accessibilityRole="header">
+          How does {firstName} pay the balance?
+        </AppText>
+        <View style={styles.whoRow} accessibilityRole="radiogroup">
+          <DelivererOption
+            label="Online"
+            sub="In her app"
+            emoji="📱"
+            selected={!cashAllowed || method === 'online'}
+            disabled={waiting}
+            onPress={() => setMethod('online')}
+          />
+          {cashAllowed ? (
+            <DelivererOption
+              label="Cash"
+              sub={`${collector} ${balance}`}
+              emoji="💵"
+              selected={method === 'cash'}
+              disabled={waiting}
+              onPress={() => setMethod('cash')}
+            />
+          ) : null}
+        </View>
+        {cashAllowed && method === 'cash' ? (
+          <AppText size={12} color="textMuted" style={styles.cashNote}>
+            The cash stays with you, so it is taken off what goes into your wallet.
+          </AppText>
+        ) : null}
+      </FadeInUp>
+
+      <FadeInUp index={3} style={[styles.section, styles.gap]}>
         <AppText size={15} weight="bold" style={styles.listTitle} accessibilityRole="header">
           Packing checklist
         </AppText>
@@ -117,5 +157,6 @@ const useStyles = createStyles(({ s }) => ({
   whoRow: { flexDirection: 'row', gap: s(10), paddingHorizontal: s(16), paddingBottom: s(14) },
   listTitle: { paddingTop: s(14), paddingHorizontal: s(16), paddingBottom: s(4) },
   footer: { gap: s(10) },
+  cashNote: { paddingHorizontal: s(16), paddingBottom: s(14), marginTop: -s(4) },
   waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: s(8) },
 }));

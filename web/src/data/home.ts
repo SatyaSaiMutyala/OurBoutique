@@ -188,14 +188,14 @@ export const trackFeatures: TrackFeature[] = [
 export type TrackStepState = 'done' | 'current' | 'upcoming';
 export type TrackStep = { title: string; sub: string; state: TrackStepState };
 
-/** Phone mock-up timeline for #MB1024 — payment happens after the home measurement, nothing on delivery. */
+/** Phone mock-up timeline for #MB1024 — the advance after the home measurement, the balance at delivery. */
 export const trackSteps: TrackStep[] = [
   { title: 'Booking confirmed', sub: '3 Dec · 9:30 AM', state: 'done' },
   { title: 'Fabric collected', sub: '3 Dec · 4:30 PM · TV1024', state: 'done' },
-  { title: 'Paid ₹1,500', sub: 'After measurements · 4:40 PM', state: 'done' },
+  { title: 'Advance ₹600 paid', sub: '40% after measurements · 4:40 PM', state: 'done' },
   { title: 'Stitching completed', sub: '5 Dec', state: 'done' },
   { title: 'Out for delivery', sub: 'Arriving in ~20 mins', state: 'current' },
-  { title: 'Delivered', sub: 'Confirm & rate', state: 'upcoming' },
+  { title: 'Delivered', sub: 'Pay ₹900 balance · confirm & rate', state: 'upcoming' },
 ];
 
 /* ── Testimonials ────────────────────────────────────────────── */

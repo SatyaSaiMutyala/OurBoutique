@@ -54,7 +54,7 @@ const pillLink = (solid: boolean) =>
     border: solid ? 'none' : '1.5px solid rgba(255,255,255,0.7)',
   }) as const;
 
-/** Plum footer (redesign): v2 logo on a white badge · Tailoring / Shop Dresses pills · app badges · 3 link columns · partner CTA · legal row. */
+/** Plum footer (redesign): v2 logo on a white badge · Tailoring / Shop Now pills · app badges · 3 link columns · partner CTA · legal row. */
 export function SiteFooter() {
   const { showInfo } = useSnackbar();
   const appSoon = () => showInfo('The My Style Boutique app is launching soon — book on the web meanwhile');
@@ -86,7 +86,7 @@ export function SiteFooter() {
                   Tailoring
                 </Link>
                 <Link to={paths.shop} className="press" style={pillLink(false)}>
-                  Shop Dresses
+                  Shop Now
                 </Link>
               </Box>
               <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap' }}>

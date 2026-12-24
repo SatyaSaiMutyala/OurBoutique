@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { createStyles } from '../../theme';
 import { AppText, Section } from '../../components/common';
+import { Pill } from '../../components/work';
 import { Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
-import { useOrders, usePartner } from '../../store';
+import { StoreMenuRow } from '../../components/store';
+import { useOrders, usePartner, useProducts } from '../../store';
 import { callPartnerSupport } from '../../utils/support';
 import { partner } from '../../data/partner';
 import { Routes } from '../../navigation/routes';
@@ -19,6 +21,8 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const { showSnackbar } = useSnackbar();
   const { orders, wallet } = useOrders();
   const { online, setOnline } = usePartner();
+
+  const { products, liveCount, toPackCount } = useProducts();
 
   const requests = useMemo(() => orders.filter(o => o.stage === 'request'), [orders]);
   const firstRequest = requests[0];
@@ -60,7 +64,7 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
     { key: 'visits', label: 'Today’s\nvisits', icon: 'calendar', badge: visitsToday, onPress: () => goOrders('active') },
     { key: 'work', label: 'Work\nboard', icon: 'scissors', onPress: () => goTab(Routes.Work) },
     { key: 'deliveries', label: 'Deliveries', icon: 'truck', onPress: () => goTab(Routes.Work) },
-    { key: 'payouts', label: 'Payouts', icon: 'wallet', onPress: () => goTab(Routes.Money) },
+    { key: 'payouts', label: 'Wallet', icon: 'wallet', onPress: () => goTab(Routes.Money) },
     { key: 'prices', label: 'Prices', icon: 'rupee', onPress: () => navigation.navigate(Routes.PricesBank, { mode: 'manage' }) },
     { key: 'reviews', label: 'Reviews', icon: 'star', onPress: () => navigation.navigate(Routes.Reviews) },
     { key: 'insights', label: 'Insights', icon: 'barChart', onPress: () => goTab(Routes.Money) },
@@ -91,6 +95,29 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
       ) : null}
 
       <ManageGrid tiles={tiles} />
+
+      <Section
+        title="Sell ready-made dresses"
+        actionLabel="+ Add product"
+        onActionPress={() => navigation.navigate(Routes.ProductForm)}
+        padded={false}
+        animateIndex={3}
+      >
+        <StoreMenuRow
+          title="My products"
+          subtitle={`${liveCount} of ${products.length} on sale · we deliver`}
+          icon="hanger"
+          onPress={() => navigation.navigate(Routes.MyProducts, { tab: 'products' })}
+        />
+        <StoreMenuRow
+          title="Dress orders"
+          subtitle={toPackCount ? `${toPackCount} waiting to be packed` : 'Nothing to pack right now'}
+          icon="truck"
+          divider
+          trailing={toPackCount ? <Pill label={`${toPackCount} new`} tone="accent" /> : undefined}
+          onPress={() => navigation.navigate(Routes.MyProducts, { tab: 'orders' })}
+        />
+      </Section>
 
       <Section
         title="Today’s schedule"

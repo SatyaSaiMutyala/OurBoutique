@@ -37,4 +37,7 @@ export const savedAddresses: Address[] = [homeAddress, workAddress];
 /** "Flat 402, Pearl Plaza, Road No. 36, Jubilee Hills" — where the tailor visits (design drops the building number). */
 export const visitAddressOf = (a: Address) => [a.flat, a.line1.replace(/^\d+,\s*/, ''), a.area].filter(Boolean).join(', ');
 
+/** "Flat 402, Pearl Plaza, …, Jubilee Hills, Hyderabad 500033" — delivery address of a dress order. */
+export const addressLine = (a: Address) => `${visitAddressOf(a)}, ${a.city} ${a.pincode}`;
+
 export const homeVisitAddress = visitAddressOf(homeAddress);

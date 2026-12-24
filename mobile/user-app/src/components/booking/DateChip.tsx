@@ -1,6 +1,6 @@
 import { type StyleProp, type ViewStyle } from 'react-native';
 import { AppText, PressableScale } from '../common';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 
 export type DateChipProps = {
   weekday: string;
@@ -14,7 +14,7 @@ export type DateChipProps = {
 /** Mon / 1 / Today date pill — filled brand colour when selected. */
 export function DateChip({ weekday, day, caption, selected, onPress, style }: DateChipProps) {
   const styles = useStyles();
-  const fg = selected ? 'white' : 'text';
+  const fg = selected ? 'white' : brand.text;
   return (
     <PressableScale
       onPress={onPress}
@@ -36,15 +36,15 @@ export function DateChip({ weekday, day, caption, selected, onPress, style }: Da
   );
 }
 
-const useStyles = createStyles(({ s }) => ({
+const useStyles = createStyles(({ s, shadows }) => ({
   chip: {
     alignItems: 'center',
     gap: 1,
     paddingVertical: s(10),
-    borderRadius: s(12),
+    borderRadius: s(14),
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: brand.cardBorder,
     backgroundColor: colors.surface,
   },
-  selected: { borderColor: colors.primary, backgroundColor: colors.primary },
+  selected: { borderColor: brand.plum, backgroundColor: brand.plum, ...shadows.button },
 }));

@@ -17,7 +17,8 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/orders/MB1039', /pay/i],
   ['/orders/MB1031', /Tue, 9 Dec/],
   ['/orders/MB1039/pay', /Choose payment method/i],
-  ['/orders/MB1024/pay', /Nothing to pay/i],
+  ['/orders/MB1024/pay', /Balance of the final bill/i],
+  ['/orders/MB1031/pay', /Nothing to pay/i],
   ['/orders/MB1024/delivered', /Confirm delivery/i],
   ['/orders/NOPE', /not found/i],
   ['/account', /Hi, Priya/],
@@ -31,7 +32,7 @@ const ROUTES: Array<[string, RegExp]> = [
   ['/this-page-does-not-exist', /Page not found/i],
 ];
 
-/** Redesign (web/design/mobile-v2) routes: tailoring hub + Shop Dresses — a page at every width. */
+/** Redesign (web/design/mobile-v2) routes: tailoring hub + Shop Now — a page at every width. */
 const REDESIGN_ROUTES = [
   '/tailoring',
   '/tailoring?style=blouse',

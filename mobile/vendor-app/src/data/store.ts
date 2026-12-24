@@ -13,7 +13,7 @@ export const storeStats: StoreStat[] = [
   { value: '12 min', label: 'Avg reply' },
 ];
 
-export type StoreMenuKey = 'prices' | 'hours' | 'area' | 'gallery' | 'kyc' | 'support' | 'logout';
+export type StoreMenuKey = 'prices' | 'products' | 'hours' | 'area' | 'gallery' | 'kyc' | 'support' | 'logout';
 
 export type StoreMenuItem = {
   key: StoreMenuKey;
@@ -27,9 +27,10 @@ export type StoreMenuItem = {
   info?: string;
 };
 
-/** Shop gallery customers see on the boutique page (sample photos until uploads land with the backend). */
+/** A shop photo customers see on the boutique page. */
 export type GalleryPhoto = { id: string; source: ImageSourcePropType; caption: string };
 
+/** Sample shop photos; the ones the partner adds go in front (PartnerProvider). */
 export const galleryPhotos: GalleryPhoto[] = [
   { id: 'g1', source: images.shop.front, caption: 'Shop front' },
   { id: 'g2', source: images.shop.inside, caption: 'Work area' },
@@ -49,6 +50,7 @@ export const galleryPhotos: GalleryPhoto[] = [
 export const storeMenuGroups: StoreMenuItem[][] = [
   [
     { key: 'prices', title: 'Services & prices', subtitle: '5 styles · 3 extras', icon: 'rupee' },
+    { key: 'products', title: 'My products', icon: 'hanger' },
     {
       key: 'hours',
       title: 'Working hours',
@@ -63,7 +65,7 @@ export const storeMenuGroups: StoreMenuItem[][] = [
       icon: 'mapPin',
       info: `You get orders within 5 km of ${partner.area}`,
     },
-    { key: 'gallery', title: 'Shop gallery', subtitle: `${galleryPhotos.length} photos`, icon: 'image' },
+    { key: 'gallery', title: 'Shop gallery', icon: 'image' },
   ],
   [
     { key: 'kyc', title: 'KYC & documents', subtitle: 'All verified', icon: 'idCard', verified: true },

@@ -28,6 +28,7 @@ import {
   commissionOf,
   customerPaysOf,
   earningOf,
+  walletCreditOf,
   isActiveOrder,
   orderExtras,
   orderStepIndex,
@@ -117,7 +118,7 @@ describe('pricing through the contract', () => {
       .forEach(t => {
         const id = t.title.match(/#(MB\d+)/)?.[1];
         const o = seedOrders.find(s => s.id === id);
-        if (o) expect(t.amount).toBe(earningOf(o));
+        if (o) expect(t.amount).toBe(walletCreditOf(o));
       });
   });
 });

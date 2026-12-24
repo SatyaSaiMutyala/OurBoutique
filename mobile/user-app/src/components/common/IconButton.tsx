@@ -17,6 +17,8 @@ export type IconButtonProps = {
   iconSize?: number;
   color?: ColorToken | (string & {});
   strokeWidth?: number;
+  /** Fill colour (e.g. a filled heart when saved). */
+  fill?: ColorToken | (string & {});
   /** Shows the yellow pulsing notification dot. */
   dot?: boolean;
 };
@@ -39,6 +41,7 @@ export function IconButton({
   iconSize = 20,
   color,
   strokeWidth = 2,
+  fill,
   dot,
 }: IconButtonProps) {
   const styles = useStyles();
@@ -53,7 +56,7 @@ export function IconButton({
           variant === 'outline' && styles.outline,
         ]}
       >
-        <Icon name={icon} size={iconSize} color={fg} strokeWidth={strokeWidth} />
+        <Icon name={icon} size={iconSize} color={fg} strokeWidth={strokeWidth} fill={fill} />
         {dot && (
           <Pulse style={styles.dot}>
             <View style={styles.dotInner} />

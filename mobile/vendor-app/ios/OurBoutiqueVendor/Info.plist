@@ -33,6 +33,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of your dresses and shop to show customers.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos of your dresses and shop to show customers.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>RCTNewArchEnabled</key>

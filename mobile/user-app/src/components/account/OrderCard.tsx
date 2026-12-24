@@ -1,99 +1,93 @@
-import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { Image, View } from 'react-native';
+import { brand, colors, createStyles } from '../../theme';
 import type { Order } from '../../types/models';
-import { AppText, PressableScale } from '../common';
-import { StatusPill } from './StatusPill';
 import { formatINR } from '../../utils/format';
 import { orderStage, orderStatusLabel } from '../../utils/orders';
+import { AppText, GradientView, PressableScale } from '../common';
+import { StatusPill } from './StatusPill';
 
 /** "Sri Vani Boutique" → "Sri Vani" (design's compact card title). */
 const shortBoutique = (name: string) => name.replace(/\s+(Boutique|Studio|Hub)$/i, '');
 
 export type OrderCardAction = {
   label: string;
-  onPress?: () => void;
-  /** Primary = brand outline + bold label; secondary = hairline border. */
+  onPress: () => void;
+  /** Primary = plum pill; secondary = magenta outline pill. */
   primary?: boolean;
 };
 
-export type OrderCardProps = {
-  order: Order;
-  actions?: OrderCardAction[];
-  onPress?: () => void;
-  /** Hairline divider above the card (every row but the first). */
-  divider?: boolean;
-  style?: StyleProp<ViewStyle>;
-};
+export type OrderCardProps = { order: Order; actions?: OrderCardAction[]; onPress: () => void };
 
-/** Order row: photo · title / #id · status pill · small outline buttons. */
-export function OrderCard({ order, actions = [], onPress, divider, style }: OrderCardProps) {
+/** Soft bordered order card: photo · title / #id · status pill · small pill actions. The title opens tracking. */
+export function OrderCard({ order, actions = [], onPress }: OrderCardProps) {
   const styles = useStyles();
-  const body = (
-    <>
+  const title = `${order.item} · ${shortBoutique(order.boutique)}`;
+  return (
+    <View style={styles.card}>
       <Image source={order.image} style={styles.image} resizeMode="cover" />
       <View style={styles.info}>
         <View style={styles.titleRow}>
-          <AppText size={15} weight="bold" numberOfLines={2} style={styles.title}>
-            {`${order.item} · ${shortBoutique(order.boutique)}`}
-          </AppText>
-          <AppText size={12} color="textMuted">
+          <PressableScale onPress={onPress} accessibilityLabel={`${title}, order #${order.id}`} style={styles.title}>
+            <AppText size={15} weight="bold" color={brand.text} numberOfLines={2}>
+              {title}
+            </AppText>
+          </PressableScale>
+          <AppText size={12} color={brand.textMuted}>
             #{order.id}
           </AppText>
         </View>
-        {order.details ? (
-          <AppText size={12.5} color="textMuted" numberOfLines={1} style={styles.details}>
-            {order.details}
-          </AppText>
-        ) : null}
-        <StatusPill status={orderStage(order)} label={orderStatusLabel(order, formatINR)} style={styles.pill} />
-        {actions.length > 0 && (
+        <StatusPill status={orderStage(order)} label={orderStatusLabel(order, formatINR)} style={styles.status} />
+        {actions.length ? (
           <View style={styles.actions}>
-            {actions.map(action => (
-              <PressableScale
-                key={action.label}
-                onPress={action.onPress}
-                accessibilityLabel={`${action.label} order ${order.id}`}
-                hitSlop={4}
-                style={[styles.action, action.primary ? styles.actionPrimary : styles.actionSecondary]}
-              >
-                <AppText size={12.5} weight={action.primary ? 'bold' : 'semibold'} color={action.primary ? 'primary' : 'text'}>
-                  {action.label}
+            {actions.map(a => {
+              const label = (
+                <AppText size={12.5} weight="semibold" color={a.primary ? colors.white : brand.plum} numberOfLines={1}>
+                  {a.label}
                 </AppText>
-              </PressableScale>
-            ))}
+              );
+              return (
+                <PressableScale
+                  key={a.label}
+                  onPress={a.onPress}
+                  accessibilityLabel={`${a.label} order ${order.id}`}
+                  hitSlop={6}
+                  style={a.primary ? styles.shadow : undefined}
+                >
+                  {a.primary ? (
+                    <GradientView gradient="button" style={styles.pill}>
+                      {label}
+                    </GradientView>
+                  ) : (
+                    <View style={[styles.pill, styles.outline]}>{label}</View>
+                  )}
+                </PressableScale>
+              );
+            })}
           </View>
-        )}
+        ) : null}
       </View>
-    </>
-  );
-
-  const rowStyle = [styles.row, divider && styles.divider, style];
-  return onPress ? (
-    <PressableScale onPress={onPress} activeScale={0.99} accessibilityLabel={`${order.item} · ${shortBoutique(order.boutique)}`} style={rowStyle}>
-      {body}
-    </PressableScale>
-  ) : (
-    <View style={rowStyle}>{body}</View>
+    </View>
   );
 }
 
-const useStyles = createStyles(({ s }) => ({
-  row: {
+const useStyles = createStyles(({ s, shadows }) => ({
+  card: {
     flexDirection: 'row',
     gap: s(12),
-    paddingVertical: s(14),
-    paddingHorizontal: s(16),
+    padding: s(12),
+    borderRadius: s(16),
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
     backgroundColor: colors.surface,
+    ...shadows.brandCard,
   },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  image: { width: s(60), height: s(66), borderRadius: s(10) },
+  image: { width: s(72), height: s(84), borderRadius: s(12), backgroundColor: brand.productBg },
   info: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: s(8) },
   title: { flexShrink: 1 },
-  details: { marginTop: s(2) },
-  pill: { marginTop: s(4), marginBottom: s(8) },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: s(8) },
-  action: { paddingVertical: s(5), paddingHorizontal: s(12), borderRadius: s(8), backgroundColor: colors.surface },
-  actionPrimary: { borderWidth: 1.5, borderColor: colors.primary },
-  actionSecondary: { borderWidth: 1, borderColor: colors.border },
+  status: { marginTop: s(4), marginBottom: s(8), maxWidth: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: s(8), marginTop: 'auto' },
+  shadow: { borderRadius: 999, ...shadows.button },
+  pill: { height: s(30), paddingHorizontal: s(13), borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  outline: { borderWidth: 1.5, borderColor: brand.magenta, backgroundColor: colors.surface },
 }));

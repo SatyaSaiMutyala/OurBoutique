@@ -36,7 +36,7 @@ const newBooking = (
 
 const shopMore = (
   <Link to={paths.shop} style={magentaLink}>
-    + Shop Dresses
+    + Shop Now
   </Link>
 );
 
@@ -126,7 +126,7 @@ function EmptyOrders({ title, text, cta, to }: { title: string; text: string; ct
 }
 
 const noShopOrders = (
-  <EmptyOrders title="No shop orders yet" text="Ready-made outfits from our partner boutiques, with free delivery." cta="Shop Dresses" to={paths.shop} />
+  <EmptyOrders title="No shop orders yet" text="Ready-made outfits from our partner boutiques, with free delivery." cta="Shop Now" to={paths.shop} />
 );
 
 type OrdersPanelProps = {
@@ -218,7 +218,7 @@ function TailoringOrders({ orders }: { orders: Order[] }) {
       ) : (
         <EmptyOrders
           title={`No ${filter === 'active' ? 'active' : 'delivered'} orders yet`}
-          text="Book a verified tailor — booking is free, you pay after measurements."
+          text="Book a verified tailor — booking is free, you pay 40% after measurements and the rest at delivery."
           cta="Book a tailor"
           to={paths.tailoring}
         />

@@ -3,7 +3,7 @@ import { Button, Icon } from '../../../components/common';
 import { brand, colors } from '../../../theme/tokens';
 import type { Boutique, Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { orderTotal } from '../../../utils/orders';
+import { orderSplit, orderTotal, type PaymentDue } from '../../../utils/orders';
 import { BillBreakdown, OrderItemRow } from './BillBreakdown';
 
 type Props = {
@@ -11,11 +11,13 @@ type Props = {
   boutique: Boutique | undefined;
   processing: boolean;
   onPay: () => void;
+  due: PaymentDue;
 };
 
 /** Checkout side summary (design 06): boutique · item · bill · Total · "Pay now" · CTA. */
-export function PaymentSummaryCard({ order, boutique, processing, onPay }: Props) {
-  const total = formatINR(orderTotal(order));
+export function PaymentSummaryCard({ order, boutique, processing, onPay, due }: Props) {
+  const total = formatINR(due.amount);
+  const split = orderSplit(order);
   return (
     <Box
       className="fu d2"
@@ -53,8 +55,16 @@ export function PaymentSummaryCard({ order, boutique, processing, onPay }: Props
             fontWeight: 700,
           }}
         >
-          <span>Pay now</span>
+          <span>Pay now · {due.label.toLowerCase()}</span>
           <span>{total}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: colors.textMuted }}>
+          <span>{due.kind === 'advance' ? 'At delivery (online or cash)' : `Advance paid${order.paidOn ? ` · ${order.paidOn}` : ''}`}</span>
+          <span>{formatINR(due.kind === 'advance' ? split.balance : split.advance)}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: colors.textMuted }}>
+          <span>Order total</span>
+          <span>{formatINR(orderTotal(order))}</span>
         </div>
         {order.measuredOn && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5, color: colors.textBody }}>

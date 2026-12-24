@@ -1,54 +1,33 @@
-import { useState } from 'react';
 import { Image, View } from 'react-native';
-import { AppText, Avatar, Button, InfoBanner, PressableScale, Section, TextField } from '../../components/common';
-import { FadeIn } from '../../components/animations';
-import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { FadeIn, FadeInUp } from '../../components/animations';
+import { BrandStepper, PillButton, TAILOR_STEPS } from '../../components/brand';
+import { AppText, InfoBanner, Section } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
-import { PillChip, StepProgress } from '../../components/booking';
-import { BillDetails, KeyValueRow } from '../../components/orders';
+import { ADVANCE_PCT } from '../../contract';
+import { AppHeader, Screen, StickyFooter } from '../../components/layout';
+import { KeyValueRow } from '../../components/orders';
 import { getBoutique } from '../../data';
-import { BOOKING_STEPS, coupons, deliverySpeeds, referencePhotos } from '../../data/booking';
+import { BOOKING_IS_FREE_NOTE, deliverySpeeds, measuredAtVisitNote } from '../../data/booking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { designLabel, quoteBillLines, useAccount, useBooking } from '../../store';
-import { colors, createStyles } from '../../theme';
+import { designLabel, referenceImage, useAccount, useBooking } from '../../store';
+import { brand, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
+import { CouponSection } from './components/CouponSection';
+import { DetailRow } from './components/DetailRow';
 
 /**
- * Step 3 — review everything, apply a coupon and confirm. Booking is free: the bill is an estimate
- * (no platform fee) and is paid only after the tailor takes measurements at the home visit.
+ * Last stop of the booking flow: items, design, visit, coupon and the estimate (no platform fee).
+ * Booking is free — it is paid only after the tailor takes measurements at the home visit.
  */
 export default function ReviewBookingScreen({ navigation }: RootStackScreenProps<'ReviewBooking'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { draft, summary, applyCoupon, removeCoupon, confirmBooking } = useBooking();
+  const { draft, summary, confirmBooking } = useBooking();
   const { visitAddress } = useAccount();
-  const [code, setCode] = useState('');
   const boutique = getBoutique(draft.boutiqueId);
-  const photo = referencePhotos.find(p => p.id === draft.design.referencePhoto);
   const speed = deliverySpeeds.find(d => d.id === draft.speed) ?? deliverySpeeds[0];
-  const { quote } = summary;
-  const appliedCode = quote.discount > 0 ? summary.coupon?.code : undefined;
-
-  const bill = [
-    ...quoteBillLines(summary, appliedCode).map(line => ({ label: line.label, amount: line.amount })),
-    { label: 'Estimated total', amount: quote.customerTotal, emphasis: 'total' as const, dividerBefore: true },
-  ];
-
-  const apply = (value: string) => {
-    const error = applyCoupon(value);
-    if (error) {
-      showSnackbar({ message: error, type: 'error' });
-      return;
-    }
-    setCode('');
-    showSnackbar({ message: `${value.trim().toUpperCase()} applied`, type: 'success' });
-  };
-
-  const remove = () => {
-    removeCoupon();
-    showSnackbar({ message: 'Coupon removed', type: 'info' });
-  };
+  const { quote, coupon } = summary;
 
   const onConfirm = () => {
     const orderId = confirmBooking();
@@ -60,152 +39,100 @@ export default function ReviewBookingScreen({ navigation }: RootStackScreenProps
     navigation.reset({ index: 1, routes: [{ name: Routes.MainTabs }, { name: Routes.BookingConfirmed, params: { orderId } }] });
   };
 
-  const header = (
-    <>
-      <GradientHeader
-        title="Review booking"
-        subtitle={`Step ${BOOKING_STEPS.review} of ${BOOKING_STEPS.total} · booking is free`}
-      />
-      <FadeIn>
-        <StepProgress step={BOOKING_STEPS.review} total={BOOKING_STEPS.total} />
-      </FadeIn>
-    </>
-  );
-
-  const footer = (
-    <StickyFooter caption="Pay after measurements" value={formatINR(quote.customerTotal)}>
-      <Button title="Confirm Booking" onPress={onConfirm} />
-    </StickyFooter>
-  );
-
   return (
-    <Screen header={header} footer={footer}>
+    <Screen
+      gutter
+      header={<AppHeader title="Review Booking" subtitle={`${boutique.name} · free booking`} />}
+      footer={
+        <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · pay later`} value="Free">
+          <PillButton title="Confirm booking" fullWidth size="lg" icon="check" onPress={onConfirm} />
+        </StickyFooter>
+      }
+    >
+      <FadeIn>
+        <View style={styles.steps}>
+          <BrandStepper steps={TAILOR_STEPS} active={2} />
+        </View>
+      </FadeIn>
+
       <Section
-        title="Boutique & services"
-        actionLabel="Edit services"
-        onActionPress={() => navigation.popTo(Routes.BoutiqueDetail, { boutiqueId: boutique.id })}
+        title="Items"
+        actionLabel="Edit"
+        actionAccessibilityLabel="Edit items"
+        onActionPress={() => navigation.popTo(Routes.BoutiqueDetail, { boutiqueId: boutique.id, tab: 'Services' })}
         first
       >
-        <View style={styles.row}>
-          <Avatar source={boutique.image} size={44} radius={10} borderWidth={0} />
-          <View style={styles.rowText}>
+        {summary.lines.map(({ service, quantity, level, unit }) => (
+          <View key={service.id} style={styles.item}>
+            <Image source={service.image} style={styles.photo} resizeMode="cover" />
+            <View style={styles.text}>
+              <AppText size={15} weight="bold" color={brand.heading} numberOfLines={1}>
+                {service.name}
+              </AppText>
+              <AppText size={12.5} color={brand.textMuted}>
+                {`${formatINR(unit.total)} × ${quantity}`}
+                {level ? ` · ${level.name}${unit.design > 0 ? ` +${formatINR(unit.design)}` : unit.quoteAtVisit ? ' · quote at visit' : ''}` : ''}
+              </AppText>
+            </View>
             <AppText size={14.5} weight="bold">
-              {boutique.name}
-            </AppText>
-            <AppText size={12.5} color="textMuted">
-              {summary.itemsLabel}
+              {formatINR(unit.total * quantity)}
             </AppText>
           </View>
-        </View>
+        ))}
       </Section>
 
-      <Section title="Design" actionLabel="Edit design" onActionPress={() => navigation.popTo(Routes.ChooseDesign)} animateIndex={1}>
-        <View style={styles.row}>
-          {photo ? <Image source={photo.image} style={styles.photo} resizeMode="cover" /> : null}
-          <View style={styles.rowText}>
-            <AppText size={14.5} weight="bold">
-              {designLabel(draft.design)}
-            </AppText>
-            <AppText size={12.5} color="textMuted">
-              {draft.design.instructions.trim() || 'No extra instructions'}
-            </AppText>
-          </View>
-        </View>
-      </Section>
-
-      <Section title="Home visit" actionLabel="Edit visit" onActionPress={() => navigation.popTo(Routes.ScheduleVisit)} animateIndex={2}>
-        <KeyValueRow label="Date & time" value={`${summary.visitDate.label} · ${summary.timeSlot.label}`} />
-        <KeyValueRow label="Delivery" value={`${speed.label} · ${speed.subtitle}`} />
-        <PressableScale
-          onPress={() => navigation.navigate(Routes.Addresses, { pick: true })}
-          accessibilityLabel="Change visit address"
-          activeScale={0.99}
-          style={styles.address}
-        >
-          <View style={styles.rowText}>
-            <AppText size={12.5} color="textMuted">
-              Visit address
-            </AppText>
-            <AppText size={13.5} weight="semibold">
-              {visitAddress}
-            </AppText>
-          </View>
-          <AppText size={13} weight="bold" color="primary">
-            Change
-          </AppText>
-        </PressableScale>
-      </Section>
-
-      <Section title="Coupon" animateIndex={3}>
-        {appliedCode ? (
-          <View style={styles.applied}>
-            <View style={styles.rowText}>
-              <AppText size={14} weight="bold" color="success">
-                {`${appliedCode} applied`}
-              </AppText>
-              <AppText size={12.5} color="textMuted">
-                {`You save ${formatINR(quote.discount)} · ${summary.coupon?.description ?? ''}`}
-              </AppText>
-            </View>
-            <PressableScale onPress={remove} accessibilityLabel="Remove coupon" hitSlop={10}>
-              <AppText size={13} weight="bold" color="primary">
-                Remove
-              </AppText>
-            </PressableScale>
-          </View>
-        ) : (
-          <>
-            <View style={styles.couponRow}>
-              <TextField
-                value={code}
-                onChangeText={setCode}
-                placeholder="Enter coupon code"
-                autoCapitalize="characters"
-                autoCorrect={false}
-                returnKeyType="done"
-                onSubmitEditing={() => apply(code)}
-                accessibilityLabel="Coupon code"
-                containerStyle={styles.couponField}
-              />
-              <Button title="Apply" size="md" fullWidth={false} shine={false} onPress={() => apply(code)} />
-            </View>
-            <View style={styles.chips}>
-              {coupons.map(c => (
-                <PillChip key={c.code} label={`${c.code} · ${c.title}`} weight="regular" onPress={() => apply(c.code)} />
-              ))}
-            </View>
-          </>
-        )}
-      </Section>
-
-      <BillDetails title="Estimated bill" lines={bill} collapsible={false} style={styles.bill} />
-
-      <Section padded={false} animateIndex={4}>
-        <InfoBanner
-          tone="promo"
-          icon="shieldCheck"
-          message="Booking is free — your tailor measures you at home and shares the final bill. Pay only then."
+      <Section title="Design" actionLabel="Edit" actionAccessibilityLabel="Edit design" onActionPress={() => navigation.popTo(Routes.ChooseDesign)} animateIndex={1}>
+        <DetailRow
+          icon="scissors"
+          photo={referenceImage(draft.design)}
+          title={[summary.designLevelsLabel, designLabel(draft.design)].filter(Boolean).join(' · ')}
+          subtitle={draft.design.instructions.trim() || 'No instructions for the tailor'}
         />
       </Section>
+
+      <Section title="Home visit" actionLabel="Edit" actionAccessibilityLabel="Edit home visit" onActionPress={() => navigation.popTo(Routes.ScheduleVisit)} animateIndex={2}>
+        <DetailRow icon="calendar" title={`${summary.visitDate.label} · ${summary.timeSlot.label}`} subtitle={visitAddress} />
+        <DetailRow icon={draft.speed === 'fastrack' ? 'zap' : 'clock'} title={speed.label} subtitle={speed.subtitle} />
+        <DetailRow icon="ruler" title="Measurements" subtitle={measuredAtVisitNote} />
+      </Section>
+
+      <CouponSection animateIndex={3} />
+
+      <Section title="Estimated bill" animateIndex={4}>
+        {quote.customerLines.map(line => (
+          <KeyValueRow
+            key={line.label}
+            label={line.label}
+            value={line.amount === 0 ? 'Free' : formatINR(line.amount)}
+            valueColor={line.amount === 0 ? 'success' : undefined}
+          />
+        ))}
+        {quote.discount > 0 ? <KeyValueRow label={`Coupon ${coupon?.code ?? ''}`.trim()} value={`-${formatINR(quote.discount)}`} valueColor="success" /> : null}
+        <View style={styles.divider} />
+        <KeyValueRow label="Estimated total" value={formatINR(quote.customerTotal)} valueWeight="bold" size={16} />
+        <KeyValueRow label="Pay now" value="₹0 · Free booking" valueColor="success" valueWeight="bold" />
+        <KeyValueRow label={`After measurements (${ADVANCE_PCT}%)`} value={formatINR(quote.advance)} />
+        <KeyValueRow label="At delivery" value={formatINR(quote.balance)} />
+        {summary.quoteAtVisit ? (
+          <AppText size={12.5} color={brand.textMuted} style={styles.quoteNote}>
+            Custom / bridal design is priced by the tailor at the visit and added to the final bill.
+          </AppText>
+        ) : null}
+      </Section>
+
+      <FadeInUp index={5}>
+        <InfoBanner tone="promo" icon="shieldCheck" message={BOOKING_IS_FREE_NOTE} style={styles.note} />
+      </FadeInUp>
     </Screen>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: s(12) },
-  rowText: { flex: 1, minWidth: 0, gap: s(2) },
-  photo: { width: s(52), height: s(60), borderRadius: s(10) },
-  address: { flexDirection: 'row', alignItems: 'center', gap: s(12), marginTop: s(6) },
-  applied: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: s(12),
-    padding: s(12),
-    borderRadius: s(12),
-    backgroundColor: colors.successTint,
-  },
-  couponRow: { flexDirection: 'row', alignItems: 'center', gap: s(10) },
-  couponField: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: s(6), marginTop: s(10) },
-  bill: { marginTop: s(8) },
+  quoteNote: { marginTop: s(6) },
+  steps: { marginHorizontal: s(6), marginBottom: s(12) },
+  item: { flexDirection: 'row', alignItems: 'center', gap: s(12), paddingVertical: s(6) },
+  photo: { width: s(48), height: s(48), borderRadius: s(12), backgroundColor: brand.chipTile },
+  text: { flex: 1, minWidth: 0 },
+  divider: { height: 1, backgroundColor: brand.cardBorder, marginVertical: s(6) },
+  note: { marginTop: s(12) },
 }));

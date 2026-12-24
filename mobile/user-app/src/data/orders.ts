@@ -17,6 +17,7 @@ type SeedExtras = Pick<Order, 'details' | 'image' | 'bookedOn'> &
       | 'deliveryAgent'
       | 'deliveryEtaMins'
       | 'rated'
+      | 'balance'
     >
   >;
 
@@ -50,6 +51,7 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     paidOn: 'Fri, 14 Nov',
     deliveredOn: '18 Nov',
     rated: true,
+    balance: { method: 'online', paidOn: '18 Nov', paidWith: 'Google Pay' },
   },
   MB0921: {
     details: 'Priya · Wine net',
@@ -58,6 +60,7 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
     paidOn: 'Tue, 28 Oct',
     deliveredOn: '2 Nov',
     rated: true,
+    balance: { method: 'cash', paidOn: '2 Nov', paidWith: 'Cash' },
   },
 };
 

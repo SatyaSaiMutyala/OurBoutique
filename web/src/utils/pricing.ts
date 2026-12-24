@@ -1,17 +1,24 @@
-import { quoteOrder, type OrderQuote } from '../contract';
+import { quoteOrder, type DesignLevel, type OrderQuote, type PiecePrice } from '../contract';
 import type { BillLine, BoutiqueService, Coupon, Speed } from '../types/models';
 
 /** Pricing rules live in the cross-app contract (docs/ORDER_FLOW.md). The contract quote: `customerLines`, `discount` and `customerTotal` are what the customer sees. */
 export type Quote = OrderQuote;
 
-export type CartLine = { service: BoutiqueService; qty: number };
+/** One booked item: how many pieces, the design level picked, and the price of one piece. */
+export type CartLine = { service: BoutiqueService; qty: number; design?: DesignLevel; unit: PiecePrice };
 
-/** "Blouse × 2" · "Blouse × 2, Gown" */
+/** "Blouse × 2" · "Blouse × 2, Gown" (the design level is shown separately). */
 export const cartLabel = (lines: CartLine[]) =>
   lines
     .filter(l => l.qty > 0)
     .map(l => (l.qty > 1 ? `${l.service.name} × ${l.qty}` : l.service.name))
     .join(', ');
+
+/** "Medium Design" · "Basic Design, Custom / Bridal Design" */
+export const designsLabel = (lines: CartLine[]) => [...new Set(lines.filter(l => l.qty > 0 && l.design).map(l => l.design!.name))].join(', ');
+
+/** Some design is priced by the tailor at the home visit (custom / bridal). */
+export const hasQuoteAtVisit = (lines: CartLine[]) => lines.some(l => l.qty > 0 && l.unit.quoteAtVisit);
 
 export function couponDiscount(coupon: Coupon | undefined, stitching: number): number {
   if (!coupon || stitching <= 0) return 0;
@@ -22,12 +29,12 @@ export function couponDiscount(coupon: Coupon | undefined, stitching: number): n
 }
 
 /**
- * Estimate shown while booking (Blouse × 2 → ₹1,400 + ₹100 home visit = ₹1,500).
- * Nothing is charged at booking — the tailor confirms the final bill at the home visit
- * and the customer pays it in full then.
+ * Estimate shown while booking (Blouse × 2 → ₹1,400 + ₹100 home visit = ₹1,500), design
+ * charges included. Nothing is charged at booking — the tailor confirms the final bill at the
+ * home visit (and prices a custom design); then the customer pays the advance, the rest at delivery.
  */
 export function quote(lines: CartLine[], speed: Speed, coupon?: Coupon): Quote {
-  const stitching = lines.reduce((sum, l) => sum + l.qty * l.service.price, 0);
+  const stitching = lines.reduce((sum, l) => sum + l.qty * l.unit.total, 0);
   return quoteOrder({
     stitching,
     fastrack: speed === 'fastrack',

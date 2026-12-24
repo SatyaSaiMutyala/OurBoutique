@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { createStyles } from '../../../theme';
+import { brand, createStyles } from '../../../theme';
 import { AppText, IconTile } from '../../../components/common';
 import type { OnboardingFeature } from '../../../data/auth';
 
@@ -12,7 +12,7 @@ export function FeatureHighlights({ features }: FeatureHighlightsProps) {
     <View style={styles.row}>
       {features.map(f => (
         <View key={f.id} style={styles.item}>
-          <IconTile icon={f.icon} size={46} radius={14} iconSize={22} />
+          <IconTile icon={f.icon} size={46} radius={14} iconSize={22} tint={brand.chipTile} iconColor={brand.plum} />
           <AppText size={12} weight="semibold" align="center">
             {f.label}
           </AppText>

@@ -146,7 +146,7 @@ function NotFound() {
               <PillButton to={MY_SHOP_ORDERS} variant="outline" icon={null}>
                 My Orders
               </PillButton>
-              <PillButton to={paths.shop}>Shop Dresses</PillButton>
+              <PillButton to={paths.shop}>Shop Now</PillButton>
             </>
           }
         />

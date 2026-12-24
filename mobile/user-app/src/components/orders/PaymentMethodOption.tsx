@@ -1,9 +1,6 @@
 import { View } from 'react-native';
-import { colors, createStyles } from '../../theme';
-import { AppText, PressableScale, Radio } from '../common';
-
-/** Selected row background from the design (#FFF7FA — slightly lighter than surfaceSelected). */
-const SELECTED_ROW_BG = colors.surfaceSelectedSoft;
+import { brand, colors, createStyles } from '../../theme';
+import { AppText, PressableScale } from '../common';
 
 export type PaymentMethodOptionProps = {
   label: string;
@@ -14,61 +11,54 @@ export type PaymentMethodOptionProps = {
   glyphColor: string;
   selected: boolean;
   onPress: () => void;
-  /** Radio colour (design uses purple on the pay screen). */
-  accentColor?: string;
 };
 
-/** Selectable payment method row: logo tile · name/subtitle · radio. */
-export function PaymentMethodOption({
-  label,
-  subtitle,
-  glyph,
-  tint,
-  glyphColor,
-  selected,
-  onPress,
-  accentColor = colors.purple,
-}: PaymentMethodOptionProps) {
+/** Selectable payment method card: logo tile · name / subtitle · plum radio. Selected = magenta border on lavender. */
+export function PaymentMethodOption({ label, subtitle, glyph, tint, glyphColor, selected, onPress }: PaymentMethodOptionProps) {
   const styles = useStyles();
   return (
     <PressableScale
       onPress={onPress}
       activeScale={0.99}
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected, selected }}
       accessibilityLabel={`${label}, ${subtitle}`}
       style={[styles.row, selected && styles.selected]}
     >
       <View style={[styles.tile, { backgroundColor: tint }]}>
-        <AppText size={13} weight="extrabold" color={glyphColor}>
+        <AppText size={14} weight="extrabold" color={glyphColor}>
           {glyph}
         </AppText>
       </View>
       <View style={styles.text}>
-        <AppText size={15} weight="bold" numberOfLines={1}>
+        <AppText size={15} weight="semibold" color={brand.text} numberOfLines={1}>
           {label}
         </AppText>
-        <AppText size={12} color="textMuted" numberOfLines={1}>
+        <AppText size={12.5} color={brand.textMuted} numberOfLines={1}>
           {subtitle}
         </AppText>
       </View>
-      <Radio selected={selected} color={accentColor} />
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.dot} /> : null}</View>
     </PressableScale>
   );
 }
 
-const useStyles = createStyles(({ s }) => ({
+const useStyles = createStyles(({ s, shadows }) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: s(14),
     paddingVertical: s(12),
-    paddingHorizontal: s(16),
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    paddingHorizontal: s(14),
+    borderRadius: s(14),
+    borderWidth: 1.5,
+    borderColor: brand.cardBorder,
     backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: SELECTED_ROW_BG },
-  tile: { width: s(40), height: s(40), borderRadius: s(12), alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1 },
+  selected: { borderColor: brand.magenta, backgroundColor: brand.lavenderCard, ...shadows.brandCard },
+  tile: { width: s(42), height: s(42), borderRadius: s(12), alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, minWidth: 0 },
+  radio: { width: s(22), height: s(22), borderRadius: s(11), borderWidth: 2, borderColor: brand.stepIdle, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: brand.plum },
+  dot: { width: s(11), height: s(11), borderRadius: s(6), backgroundColor: brand.plum },
 }));

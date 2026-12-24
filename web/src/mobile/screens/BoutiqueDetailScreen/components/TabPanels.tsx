@@ -46,7 +46,7 @@ export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
   );
 }
 
-/** Shop tab — ready-made dresses of this boutique (Shop Dresses product cards). */
+/** Shop tab — ready-made dresses of this boutique (Shop Now product cards). */
 export function ShopPanel({ products }: { products: Product[] }) {
   return (
     <div

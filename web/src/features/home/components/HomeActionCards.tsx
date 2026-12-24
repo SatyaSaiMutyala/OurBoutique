@@ -7,7 +7,7 @@ import { brand, colors } from '../../../theme/tokens';
 
 const ACTIONS = [
   { title: 'Book Tailor', sub: 'Doorstep service — we measure at home', icon: v2Images.icons.sewing, to: paths.tailoring },
-  { title: 'Shop Dresses', sub: 'Ready-made from top boutiques', icon: v2Images.icons.dress, to: paths.shop },
+  { title: 'Shop Now', sub: 'Ready-made from top boutiques', icon: v2Images.icons.dress, to: paths.shop },
   { title: 'Find Boutiques', sub: 'Trusted partners near you', icon: v2Images.icons.store, to: paths.boutiques },
 ] as const;
 

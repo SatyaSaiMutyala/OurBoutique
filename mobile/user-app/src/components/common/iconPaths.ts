@@ -43,6 +43,25 @@ export const iconPaths = {
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
   zap: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  /* Added with the redesign (same paths as the website). */
+  homeFilled: 'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
+  shopFront: 'M3 9.5L4.6 4h14.8L21 9.5M3 9.5h18M3 9.5a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M4.5 12v8.5h15V12M9.5 20.5V15h5v5.5',
+  bag: 'M5.5 8h13l-1 12.5a1 1 0 01-1 .9H7.5a1 1 0 01-1-.9L5.5 8zM9 8V6.5a3 3 0 016 0V8',
+  arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
+  bank: 'M3 9l9-5 9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
+  barChart: 'M4 20V11M10 20V5M16 20v-7M3 20h18',
+  camera: 'M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 100-8 4 4 0 000 8z',
+  clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+  hanger: 'M12 7.5a2 2 0 112-2c0 1-2 1.5-2 3V9M12 9l-9 7h18z',
+  idCard: 'M3 5h18v14H3zM8 12a2 2 0 100-4 2 2 0 000 4zM5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 9h4M14 13h4',
+  megaphone: 'M3 10v4h4l6 5V5L7 10zM17 8a5 5 0 010 8',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  moreHorizontal: 'M5 12h.01M12 12h.01M19 12h.01',
+  rupee: 'M6 4h12M6 9h12M9 4c6 0 6 9 0 9H6l8 7',
+  scroll: 'M4 8a3 3 0 106 0 3 3 0 00-6 0M7 5h11a3 3 0 010 6H7M7 11v8h11a3 3 0 000-6',
+  smile: 'M12 21a9 9 0 100-18 9 9 0 000 18zM8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01',
+  wallet: 'M3 7h17v12H3zM3 7l12-3v3M16 13h.01',
 } as const;
 
 export type IconName = keyof typeof iconPaths;

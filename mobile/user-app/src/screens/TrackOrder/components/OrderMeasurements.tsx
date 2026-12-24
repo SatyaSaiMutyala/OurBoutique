@@ -1,32 +1,25 @@
-import { useState } from 'react';
 import { View } from 'react-native';
-import { AppText, Section } from '../../../components/common';
+import { AppText, Icon, Section } from '../../../components/common';
 import { PersonMeasurementCard } from '../../../components/orders';
 import type { OrderMeasurements as Measurements } from '../../../contract';
-import { createStyles } from '../../../theme';
+import { brand, createStyles } from '../../../theme';
 
-type Props = { measurements: Measurements; animateIndex?: number };
+type Props = { measurements: Measurements; animateIndex?: number; onOpenProfile: () => void };
 
-/**
- * "Your measurements" on Track order — what the tailor took at the home visit (read-only).
- * Collapsed: one summary line per person; "Show all" lists every field.
- */
-export function OrderMeasurements({ measurements, animateIndex }: Props) {
+/** "Your measurements" on Track order — what the tailor took at the home visit, one card per person (read-only). */
+export function OrderMeasurements({ measurements, animateIndex, onOpenProfile }: Props) {
   const styles = useStyles();
-  const [expanded, setExpanded] = useState(false);
   return (
-    <Section
-      title="Your measurements"
-      actionLabel={expanded ? 'Hide' : 'Show all'}
-      onActionPress={() => setExpanded(v => !v)}
-      animateIndex={animateIndex}
-    >
-      <AppText size={12.5} color="textMuted" style={styles.caption}>
-        {`Taken by ${measurements.takenBy} · ${measurements.takenOn}`}
-      </AppText>
+    <Section variant="order" title="Your measurements" actionLabel="My measurements" onActionPress={onOpenProfile} animateIndex={animateIndex}>
+      <View style={styles.caption}>
+        <Icon name="ruler" size={15} color={brand.magenta} strokeWidth={2} />
+        <AppText size={13} color={brand.textMuted} style={styles.flex}>
+          {`Taken by ${measurements.takenBy} · ${measurements.takenOn}`}
+        </AppText>
+      </View>
       <View style={styles.list}>
         {measurements.people.map(p => (
-          <PersonMeasurementCard key={p.person} measurement={p} expanded={expanded} />
+          <PersonMeasurementCard key={p.person} measurement={p} />
         ))}
       </View>
     </Section>
@@ -34,6 +27,7 @@ export function OrderMeasurements({ measurements, animateIndex }: Props) {
 }
 
 const useStyles = createStyles(({ s }) => ({
-  caption: { marginTop: -s(6), marginBottom: s(10) },
+  caption: { flexDirection: 'row', alignItems: 'center', gap: s(6), marginTop: -s(4), marginBottom: s(12) },
+  flex: { flex: 1 },
   list: { gap: s(10) },
 }));

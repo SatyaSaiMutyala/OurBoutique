@@ -1,7 +1,10 @@
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
 import type { IconName } from '../components/common/Icon';
+import { PLATFORM_SETTINGS, SERVICES, rateCardOf, type DesignKind } from '../contract';
+import { formatINR } from '../utils/format';
 import { partner } from './partner';
+import { BOUTIQUE_ID } from './products';
 
 /** Dummy onboarding content for the partner sign-up flow (designs 01–07). UI-only — no API yet. */
 
@@ -11,7 +14,7 @@ export type SplashStat = { id: string; value: string; label: string };
 export const splashStats: SplashStat[] = [
   { id: 'tailors', value: '1,200+', label: 'Partner tailors' },
   { id: 'earnings', value: '₹38k', label: 'Avg. monthly' },
-  { id: 'payouts', value: 'Weekly', label: 'Payouts' },
+  { id: 'payouts', value: `${PLATFORM_SETTINGS.withdrawalsPerWeek}×/week`, label: 'Withdrawals' },
 ];
 
 export type ChecklistStatus = 'done' | 'current' | 'pending';
@@ -29,8 +32,8 @@ export const checklistSteps: ChecklistStep[] = [
   { id: 'business', title: 'Business details', subtitle: `${partner.boutiqueName} · ${partner.ownerName}`, icon: 'store', status: 'done' },
   { id: 'location', title: 'Shop location', subtitle: partner.address, icon: 'mapPin', status: 'done' },
   { id: 'kyc', title: 'KYC documents', subtitle: 'Aadhaar, shop photos', icon: 'idCard', status: 'current' },
-  { id: 'services', title: 'Services & prices', subtitle: 'Blouse, kurti, lehenga…', icon: 'rupee', status: 'pending' },
-  { id: 'bank', title: 'Bank account', subtitle: 'For weekly payouts', icon: 'bank', status: 'pending' },
+  { id: 'services', title: 'Services & prices', subtitle: 'Prices & design charges', icon: 'rupee', status: 'pending' },
+  { id: 'bank', title: 'Bank account', subtitle: 'For your withdrawals', icon: 'bank', status: 'pending' },
 ];
 
 export const onboardingCopy = {
@@ -61,23 +64,72 @@ export const kycDocuments: KycDocument[] = [
   { id: 'gst', title: 'GST certificate', subtitle: 'Optional · for invoices', thumbnail: 'empty', status: 'missing' },
 ];
 
-export type ServicePrice = { id: string; name: string; price: number; enabled: boolean };
+/** One thing customers can book, with this boutique's starting price (a sub-service such as Anarkali, or a whole service such as Blouse). */
+export type ServicePrice = {
+  id: string;
+  name: string;
+  /** The admin's service it belongs to ("Kurthi"); same as `id` when the service has no types. */
+  serviceId: string;
+  serviceName: string;
+  /** "Starting from" price (₹). */
+  price: number;
+  enabled: boolean;
+};
 
-/** Stitching services the partner offers (design script data). */
-export const servicePrices: ServicePrice[] = [
-  { id: 'blouse', name: 'Blouse', price: 700, enabled: true },
-  { id: 'kurthi-set', name: 'Kurthi Set', price: 1000, enabled: true },
-  { id: 'saree-blouse', name: 'Saree Blouse', price: 700, enabled: true },
-  { id: 'lehenga-choli', name: 'Lehenga Choli', price: 2000, enabled: true },
-  { id: 'gown', name: 'Gown', price: 1800, enabled: true },
-];
+const rateCard = rateCardOf(BOUTIQUE_ID);
+const activeServices = SERVICES.filter(sv => sv.active);
 
-export type ExtraCharge = { id: string; label: string; amount: number };
+/** Stitching prices (design "Pricing Details"): services and their types come from the admin, prices from the boutique. */
+export const servicePrices: ServicePrice[] = activeServices.flatMap(sv =>
+  (sv.subServices.length ? sv.subServices : [{ id: sv.id, name: sv.name }]).map(item => ({
+    id: item.id,
+    name: item.name,
+    serviceId: sv.id,
+    serviceName: sv.name,
+    price: rateCard.prices[item.id] ?? 0,
+    enabled: (rateCard.prices[item.id] ?? 0) > 0,
+  })),
+);
 
+/** One design level of a service and this boutique's extra charge for it ("Design-Based Additional Charges"). */
+export type DesignCharge = {
+  /** `${serviceId}:${levelId}` */
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  levelId: string;
+  levelName: string;
+  description: string;
+  /** included = no extra · extra = the boutique's charge below · quote = priced at the home visit */
+  kind: DesignKind;
+  amount: number;
+};
+
+export const designCharges: DesignCharge[] = activeServices.flatMap(sv =>
+  sv.designLevels.map(level => ({
+    id: `${sv.id}:${level.id}`,
+    serviceId: sv.id,
+    serviceName: sv.name,
+    levelId: level.id,
+    levelName: level.name,
+    description: level.description,
+    kind: level.kind,
+    amount: level.kind === 'extra' ? (rateCard.designCharges[sv.id]?.[level.id] ?? 0) : 0,
+  })),
+);
+
+export type ExtraCharge = { id: string; label: string; amount: string; note: string };
+
+/** "Additional services": the same for every boutique, set by the admin. */
 export const extraCharges: ExtraCharge[] = [
-  { id: 'home-visit', label: 'Home visit', amount: 100 },
-  { id: 'design-changes', label: 'Design changes', amount: 200 },
-  { id: 'fastrack', label: 'Fastrack (24 hrs)', amount: 300 },
+  {
+    id: 'home-visit',
+    label: 'Home visit / measurement',
+    amount: formatINR(PLATFORM_SETTINGS.homeVisitFee),
+    note: `Free for the customer from ${formatINR(PLATFORM_SETTINGS.freeVisitFrom)} stitching`,
+  },
+  { id: 'fastrack', label: 'Express delivery (24 hrs)', amount: `${formatINR(PLATFORM_SETTINGS.fastrackFee)} extra`, note: 'Customer picks it while booking' },
+  { id: 'design-changes', label: 'Design modification', amount: `${formatINR(PLATFORM_SETTINGS.designChangeFrom)} onwards`, note: 'You quote it at the visit' },
 ];
 
 export const linkedBank = {
@@ -92,7 +144,7 @@ export type ApprovedNextStep = { id: string; title: string; subtitle: string; st
 export const approvedNextSteps: ApprovedNextStep[] = [
   { id: 'bookable', title: 'Customers nearby can book you', subtitle: `Within 5 km of ${partner.area}`, status: 'done' },
   { id: 'respond', title: 'Accept requests within 30 mins', subtitle: 'Faster replies rank you higher', status: 'current' },
-  { id: 'payout', title: 'Get paid every Monday', subtitle: `To ${partner.bank.name} ··${partner.bank.last4}`, status: 'upcoming' },
+  { id: 'payout', title: 'Earnings go to your wallet', subtitle: `Withdraw up to ${PLATFORM_SETTINGS.withdrawalsPerWeek}× a week to ${partner.bank.name} ··${partner.bank.last4}`, status: 'upcoming' },
 ];
 
 export const approvedCopy = {

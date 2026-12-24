@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { currentUser, savedAddresses, userEmail, visitAddressOf } from '../data/user';
-import { paymentMethods } from '../data/payments';
+import { paymentMethods, upiMethod, type PaymentMethod } from '../data/payments';
 import { scratchCards as seedScratchCards, type ScratchCardReward } from '../data/rewards';
 import type { Address } from '../types/models';
 
@@ -21,8 +21,10 @@ type AccountContextValue = {
   /** "Flat 402, Pearl Plaza, Road No. 36, Jubilee Hills" for the selected address. */
   visitAddress: string;
   selectAddress: (id: string) => void;
-  /** Adds (no id) or updates an address; returns its id and selects it. */
-  saveAddress: (address: Omit<Address, 'id'> & { id?: string }) => string;
+  /** Adds (no id) or updates an address; returns its id. `select` makes it the visit address (default true). */
+  saveAddress: (address: Omit<Address, 'id'> & { id?: string }, select?: boolean) => string;
+  /** The selected address cannot be deleted. */
+  deleteAddress: (id: string) => void;
   savedBoutiqueIds: string[];
   isSaved: (boutiqueId: string) => boolean;
   /** Toggles the heart; returns true when the boutique is now saved. */
@@ -31,13 +33,18 @@ type AccountContextValue = {
   revealScratchCard: (id: string) => ScratchCardReward | undefined;
   /** A rated order unlocks one scratch card (once per order). */
   addScratchCard: (orderId: string) => void;
-  defaultPaymentMethodId: string;
-  setDefaultPaymentMethod: (id: string) => void;
+  /** Account → Payment methods. */
+  savedMethods: PaymentMethod[];
+  addUpi: (upiId: string) => void;
+  removeMethod: (id: string) => void;
   notificationsOn: boolean;
   toggleNotifications: () => boolean;
   /** Logout clears the session-only edits back to the demo account. */
   resetAccount: () => void;
 };
+
+/** Net banking needs nothing saved. */
+const SEED_METHODS = paymentMethods.filter(m => m.id !== 'netbanking');
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
@@ -50,18 +57,28 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [selectedId, setSelectedId] = useState(savedAddresses[0].id);
   const [savedBoutiqueIds, setSavedBoutiqueIds] = useState<string[]>(SEED_SAVED_BOUTIQUES);
   const [scratchCards, setScratchCards] = useState<ScratchCardReward[]>(seedScratchCards);
-  const [defaultPaymentMethodId, setDefaultPaymentMethod] = useState(paymentMethods[0].id);
+  const [savedMethods, setSavedMethods] = useState<PaymentMethod[]>(SEED_METHODS);
   const [notificationsOn, setNotificationsOn] = useState(true);
 
   const updateProfile = useCallback((patch: Partial<Profile>) => setProfile(prev => ({ ...prev, ...patch })), []);
 
-  const saveAddress = useCallback((address: Omit<Address, 'id'> & { id?: string }) => {
+  const saveAddress = useCallback((address: Omit<Address, 'id'> & { id?: string }, select = true) => {
     const id = address.id ?? `a${Date.now()}`;
     const next: Address = { ...address, id };
     setAddresses(prev => (prev.some(a => a.id === id) ? prev.map(a => (a.id === id ? next : a)) : [...prev, next]));
-    setSelectedId(id);
+    if (select) setSelectedId(id);
     return id;
   }, []);
+
+  const deleteAddress = useCallback(
+    (id: string) => {
+      if (id !== selectedId) setAddresses(prev => prev.filter(a => a.id !== id));
+    },
+    [selectedId],
+  );
+
+  const addUpi = useCallback((upiId: string) => setSavedMethods(prev => [...prev, upiMethod(upiId)]), []);
+  const removeMethod = useCallback((id: string) => setSavedMethods(prev => prev.filter(m => m.id !== id)), []);
 
   const isSaved = useCallback((boutiqueId: string) => savedBoutiqueIds.includes(boutiqueId), [savedBoutiqueIds]);
 
@@ -103,6 +120,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setProfile(seedProfile());
     setAddresses(savedAddresses);
     setSelectedId(savedAddresses[0].id);
+    setSavedMethods(SEED_METHODS);
   }, []);
 
   const selectedAddress = addresses.find(a => a.id === selectedId) ?? addresses[0];
@@ -116,14 +134,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       visitAddress: visitAddressOf(selectedAddress),
       selectAddress: setSelectedId,
       saveAddress,
+      deleteAddress,
       savedBoutiqueIds,
       isSaved,
       toggleSavedBoutique,
       scratchCards,
       revealScratchCard,
       addScratchCard,
-      defaultPaymentMethodId,
-      setDefaultPaymentMethod,
+      savedMethods,
+      addUpi,
+      removeMethod,
       notificationsOn,
       toggleNotifications,
       resetAccount,
@@ -134,13 +154,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       addresses,
       selectedAddress,
       saveAddress,
+      deleteAddress,
       savedBoutiqueIds,
       isSaved,
       toggleSavedBoutique,
       scratchCards,
       revealScratchCard,
       addScratchCard,
-      defaultPaymentMethodId,
+      savedMethods,
+      addUpi,
+      removeMethod,
       notificationsOn,
       toggleNotifications,
       resetAccount,

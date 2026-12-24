@@ -1,45 +1,41 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
-import { AppText, GradientView, Icon, IconButton } from '../common';
+import { View } from 'react-native';
+import { brand, colors, createStyles } from '../../theme';
+import { AppText, IconButton, IconTile } from '../common';
 
-/** Soft pink shield stroke on the dark visit-code band (design #FFD7E8). */
-const SHIELD_PINK = colors.pinkGlow;
+export type VisitCodeCardProps = { code: string; caption?: string; onCopy?: () => void };
 
-export type VisitCodeCardProps = {
-  code: string;
-  caption?: string;
-  onCopy?: () => void;
-  style?: StyleProp<ViewStyle>;
-};
-
-/** Dark plum band with the tailor visit code and a copy action. */
-export function VisitCodeCard({
-  code,
-  caption = 'Share this visit code only with your tailor',
-  onCopy,
-  style,
-}: VisitCodeCardProps) {
+/** Pink card with the tailor visit code (dashed magenta outline) and a copy action. */
+export function VisitCodeCard({ code, caption = 'Share this visit code only with your tailor', onCopy }: VisitCodeCardProps) {
   const styles = useStyles();
   return (
-    <GradientView gradient="visitCode" style={[styles.root, style]}>
-      <Icon name="shieldCheck" size={28} color={SHIELD_PINK} strokeWidth={1.8} />
+    <View style={styles.root}>
+      <IconTile icon="shieldCheck" size={42} radius={13} iconSize={22} tint="white" iconColor={brand.magenta} />
       <View style={styles.text}>
-        <AppText size={12} color="white" style={styles.caption}>
+        <AppText size={12.5} color={brand.textMuted}>
           {caption}
         </AppText>
-        <AppText size={24} weight="bold" color="white" letterSpacing={6} numberOfLines={1} adjustsFontSizeToFit>
+        <AppText size={24} weight="bold" color={brand.plum} letterSpacing={6} numberOfLines={1} adjustsFontSizeToFit>
           {code}
         </AppText>
       </View>
-      {onCopy ? (
-        <IconButton icon="copy" variant="plain" size={36} iconSize={20} onPress={onCopy} accessibilityLabel="Copy code" />
-      ) : null}
-    </GradientView>
+      {onCopy ? <IconButton icon="copy" variant="white" color={brand.plum} size={40} iconSize={18} onPress={onCopy} accessibilityLabel="Copy code" /> : null}
+    </View>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { flexDirection: 'row', alignItems: 'center', gap: s(14), paddingVertical: s(14), paddingLeft: s(16), paddingRight: s(8) },
-  text: { flex: 1 },
-  caption: { opacity: 0.85 },
+  root: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: s(12),
+    paddingVertical: s(12),
+    paddingLeft: s(14),
+    paddingRight: s(10),
+    borderRadius: s(16),
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.borderDashed,
+    backgroundColor: brand.pinkCard,
+  },
+  text: { flex: 1, minWidth: 0 },
 }));

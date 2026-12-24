@@ -7,20 +7,42 @@ import appOrderLehenga from '../assets/images/app/orders/lehenga-choli.jpg';
 import appReference1 from '../assets/images/app/designs/reference-1.jpg';
 import appReference2 from '../assets/images/app/designs/reference-2.jpg';
 import appReference3 from '../assets/images/app/designs/reference-3.jpg';
+import { SERVICES, SERVICE_ITEMS, rateCardOf, type RateCard } from '../contract';
 import type { Boutique, BoutiqueService, Review } from '../types/models';
 
-/** Services & prices (design page "Boutique & services"). Final price is confirmed at the home visit. */
-const standardServices: BoutiqueService[] = [
-  { id: 'blouse', name: 'Blouse', price: 700, note: '₹800 with handwork', image: images.categories.blouses },
-  { id: 'kurti-set', name: 'Kurthi Set', price: 1000, note: '₹1,200 with embroidery', image: images.categories.kurtiSets },
-  { id: 'saree-blouse', name: 'Saree Blouse', price: 700, note: '₹800 with maggam', image: images.categories.sareeBlouses },
-  { id: 'lehenga', name: 'Lehenga Choli', price: 2000, note: '₹2,500 with work', image: images.categories.lehengas },
-  { id: 'gown', name: 'Gown', price: 1800, note: '₹2,200 with design work', image: images.categories.gowns },
-];
+/** Photo per admin service (a type such as Anarkali uses its own when there is one). */
+const SERVICE_IMAGES: Record<string, string> = {
+  blouse: images.categories.blouses,
+  kurthi: images.categories.kurtiSets,
+  anarkali: images.categories.anarkalis,
+  'saree-blouse': images.categories.sareeBlouses,
+  lehenga: images.categories.lehengas,
+  gown: images.categories.gowns,
+};
 
-/** Same menu, re-priced from a boutique's "Blouse from ₹X". */
-const servicesFrom = (blouseFrom: number): BoutiqueService[] =>
-  standardServices.map(s => ({ ...s, price: s.price + (blouseFrom - 700) }));
+/** "Medium +₹200 · Heavy +₹400" — the boutique's design charges for a service. */
+function designNote(card: RateCard, serviceId: string): string {
+  const levels = SERVICES.find(sv => sv.id === serviceId)?.designLevels ?? [];
+  const extras = levels.filter(l => l.kind === 'extra').map(l => `${l.name.replace(/ Design$/, '')} +₹${(card.designCharges[serviceId]?.[l.id] ?? 0).toLocaleString('en-IN')}`);
+  return extras.length ? extras.join(' · ') : 'Design discussed at the visit';
+}
+
+/**
+ * Services & prices (design "Pricing Details"): everything the admin offers (types such as
+ * Anarkali replace their service), at this boutique's starting prices. The final bill is
+ * confirmed at the home visit.
+ */
+const servicesOf = (boutiqueId: string): BoutiqueService[] => {
+  const card = rateCardOf(boutiqueId);
+  return SERVICE_ITEMS.filter(item => (card.prices[item.id] ?? 0) > 0).map(item => ({
+    id: item.id,
+    name: item.name,
+    serviceId: item.serviceId,
+    price: card.prices[item.id],
+    note: designNote(card, item.serviceId),
+    image: SERVICE_IMAGES[item.id] ?? SERVICE_IMAGES[item.serviceId] ?? images.categories.blouses,
+  }));
+};
 
 const reviews: Review[] = [
   {
@@ -78,7 +100,7 @@ export const boutiques: Boutique[] = [
     categories: ['blouse', 'saree-blouse', 'lehenga', 'kurti-set', 'gown'],
     image: images.boutiques.sriVani,
     gallery,
-    services: standardServices,
+    services: servicesOf('sri-vani'),
     reviews,
   },
   {
@@ -103,7 +125,7 @@ export const boutiques: Boutique[] = [
     categories: ['gown', 'kurti-set', 'blouse', 'anarkali'],
     image: images.boutiques.rituDesignerStudio,
     gallery: [images.boutiques.rituDesignerStudio, images.looks.wineGown, images.looks.pinkGown, images.looks.pinkKurti, images.looks.pinkChikankari, images.categories.gowns, appOrderGown, images.looks.festiveAnarkali, appReference3, images.looks.bridePortrait],
-    services: servicesFrom(750),
+    services: servicesOf('ritu-designer-studio'),
     reviews,
   },
   {
@@ -129,7 +151,7 @@ export const boutiques: Boutique[] = [
     categories: ['kurti-set', 'blouse', 'lehenga', 'anarkali'],
     image: images.boutiques.manjuFashionHub,
     gallery: [images.boutiques.manjuFashionHub, images.looks.bridalLehenga, images.looks.festiveAnarkali, images.looks.pinkKurti, images.looks.greenSilkBlouse, images.categories.kurtiSets, appOrderKurthi, images.categories.anarkalis, images.looks.redBlouse, appOrderLehenga, images.looks.pinkChikankari],
-    services: servicesFrom(650),
+    services: servicesOf('manju-fashion-hub'),
     reviews,
   },
   {
@@ -154,7 +176,7 @@ export const boutiques: Boutique[] = [
     categories: ['blouse', 'kurti-set', 'anarkali'],
     image: images.boutiques.trendyStitches,
     gallery: [images.boutiques.trendyStitches, images.looks.festiveAnarkali, images.looks.greenSilkBlouse, images.looks.redBlouse, images.looks.pinkKurti, images.categories.blouses, appReference2, images.looks.pinkChikankari, images.looks.maggamSareeBlouse],
-    services: servicesFrom(600),
+    services: servicesOf('trendy-stitches'),
     reviews,
   },
   {
@@ -179,7 +201,7 @@ export const boutiques: Boutique[] = [
     categories: ['lehenga', 'gown', 'blouse'],
     image: images.boutiques.elegantTrends,
     gallery: [images.boutiques.elegantTrends, images.looks.bridalLehenga, images.looks.wineGown, images.looks.goldMaggamBride, images.looks.bridePortrait, images.categories.lehengas, appOrderLehenga, images.looks.pinkGown, appReference1, images.looks.festiveAnarkali, images.categories.gowns],
-    services: standardServices,
+    services: servicesOf('elegant-trends'),
     reviews,
   },
   {
@@ -204,7 +226,7 @@ export const boutiques: Boutique[] = [
     categories: ['blouse', 'saree-blouse', 'kurti-set'],
     image: images.boutiques.shopInside,
     gallery: [images.boutiques.shopInside, images.looks.maggamSareeBlouse, images.looks.redBlouse, images.looks.emeraldZariBlouse, images.looks.greenSilkBlouse, images.categories.sareeBlouses, appOrderBlouse, images.categories.blouses, appReference3, images.looks.pinkKurti],
-    services: servicesFrom(650),
+    services: servicesOf('lakshmi-tailors'),
     reviews,
   },
 ];

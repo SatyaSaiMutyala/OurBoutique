@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { Box } from '@mui/material';
 import { PillButton } from '../../../components/brand';
 import { Icon } from '../../../components/common';
@@ -7,7 +8,7 @@ import { brand, colors, fonts } from '../../../theme/tokens';
 
 const FADE = 'linear-gradient(90deg, transparent, #000 25%)';
 
-const POINTS = ['Share a photo, sketch or reference', 'Tailor measures you at home — free', 'Pay only after the measurement'];
+const POINTS = ['Share a photo, sketch or reference', 'Tailor measures you at home — free', `Pay ${ADVANCE_PCT}% after measuring, rest at delivery`];
 
 /** Lavender "Want a Custom Dress or Blouse?" banner with the mannequin (design 01), website scale. */
 export function CustomDesignPromo() {

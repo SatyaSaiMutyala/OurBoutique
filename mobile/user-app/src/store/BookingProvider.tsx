@@ -16,6 +16,8 @@ type BookingContextValue = {
   selectBoutique: (boutiqueId: string, serviceId?: string) => void;
   setQuantity: (serviceId: string, quantity: number) => void;
   updateDesign: (patch: Partial<DesignChoice>) => void;
+  /** Design level for a service in the cart (Basic / Medium / Heavy / Custom). */
+  setDesignLevel: (serviceId: string, levelId: string) => void;
   setVisitDate: (dateId: string) => void;
   setTimeSlot: (slotId: string) => void;
   setSpeed: (speed: DeliverySpeed['id']) => void;
@@ -60,6 +62,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const setDesignLevel = useCallback(
+    (serviceId: string, levelId: string) =>
+      setDraft(prev => ({ ...prev, designLevels: { ...prev.designLevels, [serviceId]: levelId } })),
+    [],
+  );
+
   const setVisitDate = useCallback((visitDateId: string) => setDraft(prev => ({ ...prev, visitDateId })), []);
   const setTimeSlot = useCallback((timeSlotId: string) => setDraft(prev => ({ ...prev, timeSlotId })), []);
   const setSpeed = useCallback((speed: DeliverySpeed['id']) => setDraft(prev => ({ ...prev, speed })), []);
@@ -99,6 +107,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       selectBoutique,
       setQuantity,
       updateDesign,
+      setDesignLevel,
       setVisitDate,
       setTimeSlot,
       setSpeed,
@@ -113,6 +122,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       selectBoutique,
       setQuantity,
       updateDesign,
+      setDesignLevel,
       setVisitDate,
       setTimeSlot,
       setSpeed,

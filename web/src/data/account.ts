@@ -1,3 +1,4 @@
+import { ADVANCE_PCT, PLATFORM_SETTINGS } from '../contract';
 import type { IconName } from '../components/common/iconPaths';
 import type { AccountSection } from '../constants/routes';
 import type { Address } from '../types/models';
@@ -46,7 +47,7 @@ export type Faq = { q: string; a: string };
 export const HELP_FAQS: Faq[] = [
   {
     q: 'Do I pay anything when I book?',
-    a: 'No — booking is completely free. The tailor visits, takes your measurements and collects the fabric. Once the final bill is ready you pay it in full in the app. Nothing is paid in advance and nothing is collected on delivery.',
+    a: `No — booking is completely free. The tailor visits, takes your measurements and collects the fabric. Once the final bill is ready you pay ${ADVANCE_PCT}% of it in the app, and stitching starts. The rest is paid at delivery — online in the app${PLATFORM_SETTINGS.cashOnDelivery ? ', or in cash to the delivery partner' : ''}.`,
   },
   {
     q: 'What is the visit code and why does it matter?',
@@ -74,4 +75,4 @@ export const SUPPORT = {
   whatsapp: 'https://wa.me/914045678900?text=Hi%2C%20I%20need%20help%20with%20my%20order',
 } as const;
 
-export const PAYMENT_NOTE = 'You pay only after the tailor measures you — never in advance.';
+export const PAYMENT_NOTE = `Nothing is paid at booking: ${ADVANCE_PCT}% after the tailor measures you, the rest at delivery.`;

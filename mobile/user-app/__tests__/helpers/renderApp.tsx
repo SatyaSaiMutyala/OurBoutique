@@ -1,5 +1,6 @@
 import type { InitialState } from '@react-navigation/native';
 import { act, render } from '@testing-library/react-native';
+import type { TabName } from '../../src/navigation/goToTab';
 import App from '../../src/app/App';
 
 /** Renders the whole app, then lets entry animations / timers settle. */
@@ -23,6 +24,6 @@ export const stackState = (name: string, params?: object): InitialState => ({
 });
 
 /** Navigation state that opens a bottom-tab screen. */
-export const tabState = (tab: 'Home' | 'Orders' | 'Rewards' | 'Account'): InitialState => ({
-  routes: [{ name: 'MainTabs', state: { routes: [{ name: tab }] } }],
+export const tabState = (tab: TabName, params?: object): InitialState => ({
+  routes: [{ name: 'MainTabs', state: { routes: [{ name: tab, params }] } }],
 });

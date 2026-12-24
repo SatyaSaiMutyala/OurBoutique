@@ -2,7 +2,8 @@ import { paths } from '../../../constants/routes';
 import { findBoutique } from '../../../data/boutiques';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderTotal, stageIndex, workProgress, workProgressLabel } from '../../../utils/orders';
+import { ADVANCE_PCT } from '../../../contract';
+import { customerStage, orderSplit, stageIndex, workProgress, workProgressLabel } from '../../../utils/orders';
 
 export type JourneyStepState = 'done' | 'current' | 'upcoming';
 
@@ -62,7 +63,9 @@ export function buildJourney(o: Order): JourneyStep[] {
   const stage = stageIndex(customerStage(o));
   const booked = stateOf('booked', stage);
   const progress = workProgress(o);
-  const total = formatINR(orderTotal(o));
+  const split = orderSplit(o);
+  const advance = formatINR(split.advance);
+  const balance = formatINR(split.balance);
   const visitSlot = `${o.visit.date} · ${o.visit.time}`;
   const agent = o.deliveryAgent;
 
@@ -97,13 +100,13 @@ export function buildJourney(o: Order): JourneyStep[] {
     },
     {
       key: 'payment',
-      title: `Payment ${total}`,
+      title: `${ADVANCE_PCT}% advance ${advance}`,
       sub:
         payment === 'done'
           ? join(o.paidOn, o.paidWith)
           : payment === 'current'
-            ? 'Final bill confirmed after measurements'
-            : 'Pay in the app after measurements · nothing to pay now',
+            ? `Final bill confirmed after measurements · ${balance} at delivery`
+            : `Pay ${ADVANCE_PCT}% in the app after measurements · nothing to pay now`,
       state: payment,
       action: payment === 'current' ? { label: 'Pay now', to: paths.pay(o.id) } : undefined,
     },
@@ -117,7 +120,7 @@ export function buildJourney(o: Order): JourneyStep[] {
             ? join(workProgressLabel(progress), o.readyBy && `Ready by ${o.readyBy}`)
             : o.readyBy
               ? `Ready by ${o.readyBy}`
-              : 'Starts right after payment',
+              : 'Starts right after the advance',
       state: stitched,
     },
     {
@@ -138,12 +141,21 @@ export function buildJourney(o: Order): JourneyStep[] {
       title: 'Delivered',
       sub:
         delivered === 'done'
-          ? join(o.deliveredOn, o.rating ? `Rated ${o.rating}★` : undefined)
+          ? join(o.deliveredOn, o.balance?.method === 'cash' ? `Balance ${balance} in cash` : `Balance ${balance} paid`, o.rating ? `Rated ${o.rating}★` : undefined)
           : outForDelivery === 'current'
-            ? 'Check the fit'
-            : 'Confirm & rate your tailor',
+            ? o.balance
+              ? o.balance.method === 'cash'
+                ? `Give ${balance} cash to the delivery partner · check the fit`
+                : `Balance ${balance} paid · check the fit`
+              : `Pay the ${balance} balance (online or cash) · check the fit`
+            : `Pay the ${balance} balance & confirm`,
       state: delivered,
-      action: outForDelivery === 'current' ? { label: 'Confirm delivery & rate', to: paths.delivered(o.id) } : undefined,
+      action:
+        outForDelivery === 'current'
+          ? o.balance
+            ? { label: 'Confirm delivery & rate', to: paths.delivered(o.id) }
+            : { label: `Pay ${balance} balance`, to: paths.delivered(o.id) }
+          : undefined,
     },
   ];
 }

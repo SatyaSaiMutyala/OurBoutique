@@ -39,7 +39,7 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
   useEffect(() => setPicked(currentIndex(order.stage)), [order.stage]);
 
   const blocked = () =>
-    showSnackbar({ message: `${firstName} hasn't paid yet · start stitching after payment`, type: 'error' });
+    showSnackbar({ message: `${firstName} hasn’t paid the advance yet · start stitching after it`, type: 'error' });
 
   const pick = (i: number) => (awaitingPayment ? blocked() : setPicked(i));
 
@@ -81,7 +81,7 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
       }
     >
       {awaitingPayment ? (
-        <InfoBanner tone="amber" icon="clock" message={`Waiting for ${firstName} to pay · start stitching after payment`} />
+        <InfoBanner tone="amber" icon="clock" message={`Waiting for ${firstName} to pay the advance · start stitching after it`} />
       ) : null}
 
       <ProgressPhotos

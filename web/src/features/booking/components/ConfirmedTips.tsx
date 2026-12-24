@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { Box } from '@mui/material';
 import { Icon, type IconName } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
@@ -63,8 +64,8 @@ const PAY_TIP: Tip = {
   icon: 'wallet',
   tint: colors.amberTint,
   tone: colors.amberText,
-  title: 'Pay after measurements',
-  text: 'You’ll get a payment request once the tailor confirms the final bill. Nothing was charged for booking.',
+  title: `Pay ${ADVANCE_PCT}% after measurements`,
+  text: `You’ll get a request for the ${ADVANCE_PCT}% advance once the tailor confirms the final bill; the rest is paid at delivery. Nothing was charged for booking.`,
 };
 
 const cardSx = {

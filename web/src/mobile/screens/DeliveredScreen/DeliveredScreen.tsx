@@ -7,7 +7,8 @@ import { findBoutique } from '../../../data/boutiques';
 import { useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { orderStatusLabel, orderTotal } from '../../../utils/orders';
+import { orderSplit, orderStatusLabel, orderTotal } from '../../../utils/orders';
+import { BalanceDueCard } from '../../../features/orders/components/BalanceDueCard';
 import { AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
 import { PillButton } from '../../components/brand';
 import { app } from '../../theme';
@@ -27,15 +28,26 @@ const RATING_LABELS = ['Tap to rate', 'Poor', 'Okay', 'Good', 'Loved it!', 'Exce
 const RATING_TAGS = ['Perfect fit', 'Neat finishing', 'On time', 'Polite tailor', 'Good fabric care'] as const;
 const RATING_DEFAULTS = { rating: 4, tags: [0, 1] };
 
-const paidCaption = (order: Order) => `Paid ${order.paidOn ? `on ${order.paidOn}` : 'after measurements'} · nothing more to pay`;
+const paidCaption = (order: Order) => {
+  const { advance, balance } = orderSplit(order);
+  if (!order.balance) return `Advance ${formatINR(advance)} paid · pay the ${formatINR(balance)} balance above first`;
+  return order.balance.method === 'cash'
+    ? `Advance ${formatINR(advance)} paid · give ${formatINR(balance)} cash to the delivery partner`
+    : `Advance ${formatINR(advance)} + balance ${formatINR(balance)} paid · nothing more to pay`;
+};
 
-/** Step 1: quick checklist — nothing to pay here. */
+/** Step 1: settle the balance (online or cash) and a quick checklist. */
 function ConfirmStep({ order, onConfirmed }: { order: Order; onConfirmed: () => void }) {
   const { showError } = useSnackbar();
   const [checked, setChecked] = useState(CHECKLIST_DEFAULT);
   const toggle = (i: number) => setChecked(prev => prev.map((v, j) => (j === i ? !v : v)));
 
+  const { balance } = orderSplit(order);
   const confirm = () => {
+    if (order.status === 'outForDelivery' && !order.balance) {
+      showError(`Please pay the ${formatINR(balance)} balance first — online, or choose cash`);
+      return;
+    }
     if (!checked[0]) {
       showError('Please confirm you received all items');
       return;
@@ -50,13 +62,19 @@ function ConfirmStep({ order, onConfirmed }: { order: Order; onConfirmed: () => 
       padding={ORDER_BODY_PADDING}
       header={<AppHeader title="Confirm delivery" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
-        <StickyFooter caption="Already paid" value={formatINR(orderTotal(order))}>
+        <StickyFooter
+          caption={order.balance ? (order.balance.method === 'cash' ? 'Cash to partner' : 'Fully paid') : 'Balance due'}
+          value={formatINR(order.balance?.paidOn ? orderTotal(order) : balance)}
+        >
           <PillButton onClick={confirm} fullWidth size="lg" icon="check">
             Confirm Delivery
           </PillButton>
         </StickyFooter>
       }
     >
+      <div className={fadeUp(0)} style={{ marginBottom: 14 }}>
+        <BalanceDueCard order={order} compact />
+      </div>
       <div className={fadeUp(0)}>
         <DeliveredItemCard image={order.image} title={order.item} subtitle={subtitle} deliveredBy={order.deliveryAgent?.name ?? 'our partner'} />
       </div>
@@ -114,7 +132,7 @@ function RateStep({ order }: { order: Order }) {
         <SuccessHero
           title="Your outfit has arrived!"
           amount={formatINR(orderTotal(order))}
-          caption={`Order #${order.id} complete · paid after measurements`}
+          caption={`Order #${order.id} complete · ${order.balance?.method === 'cash' ? 'balance paid in cash' : 'fully paid'}`}
         />
       </div>
       <div className={fadeUp(4)} style={{ marginTop: 14 }}>

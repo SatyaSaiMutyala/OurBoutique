@@ -59,12 +59,12 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     await view.unmount();
   });
 
-  it('takes a free booking all the way to delivery; payment happens after measurements', async () => {
+  it('takes a free booking all the way to delivery; 40% after measurements, the rest in cash at delivery', async () => {
     const view = await renderApp(tabState('Home'));
 
     // New request → accept (customer has paid nothing yet)
     await tap(/^New request from Priya Sharma/);
-    seen(/After measurements/);
+    seen('40% after measurements · rest at delivery');
     await tap('Accept order');
     await tap('Start Home Visit');
 
@@ -76,25 +76,29 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     seen(/Code matched/);
     await tap('Verify & Collect Fabric');
 
-    // The tailor takes every person's measurements before requesting payment
-    await tap('Submit & Request Payment');
+    // The tailor takes every person's measurements before requesting the advance
+    await tap('Submit & Request Advance');
     seen('Fill all 8 measurements for Priya · 8 left');
     await fillMeasurements('Priya', PRIYA);
     await fillMeasurements('Amma', AMMA);
-    await tap('Submit & Request Payment');
-    seen(/Waiting for Priya to pay ₹1,500/);
+    seen(/pays 40% \(₹600\) in her app.*rest ₹900 at delivery/);
+    await tap('Submit & Request Advance');
+    seen('Waiting for Priya to pay the 40% advance ₹600 · rest ₹900 at delivery');
     seen('Bust 36 · Waist 30 · Hip 38');
     expect(screen.queryAllByText('Update Stage')).toHaveLength(0);
 
     // Customer pays in her app (simulated) → stitching can start
     await wait(DEMO_CUSTOMER_PAYS_AFTER_MS);
-    seen('Priya paid ₹1,500 · start stitching');
+    seen('Priya paid the ₹600 advance · start stitching');
     await tap('Update Stage');
     await tap(/^Ready for delivery, /);
     await tap('Mark Ready for Delivery');
 
-    // Handover: nothing to collect, checklist required
-    seen(/Paid in app after measurements/);
+    // Handover: the advance is paid; the ₹900 balance is collected in cash
+    seen('40% advance ₹600 paid in app ✓');
+    seen('₹900');
+    await tap(/^Cash, /);
+    seen(/taken off what goes into your wallet/);
     await tap('Request Customer Confirmation');
     seen('Complete the packing checklist');
     await tap(/ironed/);
@@ -106,7 +110,10 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     await wait(DEMO_CUSTOMER_CONFIRMS_AFTER_MS);
     await settle();
     seen('Order delivered!');
-    seen('+₹1,275');
+    // ₹1,275 earning − ₹900 cash she already holds
+    seen('+₹375');
+    seen('− ₹900');
+    seen('Added to your wallet');
     await tap('Back to Home');
     seen('Today’s schedule');
     await view.unmount();
@@ -121,12 +128,15 @@ describe.each(['phone', 'tablet'] as const)('partner journeys on %s', device => 
     await view.unmount();
   });
 
-  it('withdraws the wallet balance', async () => {
+  it('withdraws the wallet balance within the weekly limit', async () => {
     const view = await renderApp(tabState('Money'));
     seen('₹12,400');
+    seen('1 time left this week · to HDFC ··4417');
     await tap('Withdraw');
     seen(/Withdrawal of ₹12,400 requested/);
-    seen('Withdrawal');
+    seen('Weekly limit used · next from Mon, 8 Dec');
+    await tap('Withdraw');
+    seen('No balance to withdraw yet');
     await view.unmount();
   });
 });

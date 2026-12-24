@@ -2,13 +2,19 @@ import { useState, type ReactNode } from 'react';
 import { Platform, StatusBar, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
+import type { TabName } from '../../navigation/goToTab';
+import { AppTabBar } from './AppTabBar';
 import { ResponsiveContainer } from './ResponsiveContainer';
 
 export type ScreenProps = {
   children?: ReactNode;
-  /** Fixed header (usually <GradientHeader/>) — rendered above the scroll area. */
+  /** Header (usually <AppHeader/>) — fixed above the scroll area. */
   header?: ReactNode;
+  /** Let the header scroll away with the page (Home, Shop: the hero photo rises into the logo bar). */
+  scrollHeader?: boolean;
+  /** Bottom tab bar on pushed screens, with this tab highlighted (same screens as the website). */
+  tabBar?: TabName;
   /** Fixed footer (usually <StickyFooter/>). Rides on top of the keyboard while it is open. */
   footer?: ReactNode;
   /** Scrollable body (default true). */
@@ -17,6 +23,8 @@ export type ScreenProps = {
   constrain?: boolean;
   backgroundColor?: string;
   statusBar?: 'light-content' | 'dark-content';
+  /** Side gutter of the redesign (14px) + a small top gap — pages made of cards. */
+  gutter?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 };
 
@@ -36,11 +44,14 @@ const KEYBOARD_DISMISS_MODE = Platform.OS === 'ios' ? 'interactive' : 'on-drag';
 export function Screen({
   children,
   header,
+  scrollHeader,
+  tabBar,
   footer,
   scroll = true,
   constrain = true,
   backgroundColor = colors.background,
-  statusBar = 'light-content',
+  statusBar = 'dark-content',
+  gutter,
   contentStyle,
 }: ScreenProps) {
   const styles = useStyles();
@@ -62,6 +73,7 @@ export function Screen({
           <View style={[styles.grow, contentStyle]}>{body}</View>
           {footer}
         </KeyboardAvoidingView>
+        {tabBar ? <AppTabBar active={tabBar} /> : null}
       </View>
     );
   }
@@ -69,16 +81,17 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor }]}>
       <StatusBar barStyle={statusBar} />
-      {header}
+      {scrollHeader ? null : header}
       <KeyboardAwareScrollView
         style={styles.grow}
-        contentContainerStyle={[styles.scrollContent, contentStyle]}
+        contentContainerStyle={[styles.scrollContent, gutter && styles.gutter, contentStyle]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={KEYBOARD_DISMISS_MODE}
         // Keep the caret clear of the sticky footer that sits on the keyboard.
         bottomOffset={(footer ? footerHeight - footerSlack : 0) + styles.footerGap.height}
       >
+        {scrollHeader ? <View style={styles.scrollHeader}>{header}</View> : null}
         {body}
       </KeyboardAwareScrollView>
       {footer ? (
@@ -86,6 +99,7 @@ export function Screen({
           {footer}
         </KeyboardStickyView>
       ) : null}
+      {tabBar ? <AppTabBar active={tabBar} /> : null}
     </View>
   );
 }
@@ -94,6 +108,9 @@ const useStyles = createStyles(({ s }) => ({
   root: { flex: 1 },
   grow: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: s(16) },
+  gutter: { paddingTop: s(4), paddingHorizontal: s(brand.gutter), paddingBottom: s(24) },
+  /** Above the body, so the search / bag icons stay on top of the hero photo. */
+  scrollHeader: { zIndex: 1 },
   /** Breathing room between the focused input / footer and the keyboard. */
   footerGap: { height: s(12) },
 }));

@@ -1,0 +1,48 @@
+/*
+ * Page-level styles the MUI theme can't reach.
+ * No scroll bounce: the rubber-band overscroll (macOS / iOS / Android browsers) is switched off on the
+ * page only. Inner areas (cards, tables) keep the default, so scrolling over them still scrolls the page —
+ * `overscroll-behavior` on an inner element would stop the wheel from passing up to the page.
+ */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: #fcd9ea;
+  color: #3b0a36;
+}
+
+/* Slim, soft scrollbars (Chrome / Edge / Safari; Firefox below). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #e3d3e3 transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #e3d3e3;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #cdb4cd;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

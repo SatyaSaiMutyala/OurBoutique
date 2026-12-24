@@ -22,11 +22,11 @@ describe.each([
 
     const hero = screen.getByRole('region', { name: 'Your Complete Fashion Destination' });
     expect(within(hero).getByRole('link', { name: 'Book Tailor' })).toHaveAttribute('href', '/tailoring');
-    expect(within(hero).getByRole('link', { name: 'Shop Dresses' })).toHaveAttribute('href', '/shop');
+    expect(within(hero).getByRole('link', { name: 'Shop Now' })).toHaveAttribute('href', '/shop');
 
     const actions = within(screen.getByRole('navigation', { name: 'Quick actions' }));
     expect(actions.getByRole('link', { name: /^Book Tailor/ })).toHaveAttribute('href', '/tailoring');
-    expect(actions.getByRole('link', { name: /^Shop Dresses/ })).toHaveAttribute('href', '/shop');
+    expect(actions.getByRole('link', { name: /^Shop Now/ })).toHaveAttribute('href', '/shop');
     expect(actions.getByRole('link', { name: /^Find Boutiques/ })).toHaveAttribute('href', '/boutiques');
 
     expect(main.getByRole('heading', { level: 2, name: 'Customise by Category' })).toBeInTheDocument();

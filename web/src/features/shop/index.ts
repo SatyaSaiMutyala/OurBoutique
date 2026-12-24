@@ -1,4 +1,4 @@
-/** Desktop "Shop Dresses" + search building blocks (redesign v2, web/design/mobile-v2). */
+/** Desktop "Shop Now" + search building blocks (redesign v2, web/design/mobile-v2). */
 export { BuyBox } from './components/BuyBox';
 export { ALL_CATEGORY, CategoryPills } from './components/CategoryPills';
 export { CustomStitchPromo } from './components/CustomStitchPromo';

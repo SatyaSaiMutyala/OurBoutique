@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { Icon } from '../../../components/common';
@@ -95,7 +96,7 @@ export function BookingSummaryCard({ cta, footnote }: Props) {
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5, color: colors.textBody }}>
           <Icon name="wallet" size={18} />
           <span>
-            Pay <b style={{ color: colors.text }}>{formatINR(quote.customerTotal)}</b> after the tailor measures you at home
+            Pay <b style={{ color: colors.text }}>{formatINR(quote.advance)}</b> ({ADVANCE_PCT}%) after the tailor measures you, <b style={{ color: colors.text }}>{formatINR(quote.balance)}</b> at delivery
           </span>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5, color: colors.textBody }}>

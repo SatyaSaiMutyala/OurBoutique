@@ -15,7 +15,7 @@ export const ROUTES = {
   ACCOUNT_SECTION: '/account/:section',
   LOGIN: '/login',
   LOGOUT: '/logout',
-  /* Phone-width redesign (web/design/mobile-v2): tailoring hub + Shop Dresses. */
+  /* Phone-width redesign (web/design/mobile-v2): tailoring hub + Shop Now. */
   TAILORING: '/tailoring',
   SHOP: '/shop',
   SHOP_CATEGORY: '/shop/category/:categoryId',

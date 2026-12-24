@@ -12,6 +12,8 @@ export const fontFamilies = {
   script: 'GreatVibes-Regular',
   serifMedium: 'Lora-Medium',
   serifSemibold: 'Lora-SemiBold',
+  serifBold: 'Lora-Bold',
+  serifItalic: 'Lora-Italic',
 } as const;
 
 export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold' | 'extrabold';

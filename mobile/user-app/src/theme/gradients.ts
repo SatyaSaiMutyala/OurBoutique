@@ -8,15 +8,15 @@ export type GradientDef = {
 };
 
 export const gradients = {
-  /** Header / hero background: linear-gradient(160deg,#A3196A 0%,#7A0A4E 70%,#660C33 100%) */
+  /** Hero background: linear-gradient(160deg,#93127C 0%,#6E0A5C 70%,#4F0742 100%) */
   header: {
-    colors: [colors.primaryBright, colors.primaryDark, colors.primaryDeep],
+    colors: ['#93127C', '#6E0A5C', '#4F0742'],
     locations: [0, 0.7, 1],
     angle: 160,
   },
-  /** Primary button: linear-gradient(180deg,#A3196A 0%,#7A0A4E 100%) */
-  button: { colors: [colors.primaryBright, colors.primaryDark], angle: 180 },
-  accent: { colors: [colors.accentDark, colors.accent], angle: 90 },
+  /** Primary button: linear-gradient(180deg,#80096D 0%,#62064F 100%) */
+  button: { colors: ['#80096D', '#62064F'], angle: 180 },
+  accent: { colors: [colors.accentDark, '#E45A84'], angle: 90 },
   visitCode: { colors: ['#3C1145', '#6B1B5C'], angle: 90 },
   promoPink: { colors: ['#E57B9D', '#F2A9BF', '#F6C3D2'], locations: [0, 0.6, 1], angle: 105 },
   rewardPink: { colors: ['#FBD3E2', '#F6B8CF'], angle: 100 },

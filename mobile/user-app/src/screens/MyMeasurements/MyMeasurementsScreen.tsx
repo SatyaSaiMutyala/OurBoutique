@@ -1,89 +1,122 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { AppText, Button, IconTile, InfoBanner, PressableScale, Section } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
-import { GradientHeader, ResponsiveGrid, Screen } from '../../components/layout';
-import { PersonMeasurementCard } from '../../components/orders';
-import { profileMeasurements } from '../../contract';
-import { noMeasurementsMessage, takenAtVisitLabel } from '../../data/account';
+import { AppText, Avatar, Icon, Section } from '../../components/common';
+import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
+import { measurementRows, measurementSummary, profileMeasurements } from '../../contract';
+import { takenAtVisitLabel } from '../../data/account';
+import { currentUser } from '../../data/user';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrders } from '../../store';
-import { createStyles } from '../../theme';
+import { useAccount, useOrders } from '../../store';
+import { brand, createStyles } from '../../theme';
 
-/** Tablets show two people side by side. */
-const COLUMNS = { phone: 1, tablet: 2 } as const;
+const VALUE_COLUMNS = { phone: 2, tablet: 3 };
+const firstName = (name: string) => name.trim().split(/\s+/)[0].toLowerCase();
 
-/**
- * Account → My measurements. Read-only: every value was taken by a tailor at a home visit
- * (partner app → order → profile, contract `profileMeasurements`). Customers cannot add or edit.
- */
+/** The customer's own photo; everyone else gets an initial on the pink tint. */
+function PersonAvatar({ person }: { person: string }) {
+  const styles = useStyles();
+  const { profile } = useAccount();
+  if (firstName(person) === firstName(profile.name)) return <Avatar source={currentUser.avatar} size={50} />;
+  return (
+    <View style={styles.initial}>
+      <AppText size={18} weight="bold" color={brand.plum}>
+        {person.trim().charAt(0).toUpperCase()}
+      </AppText>
+    </View>
+  );
+}
+
+/** Every person the tailors measured at home visits, all values, read-only (contract `profileMeasurements`). */
 export default function MyMeasurementsScreen({ navigation }: RootStackScreenProps<'MyMeasurements'>) {
   const styles = useStyles();
   const { orders } = useOrders();
   const people = useMemo(() => profileMeasurements(orders), [orders]);
-
-  const header = (
-    <GradientHeader
-      title="My measurements"
-      subtitle={people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'} · taken by your tailor` : 'Taken by your tailor'}
-    />
-  );
-
-  if (people.length === 0) {
-    return (
-      <Screen header={header}>
-        <Section first>
-          <View style={styles.empty}>
-            <IconTile icon="ruler" size={64} radius={20} />
-            <AppText size={15} weight="bold" align="center">
-              {noMeasurementsMessage}
-            </AppText>
-            <AppText size={13} color="textMuted" align="center">
-              They appear here and on your order right after the visit.
-            </AppText>
-            <Button title="Book a home visit" onPress={() => navigation.navigate(Routes.Boutiques)} style={styles.cta} />
-          </View>
-        </Section>
-      </Screen>
-    );
-  }
+  const subtitle = people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'} · taken by your tailor` : 'Taken at your home visit';
 
   return (
-    <Screen header={header}>
-      <FadeInUp>
-        <InfoBanner
-          tone="tip"
-          icon="ruler"
-          message="Your tailor measures you at every home visit and updates these for you. All values in inches."
-        />
-      </FadeInUp>
+    <Screen header={<AppHeader title="My measurements" subtitle={subtitle} />} tabBar={Routes.Account} gutter>
+      {people.length === 0 ? (
+        <Section variant="page" first animateIndex={1} contentStyle={styles.empty}>
+          <Icon name="ruler" size={20} color={brand.plum} />
+          <AppText size={14} color={brand.text} style={styles.flex}>
+            <AppText size={14} weight="bold" color={brand.text}>
+              No measurements yet.
+            </AppText>{' '}
+            Your tailor measures you at the home visit — free — they appear here after your first visit.
+          </AppText>
+        </Section>
+      ) : null}
 
-      <Section title="Latest measurements" animateIndex={1}>
-        <ResponsiveGrid columns={COLUMNS} gap={10} rowGap={14}>
-          {people.map(p => (
-            <View key={p.person}>
-              <PersonMeasurementCard measurement={p} caption={takenAtVisitLabel(p)} />
-              <PressableScale
-                onPress={() => navigation.navigate(Routes.TrackOrder, { orderId: p.orderId })}
-                accessibilityLabel={`View order ${p.orderId}`}
-                hitSlop={8}
-                style={styles.orderLink}
-              >
-                <AppText size={12.5} weight="bold" color="primary">
-                  {`From order #${p.orderId}`}
-                </AppText>
-              </PressableScale>
+      {people.map((p, i) => (
+        <Section key={p.person} variant="page" first={i === 0} animateIndex={i + 1}>
+          <View style={styles.person}>
+            <PersonAvatar person={p.person} />
+            <View style={styles.flex}>
+              <AppText family="serif" size={18} weight="bold" letterSpacing={-0.2} color={brand.heading} numberOfLines={1} accessibilityRole="header">
+                {p.person}
+              </AppText>
+              <AppText size={12.5} color={brand.textMuted} numberOfLines={1}>
+                {measurementSummary(p.values)}
+              </AppText>
             </View>
-          ))}
-        </ResponsiveGrid>
-      </Section>
+          </View>
+          <ResponsiveGrid columns={VALUE_COLUMNS} gap={8}>
+            {measurementRows(p.values).map(row => (
+              <View key={row.label} accessible accessibilityLabel={`${row.label}: ${row.value}`} style={styles.value}>
+                <AppText size={12} color={brand.textMuted} numberOfLines={1}>
+                  {row.label}
+                </AppText>
+                <AppText size={15} weight="bold" color={brand.plum}>
+                  {row.value}
+                </AppText>
+              </View>
+            ))}
+          </ResponsiveGrid>
+          <AppText size={12.5} color={brand.textMuted} style={styles.taken}>
+            {takenAtVisitLabel(p)} ·{' '}
+            <AppText
+              size={12.5}
+              weight="bold"
+              color={brand.magenta}
+              accessibilityRole="link"
+              accessibilityLabel={`View order ${p.orderId}`}
+              onPress={() => navigation.navigate(Routes.TrackOrder, { orderId: p.orderId })}
+            >
+              order #{p.orderId}
+            </AppText>
+          </AppText>
+        </Section>
+      ))}
+
+      <FadeInUp index={people.length + 1} style={styles.note}>
+        <Icon name="info" size={16} color={brand.plum} />
+        <AppText size={12.5} color={brand.textMuted} style={styles.flex}>
+          Your tailor measures every person at the home visit and saves it here — nothing to enter yourself.
+        </AppText>
+      </FadeInUp>
     </Screen>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  empty: { alignItems: 'center', gap: s(10), paddingVertical: s(24), paddingHorizontal: s(8) },
-  cta: { alignSelf: 'stretch', marginTop: s(8) },
-  orderLink: { marginTop: s(6), alignSelf: 'flex-start' },
+  flex: { flex: 1, minWidth: 0 },
+  empty: { flexDirection: 'row', gap: s(10), alignItems: 'flex-start' },
+  person: { flexDirection: 'row', alignItems: 'center', gap: s(12), marginBottom: s(14) },
+  initial: { width: s(50), height: s(50), borderRadius: s(25), backgroundColor: brand.navPill, alignItems: 'center', justifyContent: 'center' },
+  value: { paddingVertical: s(8), paddingHorizontal: s(12), borderRadius: s(12), borderWidth: 1, borderColor: brand.cardBorder, backgroundColor: brand.lavenderCard },
+  taken: { marginTop: s(10) },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: s(8),
+    marginTop: s(20),
+    paddingVertical: s(12),
+    paddingHorizontal: s(14),
+    borderRadius: s(14),
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
+    backgroundColor: brand.pinkCard,
+  },
 }));

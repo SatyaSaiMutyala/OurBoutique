@@ -17,9 +17,9 @@ describe('phone UI · shop dresses end to end', () => {
     await waitFor(() => expect(location()).toBe('/'));
     expect(screen.queryByTestId('order-spotlight')).toBeNull();
 
-    await user.click(tabBar().getByRole('link', { name: 'Shop Dresses' }));
+    await user.click(tabBar().getByRole('link', { name: 'Shop Now' }));
     const categories = await screen.findByRole('region', { name: /Shop by Category/ });
-    expect(tabBar().getByRole('link', { name: 'Shop Dresses' })).toHaveAttribute('aria-current', 'page');
+    expect(tabBar().getByRole('link', { name: 'Shop Now' })).toHaveAttribute('aria-current', 'page');
     await user.click(within(categories).getByRole('link', { name: 'Lehengas' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Lehengas' })).toBeInTheDocument();
     expect(location()).toBe('/shop/category/lehengas');

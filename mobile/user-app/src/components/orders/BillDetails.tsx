@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react';
 import { Animated, LayoutAnimation, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { brand, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
-import { AppText, Divider, Icon, PressableScale } from '../common';
-import { KeyValueRow } from './KeyValueRow';
+import { AppText, Icon, PressableScale } from '../common';
+import { BrandCard } from '../brand';
 
 export type BillLine = {
   label: string;
   amount: number;
-  /** total = bold value · highlight = bold brand-coloured value. */
-  emphasis?: 'total' | 'highlight';
+  /** total = bold plum value. */
+  emphasis?: 'total';
   /** Draws a divider above this line. */
   dividerBefore?: boolean;
 };
@@ -23,24 +23,28 @@ export type BillDetailsProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** One bill line — label left, ₹ amount right (a waived ₹0 line reads "Free"). */
-export function BillRow({ line }: { line: BillLine }) {
+/** One bill line — label left, ₹ amount right (₹0 reads "Free", a coupon reads "−₹100" in green). */
+function BillRow({ line }: { line: BillLine }) {
   const styles = useStyles();
-  const free = line.amount === 0 && !line.emphasis;
+  const total = line.emphasis === 'total';
+  const free = line.amount === 0 && !total;
+  const discount = line.amount < 0;
   return (
     <>
-      {line.dividerBefore ? <Divider style={styles.divider} /> : null}
-      <KeyValueRow
-        label={line.label}
-        value={free ? 'Free' : formatINR(line.amount)}
-        valueWeight={line.emphasis ? 'bold' : 'semibold'}
-        valueColor={free ? 'success' : line.emphasis === 'highlight' ? 'primary' : 'text'}
-      />
+      {line.dividerBefore ? <View style={styles.divider} /> : null}
+      <View style={styles.row}>
+        <AppText size={total ? 15.5 : 14} weight={total ? 'bold' : 'regular'} color={total ? brand.text : brand.textMuted} style={styles.label}>
+          {line.label}
+        </AppText>
+        <AppText size={total ? 17 : 14} weight={total ? 'bold' : 'semibold'} color={free || discount ? 'success' : total ? brand.plum : brand.text} align="right">
+          {free ? 'Free' : discount ? `−${formatINR(-line.amount)}` : formatINR(line.amount)}
+        </AppText>
+      </View>
     </>
   );
 }
 
-/** White "Bill details" band with an optional collapsible header. */
+/** Collapsible white "Bill details" card. */
 export function BillDetails({ lines, title = 'Bill details', collapsible = true, initiallyOpen = true, style }: BillDetailsProps) {
   const styles = useStyles();
   const [open, setOpen] = useState(initiallyOpen);
@@ -56,19 +60,19 @@ export function BillDetails({ lines, title = 'Bill details', collapsible = true,
 
   const header = (
     <>
-      <AppText size={15} weight="bold">
+      <AppText family="serif" size={19} weight="bold" color={brand.heading}>
         {title}
       </AppText>
       {collapsible ? (
         <Animated.View style={{ transform: [{ rotate }] }}>
-          <Icon name="chevronDown" size={18} color="primary" strokeWidth={2} />
+          <Icon name="chevronDown" size={20} color={brand.magenta} strokeWidth={2.2} />
         </Animated.View>
       ) : null}
     </>
   );
 
   return (
-    <View style={[styles.root, style]}>
+    <BrandCard tone="white" style={style}>
       {collapsible ? (
         <PressableScale
           onPress={toggle}
@@ -89,13 +93,14 @@ export function BillDetails({ lines, title = 'Bill details', collapsible = true,
           ))}
         </View>
       ) : null}
-    </View>
+    </BrandCard>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { backgroundColor: colors.surface },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: s(14), paddingHorizontal: s(16) },
   body: { paddingHorizontal: s(16), paddingBottom: s(12) },
-  divider: { marginVertical: s(6) },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: s(12), paddingVertical: s(6) },
+  label: { flexShrink: 1 },
+  divider: { borderTopWidth: 1, borderStyle: 'dashed', borderColor: brand.cardBorder, marginTop: s(8), marginBottom: s(4) },
 }));

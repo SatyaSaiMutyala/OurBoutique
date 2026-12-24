@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../../contract';
 import { useState } from 'react';
 import { useSnackbar } from '../../../../components/feedback';
 import { SPEED_OPTIONS, VISIT_DAYS, VISIT_SLOTS } from '../../../../data/booking';
@@ -95,7 +96,7 @@ export function VisitStep({ backTo, onNext }: Props) {
         icon="shieldCheck"
         className="fu d4"
         style={{ margin: `12px ${app.brand.gutter}px 0` }}
-        message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
+        message={`Booking is free. Your tailor measures you at the home visit and shares the final bill — pay ${ADVANCE_PCT}% then, the rest at delivery.`}
       />
       <VisitAddressDialog
         open={pickingAddress}

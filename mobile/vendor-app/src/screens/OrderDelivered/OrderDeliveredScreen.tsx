@@ -9,16 +9,17 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { useOrder, useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
-import { commissionOf, earningOf, orderValue } from '../../utils/orders';
+import { balanceOf, commissionOf, earningOf, orderValue, walletCreditOf } from '../../utils/orders';
 import { ReviewCard } from './components/ReviewCard';
 
-/** Order delivered (design 16): celebration hero, earnings breakdown, payout and the customer's review. */
+/** Order delivered (design 16): celebration hero, earning → wallet breakdown (minus a cash balance) and the customer's review. */
 export default function OrderDeliveredScreen({ navigation, route }: RootStackScreenProps<'OrderDelivered'>) {
   const styles = useStyles();
   const { wallet } = useOrders();
   const order = useOrder(route.params.orderId);
   const firstName = order.customer.firstName;
   const bank = `${partner.bank.name.split(' ')[0]} ··${partner.bank.last4}`;
+  const cash = order.balance?.method === 'cash';
 
   const goHome = () =>
     navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs, params: { screen: Routes.Home } }] });
@@ -35,7 +36,7 @@ export default function OrderDeliveredScreen({ navigation, route }: RootStackScr
       <SuccessHero
         gradient="partnerHero"
         title="Order delivered!"
-        amount={`+${formatINR(earningOf(order))}`}
+        amount={`+${formatINR(walletCreditOf(order))}`}
         caption={order.deliveredAt ? `${firstName} confirmed · ${order.deliveredAt}` : `${firstName} confirmed`}
       />
       <ResponsiveContainer>
@@ -46,8 +47,13 @@ export default function OrderDeliveredScreen({ navigation, route }: RootStackScr
             value={`− ${formatINR(commissionOf(order))}`}
             valueColor="accentDark"
           />
-          <KeyValueRow label="Your earning" value={formatINR(earningOf(order))} valueColor="success" valueWeight="bold" />
-          <KeyValueRow label="Payout" value={`${wallet.nextPayout} · ${bank}`} />
+          <KeyValueRow label="Your earning" value={formatINR(earningOf(order))} valueWeight="bold" />
+          {cash ? <KeyValueRow label="Balance you collected in cash" value={`− ${formatINR(balanceOf(order))}`} valueColor="accentDark" /> : null}
+          <KeyValueRow label="Added to your wallet" value={formatINR(walletCreditOf(order))} valueColor="success" valueWeight="bold" />
+          <KeyValueRow
+            label="Withdraw"
+            value={`${Math.max(0, wallet.withdrawalsPerWeek - wallet.withdrawalsThisWeek)} of ${wallet.withdrawalsPerWeek} left this week · ${bank}`}
+          />
         </FadeInUp>
         {order.review ? (
           <ReviewCard order={order} review={order.review} />

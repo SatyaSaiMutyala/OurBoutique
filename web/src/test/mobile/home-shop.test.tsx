@@ -23,7 +23,7 @@ describe('phone UI · home, shop dresses, product, search (design mobile-v2)', (
     // Three action cards.
     const actions = within(page.getByRole('navigation', { name: 'Quick actions' }));
     expect(actions.getByRole('link', { name: 'Book Tailor — Doorstep Service' })).toHaveAttribute('href', '/tailoring');
-    expect(actions.getByRole('link', { name: 'Shop Dresses — From Top Boutiques' })).toHaveAttribute('href', '/shop');
+    expect(actions.getByRole('link', { name: 'Shop Now — From Top Boutiques' })).toHaveAttribute('href', '/shop');
     expect(actions.getByRole('link', { name: 'Find Boutiques — Near You' })).toHaveAttribute('href', '/boutiques');
 
     // Customise by Category → Book Tailor filtered by style.
@@ -52,16 +52,16 @@ describe('phone UI · home, shop dresses, product, search (design mobile-v2)', (
     if (strip) expect(strip.getAttribute('href')).toMatch(/^\/orders\/[A-Z]+\d+(\/pay)?$/);
   });
 
-  it('home → Shop Dresses card → shop home with the shop variant of the sections', async () => {
+  it('home → Shop Now card → shop home with the shop variant of the sections', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Shop Dresses — From Top Boutiques' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Shop Dresses' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('link', { name: 'Shop Now — From Top Boutiques' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Shop Now' })).toBeInTheDocument();
     expect(location()).toBe('/shop');
 
     const page = within(screen.getByRole('main'));
     expect(page.getByRole('link', { name: 'Explore Now' })).toHaveAttribute('href', '/shop/category/all');
-    expect(page.getByRole('link', { name: 'Shop Dresses — From Top Boutiques' })).toHaveAttribute('aria-current', 'page');
+    expect(page.getByRole('link', { name: 'Shop Now — From Top Boutiques' })).toHaveAttribute('aria-current', 'page');
     expect(page.getByRole('heading', { level: 2, name: 'Shop by Category' })).toBeInTheDocument();
     expect(page.getByRole('link', { name: 'Kurtis' })).toHaveAttribute('href', '/shop/category/kurtis');
     expect(page.getByRole('link', { name: 'Salwar Suits' })).toHaveAttribute('href', '/shop/category/salwar-suits');

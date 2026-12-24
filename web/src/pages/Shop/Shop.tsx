@@ -9,7 +9,7 @@ const NEW_ARRIVALS = PRODUCTS.slice(4, 8);
 
 const section = { marginTop: 56 } as const;
 
-/** Desktop Shop Dresses home (web/design/mobile-v2/03-home-shop.png, website form). */
+/** Desktop Shop Now home (web/design/mobile-v2/03-home-shop.png, website form). */
 export function Shop() {
   return (
     <div className="wrap" style={{ padding: '28px 24px 72px' }}>

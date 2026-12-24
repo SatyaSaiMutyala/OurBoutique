@@ -106,7 +106,7 @@ function HeaderSearch() {
 
 /**
  * Sticky site header — the desktop form of the redesign's app header (web/design/mobile-v2):
- * logo · Home / Tailoring / Shop Dresses (pink pill) / Boutiques / My Account · search · bag · profile · Book a Tailor.
+ * logo · Home / Tailoring / Shop Now (pink pill) / Boutiques / My Account · search · bag · profile · Book a Tailor.
  * Below 900px the site renders the app shell instead, so this is desktop/laptop only.
  */
 export function SiteHeader() {

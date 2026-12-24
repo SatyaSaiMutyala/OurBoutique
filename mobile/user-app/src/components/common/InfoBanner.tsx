@@ -1,85 +1,61 @@
-import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { brand, brandGradients, colors, createStyles, type GradientDef } from '../../theme';
 import { AppText } from './AppText';
+import { GradientView } from './GradientView';
 import { Icon, type IconName } from './Icon';
-import { Drive } from '../animations/Pulse';
-import { ResponsiveContainer } from '../layout/ResponsiveContainer';
 
-export type InfoBannerTone = 'promo' | 'tip' | 'amber' | 'peach';
+/** promo / tip = booking notes (small icon) · the rest = order notes with a white icon tile. */
+export type InfoBannerTone = 'promo' | 'tip' | 'peach' | 'lavender' | 'success';
 
-type ToneStyle = {
-  bg: string;
-  fg: string;
-  icon: IconName;
-  iconColor: string;
-  iconFill?: string;
-  strokeWidth: number;
-  weight: 'regular' | 'semibold';
-};
+const flat = (color: string): GradientDef => ({ colors: [color, color], angle: 100 });
+
+type ToneStyle = { bg: GradientDef; border: string; fg: string; icon: IconName; iconColor: string; iconFill?: string; tile: boolean; weight: 'regular' | 'medium' | 'semibold' };
 
 const TONES: Record<InfoBannerTone, ToneStyle> = {
-  /** Green coupon strip — "FIRST100: ₹100 off on your first order". */
-  promo: { bg: colors.promoTint, fg: colors.promoText, icon: 'tag', iconColor: colors.success, strokeWidth: 2, weight: 'semibold' },
-  /** Lavender hint — "Not sure? Tailor will re-measure…". */
-  tip: { bg: colors.tipTint, fg: colors.tipText, icon: 'sparkle', iconColor: colors.purple, iconFill: colors.tintPurple, strokeWidth: 1.8, weight: 'regular' },
-  /** Amber status strip — delivery ETA. */
-  amber: { bg: colors.warningTint, fg: colors.textBody, icon: 'truck', iconColor: colors.warning, strokeWidth: 2, weight: 'regular' },
+  /** Pink card — "Booking is free…". */
+  promo: { bg: flat(brand.pinkCard), border: '#F6CDE2', fg: brand.plum, icon: 'tag', iconColor: brand.magenta, tile: false, weight: 'semibold' },
+  /** Lavender hint — "Your tailor measures you at the home visit…". */
+  tip: { bg: flat('#F5ECFB'), border: '#EADCF4', fg: brand.heading, icon: 'sparkle', iconColor: brand.plum, iconFill: '#E9D5F2', tile: false, weight: 'medium' },
   /** Peach note — "Issue with fit? Free alteration within 7 days." */
-  peach: { bg: colors.peachTint, fg: colors.peachText, icon: 'info', iconColor: colors.warning, strokeWidth: 2, weight: 'regular' },
+  peach: { bg: brandGradients.heroPeach, border: brand.cardBorder, fg: brand.textMuted, icon: 'info', iconColor: colors.warning, tile: true, weight: 'regular' },
+  lavender: { bg: brandGradients.promoLavender, border: brand.cardBorder, fg: brand.textMuted, icon: 'info', iconColor: brand.plum, tile: true, weight: 'regular' },
+  /** Green note — "Paid … · nothing more to pay". */
+  success: { bg: flat(colors.successTint), border: brand.cardBorder, fg: brand.textMuted, icon: 'check', iconColor: colors.success, tile: true, weight: 'regular' },
 };
 
 export type InfoBannerProps = {
   message: string;
-  /** Bold first line; puts the icon in a 44px white tile (ETA banner). */
-  title?: string;
+  /** Bold lead-in before the message. */
+  lead?: string;
   tone?: InfoBannerTone;
   /** Overrides the tone's default icon. */
   icon?: IconName;
-  /** Animate the icon tile side to side (delivery truck). */
-  driving?: boolean;
-  /** Trailing node (e.g. call button). */
-  right?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Full-bleed tinted information strip with a leading icon; content is centred on tablets. */
-export function InfoBanner({ message, title, tone = 'promo', icon, driving, right, style }: InfoBannerProps) {
+/** Rounded tinted information card with a leading icon. */
+export function InfoBanner({ message, lead, tone = 'promo', icon, style }: InfoBannerProps) {
   const styles = useStyles();
   const t = TONES[tone];
-  const glyph = (
-    <Icon name={icon ?? t.icon} size={title ? 24 : 18} color={t.iconColor} fill={t.iconFill} strokeWidth={t.strokeWidth} />
-  );
-  const leading = title ? <View style={styles.tile}>{glyph}</View> : glyph;
-
+  const glyph = <Icon name={icon ?? t.icon} size={18} color={t.iconColor} fill={t.iconFill} strokeWidth={2} />;
   return (
-    <View style={[styles.root, title ? styles.rich : styles.compact, { backgroundColor: t.bg }, tone === 'amber' && styles.amberBorder, style]}>
-      <ResponsiveContainer style={[styles.row, title ? styles.richGap : styles.compactGap]}>
-        {driving ? <Drive>{leading}</Drive> : leading}
-        <View style={styles.text}>
-          {title ? (
-            <AppText size={16} weight="bold">
-              {title}
-            </AppText>
-          ) : null}
-          <AppText size={title ? 12.5 : 13} weight={title ? 'regular' : t.weight} color={t.fg}>
-            {message}
+    <GradientView gradient={t.bg} style={[styles.root, { borderColor: t.border }, t.tile && styles.roomy, style]}>
+      {t.tile ? <View style={styles.tile}>{glyph}</View> : glyph}
+      <AppText size={13} lineHeight={18.5} weight={t.weight} color={t.fg} style={styles.text}>
+        {lead ? (
+          <AppText size={13} lineHeight={18.5} weight="bold" color={brand.text}>
+            {lead}
           </AppText>
-        </View>
-        {right}
-      </ResponsiveContainer>
-    </View>
+        ) : null}
+        {message}
+      </AppText>
+    </GradientView>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { paddingHorizontal: s(16) },
-  rich: { paddingVertical: s(14) },
-  compact: { paddingVertical: s(11) },
-  amberBorder: { borderBottomWidth: 1, borderBottomColor: colors.warningBorder },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  richGap: { gap: s(12) },
-  compactGap: { gap: s(10) },
-  tile: { width: s(44), height: s(44), borderRadius: s(12), backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  root: { flexDirection: 'row', alignItems: 'center', gap: s(10), paddingVertical: s(11), paddingHorizontal: s(14), borderRadius: s(14), borderWidth: 1 },
+  roomy: { gap: s(12), paddingVertical: s(12) },
+  tile: { width: s(36), height: s(36), borderRadius: s(11), backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
 }));

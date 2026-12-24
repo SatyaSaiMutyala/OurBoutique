@@ -1,41 +1,61 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Share, View } from 'react-native';
-import { AppText, Button, Icon, ProgressBar } from '../../components/common';
+import { Image, Share, View } from 'react-native';
 import { FadeInUp } from '../../components/animations';
-import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
+import { BoutiqueLogo, BrandStepper, EmptyState, LocationLine, PillButton, RatingLine, TagChip, TAILOR_STEPS, VerifiedLine } from '../../components/brand';
+import { AppText, IconButton, Tabs } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
-import { ServiceItem, StatsStrip, type StatItem } from '../../components/booking';
-import { InfoBanner, Tabs } from '../../components/common';
-import { getBoutique } from '../../data';
-import { boutiqueServices, firstOrderPromo, type BoutiqueTab } from '../../data/booking';
+import { AppHeader, ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
+import { findBoutique } from '../../data';
+import { FIRST_ORDER_COUPON, servicesFor, type BoutiqueTab } from '../../data/booking';
 import { getBoutiqueGallery } from '../../data/boutiqueGallery';
-import { boutiqueAbout, boutiqueReviews, ratingBreakdown } from '../../data/boutiqueInfo';
-import { KeyValueRow } from '../../components/orders';
+import { products as allProducts } from '../../data/shop';
+import { useGoToTab } from '../../navigation/goToTab';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { createBookingDraft, summarizeBooking, useAccount, useBooking } from '../../store';
-import { colors, createStyles } from '../../theme';
+import { brand, createStyles } from '../../theme';
+import type { Boutique } from '../../types/models';
 import { formatINR } from '../../utils/format';
-import { BoutiqueHero } from './components/BoutiqueHero';
+import { AboutPanel, ReviewsPanel, ShopPanel } from './components/InfoPanels';
 import { PhotoGallery } from './components/PhotoGallery';
 import { PhotoViewer } from './components/PhotoViewer';
+import { PromoStrip } from './components/PromoStrip';
+import { ServiceItem } from './components/ServiceItem';
+import { StatsStrip, type StatItem } from './components/StatsStrip';
 
-/** Photos lead (explore-style gallery), services come second. */
-const TABS: BoutiqueTab[] = ['Photos', 'Services', 'Reviews', 'About'];
+type Props = RootStackScreenProps<'BoutiqueDetail'>;
 
-export default function BoutiqueDetailScreen({ navigation, route }: RootStackScreenProps<'BoutiqueDetail'>) {
+/** Boutique & services — step 1 of the tailoring flow (Photos → Services → Shop → Reviews → About). */
+export default function BoutiqueDetailScreen(props: Props) {
+  const goToTab = useGoToTab();
+  const boutique = findBoutique(props.route.params.boutiqueId);
+  if (!boutique) {
+    return (
+      <Screen header={<AppHeader title="Boutique not found" />}>
+        <EmptyState icon="store" title="We couldn’t find this boutique" message="This boutique may have moved. Pick one from the boutiques near you.">
+          <PillButton title="Browse boutiques" onPress={() => goToTab(Routes.Boutiques)} />
+        </EmptyState>
+      </Screen>
+    );
+  }
+  return <BoutiqueView key={boutique.id} {...props} boutique={boutique} />;
+}
+
+function BoutiqueView({ navigation, route, boutique }: Props & { boutique: Boutique }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const boutique = getBoutique(route.params.boutiqueId);
-  const serviceId = route.params.serviceId;
-  // From a category tile the services lead (that service is already in the cart).
-  const [tab, setTab] = useState<BoutiqueTab>(serviceId ? 'Services' : 'Photos');
+  const { serviceId, tab: requestedTab } = route.params;
+  const products = useMemo(() => allProducts.filter(p => p.boutiqueId === boutique.id), [boutique.id]);
+  // Shop only when the boutique sells ready-made dresses.
+  const tabs: BoutiqueTab[] = products.length ? ['Photos', 'Services', 'Shop', 'Reviews', 'About'] : ['Photos', 'Services', 'Reviews', 'About'];
+  const [tab, setTab] = useState<BoutiqueTab>(requestedTab ?? (serviceId ? 'Services' : 'Photos'));
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const photos = useMemo(() => getBoutiqueGallery(boutique.id), [boutique.id]);
+  const services = useMemo(() => servicesFor(boutique.id), [boutique.id]);
   const { isSaved, toggleSavedBoutique } = useAccount();
   const saved = isSaved(boutique.id);
   const booking = useBooking();
-  const { selectBoutique, setQuantity } = booking;
+  const { selectBoutique, setQuantity, applyCoupon } = booking;
 
   // The cart belongs to the boutique on screen (a different boutique starts a fresh cart).
   useEffect(() => selectBoutique(boutique.id, serviceId), [boutique.id, serviceId, selectBoutique]);
@@ -44,145 +64,136 @@ export default function BoutiqueDetailScreen({ navigation, route }: RootStackScr
     () => (isCurrent ? booking.draft : createBookingDraft(boutique.id, serviceId)),
     [isCurrent, booking.draft, boutique.id, serviceId],
   );
-  const reviews = useMemo(() => boutiqueReviews(boutique), [boutique]);
-  const about = useMemo(() => boutiqueAbout(boutique), [boutique]);
   const summary = useMemo(() => (isCurrent ? booking.summary : summarizeBooking(draft)), [isCurrent, booking.summary, draft]);
   const { count } = summary;
-  const quantities = draft.quantities;
 
   const stats: StatItem[] = [
     { value: boutique.rating.toFixed(1), label: `${boutique.reviews} reviews`, icon: 'star' },
     { value: `${boutique.distanceKm.toFixed(1)} km`, label: 'Distance' },
     { value: boutique.deliveryDays, label: 'Delivery' },
-    { value: boutique.visit.replace(/^Visit\s+/i, '').replace(/^./, c => c.toUpperCase()), label: 'Home visit' },
+    { value: boutique.homeVisitToday ? 'Today' : 'Tomorrow', label: 'Home visit' },
   ];
-
-  const shortName = boutique.name.replace(/\s+Boutique$/i, '');
-  const caption = `${count} ${count === 1 ? 'item' : 'items'} · ${shortName}`;
 
   // Away from the service list with an empty cart, the CTA leads to the services first.
   const chooseServicesFirst = count === 0 && tab !== 'Services';
 
   // Measurements are taken by the tailor at the home visit, so booking goes straight to the design.
   const onContinue = () => {
-    if (chooseServicesFirst) {
-      setTab('Services');
-      return;
-    }
-    if (count === 0) {
-      showSnackbar({ message: 'Add at least one service to continue', type: 'error' });
-      return;
-    }
+    if (chooseServicesFirst) return setTab('Services');
+    if (count === 0) return showSnackbar({ message: 'Add at least one service to continue', type: 'error' });
     navigation.navigate(Routes.ChooseDesign);
   };
 
-  const footer = (
-    <StickyFooter caption={caption} value={formatINR(summary.quote.stitching)}>
-      <Button
-        title={chooseServicesFirst ? 'Choose services' : 'Continue'}
-        iconRight="chevronRight"
-        fullWidth={false}
-        onPress={onContinue}
-        style={styles.cta}
-      />
-    </StickyFooter>
-  );
+  const saveCoupon = () => {
+    const error = applyCoupon(FIRST_ORDER_COUPON);
+    showSnackbar(error ? { message: error, type: 'error' } : { message: `${FIRST_ORDER_COUPON} saved — ₹100 off at checkout`, type: 'success' });
+  };
+
+  const share = () =>
+    Share.share({ message: `${boutique.name} · ${boutique.area}, Hyderabad · ${boutique.rating.toFixed(1)}★ — book a free home visit on My Style Boutique` }).catch(() =>
+      showSnackbar({ message: 'Could not open share sheet', type: 'error' }),
+    );
 
   return (
-    <Screen footer={footer} constrain={false}>
-      <BoutiqueHero
-        image={boutique.cover ?? boutique.image}
-        title={boutique.name}
-        subtitle={`${boutique.tagline} · ${boutique.address}`}
-        saved={saved}
-        onBack={() => navigation.goBack()}
-        onToggleSave={() => {
-          const nowSaved = toggleSavedBoutique(boutique.id);
-          showSnackbar({ message: nowSaved ? 'Saved to your boutiques' : 'Removed from saved', type: 'success' });
-        }}
-        onShare={() =>
-          Share.share({
-            message: `${boutique.name} · ${boutique.tagline} · ${boutique.rating.toFixed(1)}★ — book a free home visit on My Style Boutique`,
-          }).catch(() => showSnackbar({ message: 'Could not open share sheet', type: 'error' }))
-        }
-      />
+    <Screen
+      constrain={false}
+      header={
+        <AppHeader
+          title={boutique.name}
+          right={
+            <>
+              <IconButton
+                icon="heart"
+                variant="plain"
+                size={34}
+                accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+                color={saved ? brand.magenta : brand.plum}
+                fill={saved ? brand.magenta : undefined}
+                onPress={() => showSnackbar({ message: toggleSavedBoutique(boutique.id) ? 'Saved to your boutiques' : 'Removed from saved', type: 'success' })}
+              />
+              <IconButton icon="send" variant="plain" size={34} accessibilityLabel="Share" color={brand.plum} onPress={share} />
+            </>
+          }
+        />
+      }
+      footer={
+        <StickyFooter caption={`${count} ${count === 1 ? 'item' : 'items'} · ${boutique.name.replace(/\s+Boutique$/i, '')}`} value={formatINR(summary.quote.stitching)}>
+          <PillButton title={chooseServicesFirst ? 'Choose services' : 'Continue'} onPress={onContinue} style={styles.cta} />
+        </StickyFooter>
+      }
+    >
+      <ResponsiveContainer>
+        <FadeInUp style={styles.stepper}>
+          <BrandStepper steps={TAILOR_STEPS} active={0} />
+        </FadeInUp>
+        <View style={styles.gutter}>
+          <FadeInUp index={1} style={styles.coverWrap}>
+            <Image source={boutique.cover ?? boutique.image} style={styles.cover} resizeMode="cover" accessibilityLabel={`Inside ${boutique.name}`} />
+            {boutique.offer ? (
+              <View style={styles.offer}>
+                <AppText size={12} weight="bold" color="white">
+                  {boutique.offer}
+                </AppText>
+              </View>
+            ) : null}
+          </FadeInUp>
 
-      <FadeInUp index={1}>
-        <StatsStrip stats={stats} />
-      </FadeInUp>
-      <FadeInUp index={2}>
-        <InfoBanner tone="promo" message={firstOrderPromo} />
-      </FadeInUp>
+          <FadeInUp index={2}>
+            <View style={styles.identity}>
+              <BoutiqueLogo name={boutique.name} size={60} />
+              <View style={styles.identityText}>
+                <AppText size={19} weight="bold" color={brand.heading}>
+                  {boutique.name}
+                </AppText>
+                <RatingLine rating={boutique.rating} reviews={boutique.reviews} size={14} />
+                <LocationLine size={13.5}>{`${boutique.address} · ${boutique.distanceKm.toFixed(1)} km`}</LocationLine>
+                <VerifiedLine size={13.5} />
+              </View>
+            </View>
+            <View style={styles.tags}>
+              {boutique.fastrack ? <TagChip label="⚡ Fastrack" /> : null}
+              {boutique.tags.map(t => (
+                <TagChip key={t} label={t} />
+              ))}
+            </View>
+          </FadeInUp>
+          <FadeInUp index={3}>
+            <StatsStrip stats={stats} />
+          </FadeInUp>
+          <FadeInUp index={4}>
+            <PromoStrip message={`${FIRST_ORDER_COUPON}: ₹100 off on your first order`} saved={draft.couponCode === FIRST_ORDER_COUPON} onSave={saveCoupon} />
+          </FadeInUp>
+        </View>
+      </ResponsiveContainer>
 
-      <Tabs tabs={TABS.map(t => ({ key: t, label: t }))} value={tab} onChange={setTab} style={styles.tabs} />
+      <Tabs tabs={tabs.map(t => ({ key: t, label: t }))} value={tab} onChange={setTab} style={styles.tabs} />
 
-      <View style={styles.list}>
-        {tab === 'Photos' ? (
-          // Edge to edge, also on tablets (4 columns there).
-          <PhotoGallery photos={photos} onOpen={setViewerIndex} />
-        ) : (
-          <ResponsiveContainer>
-            {tab === 'Services' ? (
-              boutiqueServices.map(service => (
+      {tab === 'Photos' ? (
+        // Edge to edge, also on tablets (4 columns there).
+        <PhotoGallery photos={photos} onOpen={setViewerIndex} />
+      ) : (
+        <ResponsiveContainer>
+          {tab === 'Services' ? (
+            <View style={styles.gutter}>
+              {services.map(service => (
                 <ServiceItem
                   key={service.id}
                   service={service}
-                  quantity={quantities[service.id] ?? 0}
+                  quantity={draft.quantities[service.id] ?? 0}
                   onChangeQuantity={q => setQuantity(service.id, q)}
+                  highlighted={service.id === serviceId}
                 />
-              ))
-            ) : tab === 'Reviews' ? (
-              <View style={styles.pane}>
-                <View style={styles.ratingSummary}>
-                  <View style={styles.ratingBig}>
-                    <AppText size={34} weight="bold">
-                      {boutique.rating.toFixed(1)}
-                    </AppText>
-                    <AppText size={12.5} color="textMuted">
-                      {`${boutique.reviews} reviews`}
-                    </AppText>
-                  </View>
-                  <View style={styles.bars}>
-                    {ratingBreakdown.map((share, i) => (
-                      <View key={i} style={styles.barRow}>
-                        <AppText size={12} color="textMuted" style={styles.barLabel}>
-                          {`${5 - i}★`}
-                        </AppText>
-                        <ProgressBar progress={share} height={6} style={styles.bar} />
-                      </View>
-                    ))}
-                  </View>
-                </View>
-                {reviews.map(r => (
-                  <View key={r.id} style={styles.review}>
-                    <View style={styles.reviewHead}>
-                      <AppText size={14} weight="bold" style={styles.flex}>
-                        {r.name}
-                      </AppText>
-                      <Icon name="star" size={14} color="star" fill="star" />
-                      <AppText size={13} weight="bold">
-                        {String(r.rating)}
-                      </AppText>
-                    </View>
-                    <AppText size={12} color="textMuted">
-                      {`${r.item} · ${r.date}`}
-                    </AppText>
-                    <AppText size={13.5} color="textBody" style={styles.reviewText}>
-                      {r.text}
-                    </AppText>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <View style={styles.pane}>
-                {about.map(row => (
-                  <KeyValueRow key={row.label} label={row.label} value={row.value} />
-                ))}
-              </View>
-            )}
-          </ResponsiveContainer>
-        )}
-      </View>
+              ))}
+            </View>
+          ) : tab === 'Shop' ? (
+            <ShopPanel products={products} />
+          ) : tab === 'Reviews' ? (
+            <ReviewsPanel boutique={boutique} />
+          ) : (
+            <AboutPanel boutique={boutique} />
+          )}
+        </ResponsiveContainer>
+      )}
 
       {viewerIndex !== null ? (
         <PhotoViewer photos={photos} initialIndex={viewerIndex} boutiqueName={boutique.name} onClose={() => setViewerIndex(null)} />
@@ -191,19 +202,15 @@ export default function BoutiqueDetailScreen({ navigation, route }: RootStackScr
   );
 }
 
-const useStyles = createStyles(({ s }) => ({
-  cta: { alignSelf: 'flex-end' },
+const useStyles = createStyles(({ s, shadows }) => ({
+  cta: { alignSelf: 'flex-end', minWidth: s(168) },
+  stepper: { marginTop: s(2), marginHorizontal: s(20), marginBottom: s(12) },
+  gutter: { paddingHorizontal: s(brand.gutter) },
+  coverWrap: { borderRadius: s(16), backgroundColor: brand.chipTile, ...shadows.brandCard },
+  cover: { width: '100%', height: s(170), borderRadius: s(16) },
+  offer: { position: 'absolute', top: s(10), left: s(10), paddingVertical: s(4), paddingHorizontal: s(10), borderRadius: 999, backgroundColor: brand.magenta },
+  identity: { flexDirection: 'row', alignItems: 'flex-start', gap: s(12), marginTop: s(12) },
+  identityText: { flex: 1, minWidth: 0, gap: s(3) },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: s(6), marginTop: s(10) },
   tabs: { marginTop: s(8) },
-  list: { backgroundColor: colors.surface },
-  pane: { paddingVertical: s(12), paddingHorizontal: s(16) },
-  ratingSummary: { flexDirection: 'row', alignItems: 'center', gap: s(18), paddingBottom: s(12) },
-  ratingBig: { alignItems: 'center' },
-  bars: { flex: 1, gap: s(4) },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: s(8) },
-  barLabel: { width: s(24) },
-  bar: { flex: 1 },
-  review: { paddingVertical: s(12), borderTopWidth: 1, borderTopColor: colors.border, gap: s(2) },
-  reviewHead: { flexDirection: 'row', alignItems: 'center', gap: s(4) },
-  flex: { flex: 1 },
-  reviewText: { marginTop: s(4) },
 }));

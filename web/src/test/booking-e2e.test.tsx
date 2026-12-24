@@ -87,7 +87,7 @@ describe('booking journey · desktop (end to end)', () => {
     await waitFor(() => expect(location()).toBe('/orders/MB1045'));
     expect(await screen.findByText(/Your tailor takes measurements at the home visit/)).toBeInTheDocument();
     expect(screen.getAllByText(/As per reference photo/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Pay in the app after measurements/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Pay 40% in the app after measurements/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /^Pay now$/ })).toBeNull();
     expect(screen.getByRole('button', { name: /^Cancel booking$/i })).toBeInTheDocument();
   });

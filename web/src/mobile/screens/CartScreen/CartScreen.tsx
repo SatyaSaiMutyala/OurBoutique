@@ -9,7 +9,7 @@ import { app } from '../../theme';
 import { CartLineCard } from './components/CartLineCard';
 import { PriceDetails, SavingsBanner } from './components/PriceDetails';
 
-/** Empty bag: soft bag illustration + "Shop Dresses". */
+/** Empty bag: soft bag illustration + "Shop Now". */
 function EmptyBag() {
   return (
     <div className="fu" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '48px 12px 24px' }}>
@@ -33,7 +33,7 @@ function EmptyBag() {
         Ready-made outfits from our partner boutiques, with free delivery.
       </p>
       <PillButton to={paths.shop} size="lg">
-        Shop Dresses
+        Shop Now
       </PillButton>
     </div>
   );

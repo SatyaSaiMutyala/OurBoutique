@@ -1,7 +1,7 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText, Icon, PressableScale, type IconName } from '../common';
 import { Bounce } from '../animations';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 
 export type DashedTileProps = {
   icon: IconName;
@@ -27,12 +27,12 @@ export function DashedTile({
   style,
 }: DashedTileProps) {
   const styles = useStyles();
-  const glyph = <Icon name={icon} size={iconSize} color="primary" strokeWidth={strokeWidth} />;
+  const glyph = <Icon name={icon} size={iconSize} color={brand.plum} strokeWidth={strokeWidth} />;
   return (
     <PressableScale onPress={onPress} accessibilityLabel={accessibilityLabel ?? label} style={[styles.tile, style]}>
       {animateIcon ? <Bounce>{glyph}</Bounce> : <View>{glyph}</View>}
       {label ? (
-        <AppText size={12} weight="bold" color="primary">
+        <AppText size={12} weight="bold" color={brand.plum}>
           {label}
         </AppText>
       ) : null}
@@ -46,8 +46,9 @@ const useStyles = createStyles(({ s }) => ({
     justifyContent: 'center',
     gap: s(4),
     borderRadius: s(14),
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.borderDashed,
+    borderColor: '#E7A6CB',
+    backgroundColor: colors.white,
   },
 }));

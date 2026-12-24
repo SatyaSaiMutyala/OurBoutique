@@ -3,7 +3,8 @@ import { paths } from '../../../constants/routes';
 import { brand, colors } from '../../../theme/tokens';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderTotal } from '../../../utils/orders';
+import { ADVANCE_PCT } from '../../../contract';
+import { customerStage, orderSplit, orderTotal } from '../../../utils/orders';
 import { BillBreakdown, OrderItemRow } from './BillBreakdown';
 import { OrderCard } from './OrderCard';
 
@@ -18,6 +19,7 @@ const pill = {
 
 function PaymentStatus({ order }: { order: Order }) {
   const total = formatINR(orderTotal(order));
+  const split = orderSplit(order);
   const stage = customerStage(order);
   if (stage === 'cancelled') {
     return (
@@ -39,18 +41,36 @@ function PaymentStatus({ order }: { order: Order }) {
     return (
       <>
         <div style={{ ...pill, background: brand.lavenderCard, color: brand.heading }}>
-          <span>Due after measurements</span>
-          <span>{total}</span>
+          <span>{ADVANCE_PCT}% advance due now</span>
+          <span>{formatINR(split.advance)}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: colors.textMuted }}>
+          <span>At delivery (online or cash)</span>
+          <span>{formatINR(split.balance)}</span>
         </div>
         <Button variant="purple" size="sm" to={paths.pay(order.id)} startIcon="lock" fullWidth>
-          Pay now
+          Pay {formatINR(split.advance)} now
         </Button>
+      </>
+    );
+  }
+  if (!order.balance?.paidOn && order.paidOn) {
+    return (
+      <>
+        <div style={{ ...pill, background: colors.successTint, color: colors.success }}>
+          <span>Advance paid{order.paidWith ? ` · ${order.paidWith}` : ''}</span>
+          <span>{formatINR(split.advance)}</span>
+        </div>
+        <div style={{ ...pill, background: brand.lavenderCard, color: brand.heading }}>
+          <span>{order.balance?.method === 'cash' ? 'Balance · cash to delivery partner' : 'Balance at delivery'}</span>
+          <span>{formatINR(split.balance)}</span>
+        </div>
       </>
     );
   }
   return (
     <div style={{ ...pill, background: colors.successTint, color: colors.success }}>
-      <span>Paid{order.paidWith ? ` · ${order.paidWith}` : ''}</span>
+      <span>Fully paid{order.balance?.method === 'cash' ? ' · balance in cash' : ''}</span>
       <span>{total}</span>
     </div>
   );

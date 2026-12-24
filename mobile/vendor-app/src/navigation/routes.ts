@@ -26,4 +26,8 @@ export const Routes = {
   // Store & profile
   ShopGallery: 'ShopGallery',
   Reviews: 'Reviews',
+  // Ready-made dresses the partner sells ("Shop Now" in the customer app)
+  MyProducts: 'MyProducts',
+  ProductForm: 'ProductForm',
+  ProductOrder: 'ProductOrder',
 } as const;

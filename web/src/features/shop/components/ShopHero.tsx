@@ -13,7 +13,7 @@ const HIGHLIGHTS: { icon: IconName; label: string }[] = [
   { icon: 'store', label: 'Verified boutiques' },
 ];
 
-/** Pink "Shop Dresses" hero (design 03, desktop): copy on the left, model photo fading in on the right. */
+/** Pink "Shop Now" hero (design 03, desktop): copy on the left, model photo fading in on the right. */
 export function ShopHero() {
   return (
     <Box
@@ -65,7 +65,7 @@ export function ShopHero() {
             color: brand.heading,
           }}
         >
-          Shop Dresses
+          Shop Now
           <span style={{ display: 'block', color: brand.plum }}>from Top Boutiques</span>
         </h1>
         <p style={{ margin: '14px 0 0', fontSize: 18, color: brand.magenta, fontWeight: 500 }}>

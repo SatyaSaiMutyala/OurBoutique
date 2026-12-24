@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { Box } from '@mui/material';
 import { images } from '../../../assets/images';
 import { Button, Icon } from '../../../components/common';
@@ -74,7 +75,7 @@ export function ConfirmedHero({ order, boutiqueName, userName, onDownloadReceipt
                 </>
               ) : (
                 <>
-                  Order <b>#{order.id}</b> · Free booking — pay after measurements. {tailorFirstName} from {boutiqueName}{' '}
+                  Order <b>#{order.id}</b> · Free booking — pay {ADVANCE_PCT}% after measurements, the rest at delivery. {tailorFirstName} from {boutiqueName}{' '}
                   will visit you on{' '}
                   <b>
                     {order.visit.date} at {order.visit.time}

@@ -1,33 +1,38 @@
 import { View } from 'react-native';
-import { colors, createStyles } from '../../../theme';
-import { AppText, GradientView, Icon, PressableScale } from '../../../components/common';
+import { Bob } from '../../../components/animations';
+import { AppText, GradientView, Icon, IconTile, PressableScale } from '../../../components/common';
+import { brand, brandGradients, createStyles } from '../../../theme';
 
 type Props = { title: string; subtitle: string; onView: () => void };
 
-/** Pink reward strip: gift · "You won a scratch card!" · View (design 15). */
+/** Lavender reward card: gift tile · "You won a scratch card!" · View →. */
 export function ScratchCardBanner({ title, subtitle, onView }: Props) {
   const styles = useStyles();
   return (
-    <GradientView gradient="rewardPink" style={styles.root}>
-      <Icon name="gift" size={30} color="primary" fill="white" strokeWidth={1.6} />
+    <GradientView gradient={brandGradients.promoLavender} style={styles.root}>
+      <Bob>
+        <IconTile icon="gift" size={44} radius={13} iconSize={24} tint="white" iconColor={brand.magenta} strokeWidth={1.8} />
+      </Bob>
       <View style={styles.text}>
-        <AppText size={15} weight="bold">
+        <AppText family="serif" size={16.5} weight="bold" color={brand.heading}>
           {title}
         </AppText>
-        <AppText size={12.5} color="textBody">
+        <AppText size={12.5} color={brand.textMuted}>
           {subtitle}
         </AppText>
       </View>
-      <PressableScale onPress={onView} accessibilityLabel="View scratch card" hitSlop={10}>
-        <AppText size={13} weight="bold" color="primary">
+      <PressableScale onPress={onView} accessibilityLabel="View scratch card" hitSlop={10} style={styles.view}>
+        <AppText size={14} weight="semibold" color={brand.magenta}>
           View
         </AppText>
+        <Icon name="arrowRight" size={16} color={brand.magenta} strokeWidth={2.2} />
       </PressableScale>
     </GradientView>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { flexDirection: 'row', alignItems: 'center', gap: s(12), paddingVertical: s(14), paddingHorizontal: s(16), backgroundColor: colors.tintPink },
-  text: { flex: 1 },
+  root: { flexDirection: 'row', alignItems: 'center', gap: s(12), paddingVertical: s(12), paddingHorizontal: s(14), borderRadius: s(16), borderWidth: 1, borderColor: brand.cardBorder },
+  text: { flex: 1, minWidth: 0 },
+  view: { flexDirection: 'row', alignItems: 'center', gap: s(4), padding: s(4) },
 }));

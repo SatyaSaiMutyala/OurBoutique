@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { colors, createStyles } from '../../../theme';
+import { brand, createStyles } from '../../../theme';
 import { AppText, Icon, PressableScale } from '../../../components/common';
 import type { Address } from '../../../types/models';
 
@@ -13,9 +13,9 @@ export function AddressSummary({ address, onChange }: AddressSummaryProps) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Icon name="mapPin" size={24} color="primary" strokeWidth={2} />
+      <Icon name="mapPin" size={24} color={brand.plum} strokeWidth={2} />
       <View style={styles.text}>
-        <AppText size={17} weight="bold">
+        <AppText family="serif" size={18.5} weight="bold" color={brand.heading}>
           {address.area}
         </AppText>
         <AppText size={13.5} color="textMuted" style={styles.line}>
@@ -23,7 +23,7 @@ export function AddressSummary({ address, onChange }: AddressSummaryProps) {
         </AppText>
       </View>
       <PressableScale onPress={onChange} accessibilityLabel="Change address" style={styles.change}>
-        <AppText size={13} weight="bold" color="primary">
+        <AppText size={13} weight="bold" color={brand.plum}>
           Change
         </AppText>
       </PressableScale>
@@ -39,7 +39,7 @@ const useStyles = createStyles(({ s }) => ({
     paddingVertical: s(5),
     paddingHorizontal: s(10),
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: s(8),
+    borderColor: brand.magenta,
+    borderRadius: 999,
   },
 }));

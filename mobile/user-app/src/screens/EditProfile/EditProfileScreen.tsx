@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
-import { AppText, Avatar, Button, Icon, Section, TextField } from '../../components/common';
+import { PillButton } from '../../components/brand';
+import { AppText, Avatar, Icon, Section, TextField } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
-import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import { currentUser } from '../../data/user';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useAccount } from '../../store';
-import { createStyles } from '../../theme';
+import { brand, createStyles } from '../../theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,16 +36,17 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
 
   return (
     <Screen
-      header={<GradientHeader title="Edit profile" subtitle="Used on your bookings and invoices" />}
+      gutter
+      header={<AppHeader title="Edit profile" subtitle="Used on your bookings and invoices" />}
       footer={
         <StickyFooter>
-          <Button title="Save Profile" onPress={save} />
+          <PillButton title="Save Profile" size="lg" icon="check" fullWidth onPress={save} />
         </StickyFooter>
       }
     >
-      <Section first contentStyle={styles.form}>
+      <Section variant="page" first contentStyle={styles.form}>
         <View style={styles.avatar}>
-          <Avatar source={currentUser.avatar} size={72} />
+          <Avatar source={currentUser.avatar} size={84} borderColor={brand.pinkCard} borderWidth={3} />
         </View>
         <TextField
           label="Full name"
@@ -69,7 +71,7 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
           onSubmitEditing={save}
         />
         <View style={styles.phone}>
-          <AppText size={12.5} color="textMuted">
+          <AppText size={12.5} color={brand.textMuted}>
             Mobile number
           </AppText>
           <View style={styles.phoneRow}>

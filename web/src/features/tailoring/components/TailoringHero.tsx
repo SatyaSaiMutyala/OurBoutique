@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { Box } from '@mui/material';
 import { BrandStepper, TAILOR_STEPS } from '../../../components/brand';
 import { Icon } from '../../../components/common';
@@ -52,7 +53,7 @@ export function TailoringHero({ onCta }: { onCta: () => void }) {
         </Box>
         <p style={{ margin: '12px 0 0', fontSize: 18, lineHeight: 1.5, color: colors.text }}>Get your designs stitched with expert tailors</p>
         <p style={{ margin: '6px 0 0', fontSize: 15, lineHeight: 1.55, color: colors.textMuted, maxWidth: 440 }}>
-          Booking is free. Your tailor measures you at home and you pay only after the measurement.
+          Booking is free. Your tailor measures you at home; you pay {ADVANCE_PCT}% after the measurement and the rest at delivery.
         </p>
         <button
           type="button"

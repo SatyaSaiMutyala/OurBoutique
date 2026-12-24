@@ -15,7 +15,7 @@
  *        │
  *   awaitingPayment
  *        │
- *   customer pays the FULL bill in the app
+ *   customer pays the ADVANCE (40%, admin setting) in the app
  *        │
  *   fabricCollected → cutting → stitching → qualityCheck → ready     (partner updates)
  *        │
@@ -23,7 +23,8 @@
  *        │
  *   outForDelivery
  *        │
- *   customer confirms delivery (+ rating) — nothing is paid on delivery
+ *   customer pays the BALANCE — online in the app, or cash to the delivery person when the admin allows it —
+ *   and confirms delivery (+ rating)
  *        │
  *   delivered
  */
@@ -60,6 +61,7 @@ export type OrderEvent =
   | { type: 'customerCancel' }
   /** Partner checked the customer's visit code, took measurements and collected fabric. */
   | { type: 'partnerSubmitMeasurements' }
+  /** The advance after measurements. */
   | { type: 'customerPay' }
   | { type: 'partnerSetWorkStatus'; status: WorkStatus }
   | { type: 'partnerHandover' }
@@ -166,3 +168,11 @@ export const DEMO_PARTNER_ACCEPTS_AFTER_MS = 4000;
 export const DEMO_CUSTOMER_PAYS_AFTER_MS = 5000;
 /** Partner app: the customer confirms delivery after handover. */
 export const DEMO_CUSTOMER_CONFIRMS_AFTER_MS = 4000;
+
+/* ─── Balance at delivery ─────────────────────────────────────── */
+
+/** The customer pays the balance (online, or chooses cash) while the order is out for delivery. */
+export const canPayBalance = (s: OrderStatus) => s === 'outForDelivery';
+
+/** Delivery can be confirmed only once the balance is settled (paid online or to be paid in cash). */
+export const canConfirmDelivery = (s: OrderStatus, balanceSettled: boolean) => s === 'outForDelivery' && balanceSettled;

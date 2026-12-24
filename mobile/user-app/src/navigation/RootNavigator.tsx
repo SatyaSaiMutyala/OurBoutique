@@ -3,7 +3,6 @@ import SplashScreen from '../screens/Splash';
 import LoginScreen from '../screens/Login';
 import VerifyOtpScreen from '../screens/VerifyOtp';
 import SetLocationScreen from '../screens/SetLocation';
-import BoutiquesScreen from '../screens/Boutiques';
 import BoutiqueDetailScreen from '../screens/BoutiqueDetail';
 import ChooseDesignScreen from '../screens/ChooseDesign';
 import ScheduleVisitScreen from '../screens/ScheduleVisit';
@@ -18,6 +17,15 @@ import AddressesScreen from '../screens/Addresses';
 import EditProfileScreen from '../screens/EditProfile';
 import PaymentMethodsScreen from '../screens/PaymentMethods';
 import HelpScreen from '../screens/Help';
+import OrdersScreen from '../screens/Orders';
+import RewardsScreen from '../screens/Rewards';
+import SearchScreen from '../screens/Search';
+import SavedScreen from '../screens/Saved';
+import ShopCategoryScreen from '../screens/ShopCategory';
+import ProductScreen from '../screens/Product';
+import CartScreen from '../screens/Cart';
+import CheckoutScreen from '../screens/Checkout';
+import ShopOrderScreen from '../screens/ShopOrder';
 import { MainTabs } from './MainTabs';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
@@ -36,8 +44,17 @@ export function RootNavigator() {
       {/* App */}
       <Stack.Screen name={Routes.MainTabs} component={MainTabs} options={{ animation: 'fade' }} />
 
+      <Stack.Screen name={Routes.Search} component={SearchScreen} />
+      <Stack.Screen name={Routes.Saved} component={SavedScreen} />
+
+      {/* Shop Now — ready-made dresses from the boutiques */}
+      <Stack.Screen name={Routes.ShopCategory} component={ShopCategoryScreen} />
+      <Stack.Screen name={Routes.Product} component={ProductScreen} />
+      <Stack.Screen name={Routes.Cart} component={CartScreen} />
+      <Stack.Screen name={Routes.Checkout} component={CheckoutScreen} />
+      <Stack.Screen name={Routes.ShopOrder} component={ShopOrderScreen} />
+
       {/* Booking flow */}
-      <Stack.Screen name={Routes.Boutiques} component={BoutiquesScreen} />
       <Stack.Screen name={Routes.BoutiqueDetail} component={BoutiqueDetailScreen} />
       <Stack.Screen name={Routes.ChooseDesign} component={ChooseDesignScreen} />
       <Stack.Screen name={Routes.ScheduleVisit} component={ScheduleVisitScreen} />
@@ -51,6 +68,8 @@ export function RootNavigator() {
       <Stack.Screen name={Routes.DeliveredRate} component={DeliveredRateScreen} options={{ animation: 'fade', gestureEnabled: false }} />
 
       {/* Account */}
+      <Stack.Screen name={Routes.Orders} component={OrdersScreen} />
+      <Stack.Screen name={Routes.Rewards} component={RewardsScreen} />
       <Stack.Screen name={Routes.MyMeasurements} component={MyMeasurementsScreen} />
       <Stack.Screen name={Routes.Addresses} component={AddressesScreen} />
       <Stack.Screen name={Routes.EditProfile} component={EditProfileScreen} />

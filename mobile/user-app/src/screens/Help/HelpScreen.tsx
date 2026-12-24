@@ -1,24 +1,35 @@
 import { useState } from 'react';
-import { LayoutAnimation, Linking, View } from 'react-native';
-import { MenuRow } from '../../components/account';
+import { LayoutAnimation, View } from 'react-native';
+import { MenuRow, type MenuRowProps } from '../../components/account';
 import { AppText, Icon, PressableScale, Section } from '../../components/common';
-import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
-import { GradientHeader, Screen } from '../../components/layout';
+import { AppHeader, Screen } from '../../components/layout';
 import { helpFaqs, support } from '../../data/account';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
+import { openLink } from '../../utils/contact';
 
-/** Help & support: contact options + FAQs. Opened from Account, Home and Track order (with the order id). */
-export default function HelpScreen({ navigation, route }: RootStackScreenProps<'Help'>) {
+/** Help & support: WhatsApp / Call / Email rows + FAQ accordion. `orderId` is added to the email subject. */
+export default function HelpScreen({ route }: RootStackScreenProps<'Help'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const orderId = route.params?.orderId;
   const [open, setOpen] = useState<number | null>(0);
+  const go = (url: string, app: string) => () => openLink(url, () => showSnackbar({ message: `Could not open ${app}`, type: 'error' }));
 
-  const openUrl = (url: string, what: string) =>
-    Linking.openURL(url).catch(() => showSnackbar({ message: `Could not open ${what}`, type: 'error' }));
+  const contacts: MenuRowProps[] = [
+    { icon: 'messageCircle', title: 'Chat on WhatsApp', subtitle: 'Replies in about 2 mins', onPress: go(support.whatsapp, 'WhatsApp'), tint: colors.successTint, iconColor: colors.success },
+    { icon: 'phone', title: 'Call us', subtitle: support.phoneLabel, onPress: go(`tel:${support.phone}`, 'the dialer') },
+    {
+      icon: 'send',
+      title: 'Email',
+      subtitle: support.email,
+      onPress: go(`mailto:${support.email}${orderId ? `?subject=Order%20${orderId}` : ''}`, 'your email app'),
+      tint: colors.tintLavender,
+      iconColor: colors.violet,
+    },
+  ];
 
   const toggle = (i: number) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -26,66 +37,27 @@ export default function HelpScreen({ navigation, route }: RootStackScreenProps<'
   };
 
   return (
-    <Screen
-      header={
-        <GradientHeader
-          title="Help & support"
-          subtitle={orderId ? `About order #${orderId} · we reply in minutes` : '24×7 · we reply in minutes'}
-        />
-      }
-    >
-      <Section title="Contact us" padded={false} first>
-        <FadeInUp>
-          <MenuRow
-            title="Chat on WhatsApp"
-            subtitle="Fastest · replies in about 2 mins"
-            icon="messageCircle"
-            onPress={() => openUrl(support.whatsapp, 'WhatsApp')}
-          />
-          <MenuRow
-            title="Call support"
-            subtitle={support.phoneLabel}
-            icon="phone"
-            divider
-            onPress={() => openUrl(`tel:${support.phone}`, 'the dialer')}
-          />
-          <MenuRow
-            title="Email us"
-            subtitle={support.email}
-            icon="send"
-            divider
-            onPress={() => openUrl(`mailto:${support.email}${orderId ? `?subject=Order%20${orderId}` : ''}`, 'email')}
-          />
-          <MenuRow
-            title="My orders"
-            subtitle="Track, pay or cancel a booking"
-            icon="clipboard"
-            divider
-            onPress={() => navigation.popTo(Routes.MainTabs, { screen: Routes.Orders })}
-          />
-        </FadeInUp>
+    <Screen header={<AppHeader title="Help & support" subtitle="24×7 chat · 8 AM – 10 PM calls" />} tabBar={Routes.Account} gutter>
+      <Section title="Contact us" variant="page" first padded={false} animateIndex={1}>
+        {contacts.map((c, i) => (
+          <MenuRow key={c.title} divider={i > 0} {...c} />
+        ))}
       </Section>
-
-      <Section title="Frequently asked" animateIndex={1}>
+      <Section title="Frequently asked questions" variant="page" padded={false} animateIndex={2}>
         {helpFaqs.map((faq, i) => {
           const expanded = open === i;
           return (
-            <View key={faq.q} style={[styles.faq, i > 0 && styles.divider]}>
-              <PressableScale
-                onPress={() => toggle(i)}
-                activeScale={0.99}
-                accessibilityRole="button"
-                accessibilityLabel={faq.q}
-                accessibilityState={{ expanded }}
-                style={styles.question}
-              >
-                <AppText size={14.5} weight="semibold" style={styles.questionText}>
+            <View key={faq.q} style={[i > 0 && styles.divider, expanded && styles.open]}>
+              <PressableScale onPress={() => toggle(i)} activeScale={0.99} accessibilityLabel={faq.q} accessibilityState={{ expanded }} style={styles.question}>
+                <AppText size={14.5} weight="bold" color={brand.text} style={styles.flex}>
                   {faq.q}
                 </AppText>
-                <Icon name={expanded ? 'minus' : 'plus'} size={18} color="primary" strokeWidth={2.2} />
+                <View style={expanded && styles.flipped}>
+                  <Icon name="chevronDown" size={18} color={brand.magenta} />
+                </View>
               </PressableScale>
               {expanded ? (
-                <AppText size={13.5} color="textBody" style={styles.answer}>
+                <AppText size={13.5} lineHeight={20} color="textBody" style={styles.answer}>
                   {faq.a}
                 </AppText>
               ) : null}
@@ -98,9 +70,10 @@ export default function HelpScreen({ navigation, route }: RootStackScreenProps<'
 }
 
 const useStyles = createStyles(({ s }) => ({
-  faq: { paddingVertical: s(12) },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  question: { flexDirection: 'row', alignItems: 'center', gap: s(12) },
-  questionText: { flex: 1 },
-  answer: { marginTop: s(8), lineHeight: 20 },
+  flex: { flex: 1 },
+  divider: { borderTopWidth: 1, borderTopColor: brand.divider },
+  open: { backgroundColor: brand.lavenderCard },
+  question: { flexDirection: 'row', alignItems: 'center', gap: s(12), padding: s(14) },
+  flipped: { transform: [{ rotate: '180deg' }] },
+  answer: { paddingHorizontal: s(14), paddingBottom: s(14) },
 }));

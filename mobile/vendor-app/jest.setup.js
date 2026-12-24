@@ -20,3 +20,9 @@ jest.mock('./src/hooks/useResponsive', () => {
 
 // Keyboard handling is native; use the library's official mock (no keyboard in tests).
 jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
+
+// Native photo picker / camera: tests decide what the partner picks (default: cancelled).
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(async () => ({ didCancel: true })),
+  launchCamera: jest.fn(async () => ({ didCancel: true })),
+}));

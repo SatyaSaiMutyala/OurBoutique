@@ -12,11 +12,11 @@ import { visuallyHidden } from '../HomeScreen/components/visuallyHidden';
 
 const TRENDING = PRODUCTS.slice(0, 4);
 
-/** Shop Dresses tab (web/design/mobile-v2/03-home-shop.png) + "Trending Now" products. */
+/** Shop Now tab (web/design/mobile-v2/03-home-shop.png) + "Trending Now" products. */
 export function ShopScreen() {
   return (
     <AppScreen header={<AppHeader />} stickyHeader={false} padding={`0 ${app.brand.gutter}px 24px`}>
-      <h1 style={visuallyHidden}>Shop Dresses</h1>
+      <h1 style={visuallyHidden}>Shop Now</h1>
       <HeroCard ctaLabel="Explore Now" ctaTo={paths.shopCategory('all')} />
       <ActionCards highlight="shop" />
 

@@ -1,5 +1,5 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { createStyles, type ColorToken, type FontWeight } from '../../theme';
+import { brand, createStyles, type ColorToken, type FontWeight } from '../../theme';
 import { AppText } from '../common';
 
 export type KeyValueRowProps = {
@@ -7,18 +7,20 @@ export type KeyValueRowProps = {
   value: string;
   valueColor?: ColorToken | (string & {});
   valueWeight?: FontWeight;
+  /** Font size of both sides (default 14.5). */
+  size?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 /** "Label ........ value" line used in bills and receipts (design: 14.5px, 6px vertical padding). */
-export function KeyValueRow({ label, value, valueColor = 'text', valueWeight = 'semibold', style }: KeyValueRowProps) {
+export function KeyValueRow({ label, value, valueColor = brand.text, valueWeight = 'semibold', size = 14.5, style }: KeyValueRowProps) {
   const styles = useStyles();
   return (
     <View style={[styles.row, style]}>
-      <AppText size={14.5} color="textBody" style={styles.label}>
+      <AppText size={size} color={brand.textMuted} style={styles.label}>
         {label}
       </AppText>
-      <AppText size={14.5} weight={valueWeight} color={valueColor} align="right" style={styles.value}>
+      <AppText size={size} weight={valueWeight} color={valueColor} align="right" style={styles.value}>
         {value}
       </AppText>
     </View>

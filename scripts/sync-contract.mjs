@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Copies shared/contract/*.ts into every app (web, user app, vendor app) as src/contract/.
+ * Copies shared/contract/*.ts into every app (web, user app, vendor app, admin panel) as src/contract/.
  * The apps are separate packages (Vite / Metro), so each keeps an identical copy.
  *
  *   node scripts/sync-contract.mjs          # write copies
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'shared', 'contract');
-const targets = ['web/src/contract', 'mobile/user-app/src/contract', 'mobile/vendor-app/src/contract'];
+const targets = ['web/src/contract', 'mobile/user-app/src/contract', 'mobile/vendor-app/src/contract', 'admin/src/contract'];
 const header = '/* GENERATED from shared/contract — do not edit here. Run `node scripts/sync-contract.mjs`. */\n';
 const check = process.argv.includes('--check');
 

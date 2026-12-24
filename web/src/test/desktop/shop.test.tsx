@@ -19,7 +19,7 @@ describe('desktop · shop dresses (redesign v2)', () => {
 
   it('shop home renders the hero, categories, trending products and boutiques', async () => {
     renderApp('/shop');
-    expect(await screen.findByRole('heading', { level: 1, name: /Shop Dresses\s*from Top Boutiques/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Shop Now\s*from Top Boutiques/ })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const page = main();
     expect(page.getByRole('link', { name: 'Explore Now' })).toHaveAttribute('href', '/shop/category/all');

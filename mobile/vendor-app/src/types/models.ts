@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { OrderMeasurements, OrderStatus, WorkStatus } from '../contract';
+import type { BalanceMethod, DesignKind, OrderMeasurements, OrderStatus, ShopCategoryId, ShopOrderStatus, Size, WorkStatus } from '../contract';
 
 /** The logged-in partner (boutique owner / tailor). */
 export type Partner = {
@@ -48,7 +48,10 @@ export type OrderItem = {
   /** Who it is for ("Priya", "Amma"). */
   person: string;
   personAvatar: ImageSourcePropType;
+  /** Starting price + the design charge (a custom design's charge is added once the tailor quotes it at the visit). */
   price: number;
+  /** Design level the customer picked (the admin's levels for this service). */
+  design?: { name: string; kind: DesignKind; charge: number };
 };
 
 export type ChargeLine = { label: string; amount: number };
@@ -98,7 +101,10 @@ export type VendorOrder = {
    * `values` list follows the contract's MEASUREMENT_FIELDS (inches).
    */
   measurements?: OrderMeasurements;
+  /** When the customer paid the advance (after measurements). */
   paidAt?: string;
+  /** How the rest is paid at delivery: chosen at handover (cash = the partner collects it). */
+  balance?: { method: BalanceMethod; paidAt?: string };
   deliveredBy?: DeliveredBy;
   deliveredAt?: string;
   review?: { rating: number; text: string; tags: string[] };
@@ -112,4 +118,41 @@ export type Transaction = {
   title: string;
   subtitle: string;
   amount: number;
+};
+
+/** A ready-made dress the partner sells in the customers' "Shop Now". */
+export type VendorProduct = {
+  id: string;
+  name: string;
+  categoryId: ShopCategoryId;
+  /** Your price — what you earn per piece. Customers pay this + the platform's commission (see `customerPriceOf`). */
+  price: number;
+  mrp: number;
+  /** First photo is the cover. */
+  photos: ImageSourcePropType[];
+  sizes: Size[];
+  /** Pieces left; 0 = sold out. */
+  stock: number;
+  fabric: string;
+  description: string;
+  /** Shown to customers (the partner can hide a product without deleting it). */
+  live: boolean;
+};
+
+/** A customer's order of a ready-made dress. The product details are a copy, so later edits don't change it. */
+export type ProductOrder = {
+  id: string;
+  productId: string;
+  productName: string;
+  photo: ImageSourcePropType;
+  size: Size;
+  qty: number;
+  /** Your price for one piece (what you earn per piece). */
+  unitPrice: number;
+  /** What the customer paid: your price + the platform's commission, × qty. */
+  total: number;
+  customer: { name: string; area: string };
+  /** "Wed, 3 Dec · 9:10 AM" */
+  placedOn: string;
+  status: ShopOrderStatus;
 };

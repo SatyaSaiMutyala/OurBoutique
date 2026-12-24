@@ -1,4 +1,4 @@
-import { isWorkStatus, toCustomerStage, WORK_PROGRESS, type CustomerStage } from '../contract';
+import { ADVANCE_PCT, canPayBalance, isWorkStatus, splitPayment, toCustomerStage, WORK_PROGRESS, type CustomerStage } from '../contract';
 import type { Order } from '../types/models';
 
 /** Steps shown in the Track order header. */
@@ -25,6 +25,31 @@ export const workProgress = (order: Order) => (isWorkStatus(order.status) ? WORK
 
 export const orderTotal = (order: Order) => order.bill.reduce((sum, line) => sum + line.amount, 0);
 
+/** 40% advance (after measurements) and the balance (at delivery) of the final bill. */
+export const orderSplit = (order: Order) => splitPayment(orderTotal(order));
+
+export type PaymentDue = { kind: 'advance' | 'balance'; amount: number; label: string };
+
+/**
+ * What the customer can pay now: the advance once the bill is ready, or the balance while the
+ * order is out for delivery (unless already paid online or cash was chosen). Null = nothing.
+ */
+export function paymentDue(order: Order): PaymentDue | null {
+  const { advance, balance } = orderSplit(order);
+  if (order.status === 'awaitingPayment') return { kind: 'advance', amount: advance, label: `${ADVANCE_PCT}% advance` };
+  if (canPayBalance(order.status) && !order.balance) return { kind: 'balance', amount: balance, label: 'Balance' };
+  return null;
+}
+
+/** "Pay 40% (₹600) after measurements · ₹900 at delivery" */
+export function payPlanText(total: number, formatAmount: (n: number) => string) {
+  const { advance, balance } = splitPayment(total);
+  return `Pay ${ADVANCE_PCT}% (${formatAmount(advance)}) after measurements · ${formatAmount(balance)} at delivery`;
+}
+
+/** The visit can still be moved (before the tailor has come). */
+export const canReschedule = (order: Order) => order.status === 'request' || order.status === 'accepted';
+
 export const isOrderActive = (order: Order) => {
   const stage = orderStage(order);
   return stage !== 'delivered' && stage !== 'cancelled';
@@ -38,11 +63,11 @@ export function orderStatusLabel(order: Order, formatAmount: (n: number) => stri
     case 'visitScheduled':
       return `Home visit · ${order.visit.date}`;
     case 'paymentDue':
-      return `Measured · Pay ${formatAmount(orderTotal(order))}`;
+      return `Measured · Pay ${formatAmount(orderSplit(order).advance)} advance`;
     case 'stitching':
       return `${workProgress(order)?.label ?? 'Stitching'} · Ready ${order.readyBy ?? 'soon'}`;
     case 'outForDelivery':
-      return 'Out for delivery';
+      return order.balance ? 'Out for delivery' : `Out for delivery · ${formatAmount(orderSplit(order).balance)} due`;
     case 'delivered':
       return `Delivered · ${order.deliveredOn ?? ''}`.trim();
     case 'cancelled':

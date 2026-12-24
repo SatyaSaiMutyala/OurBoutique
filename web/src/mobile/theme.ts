@@ -108,7 +108,7 @@ export const app = {
   tabBarHeight: 64,
   /**
    * Phone redesign (web/design/mobile-v2/*.png): white pages, logo header, serif section titles,
-   * plum pill buttons, soft lavender/pink cards, 5-tab bar with a pink "Shop Dresses" pill.
+   * plum pill buttons, soft lavender/pink cards, 5-tab bar with a pink "Shop Now" pill.
    */
   brand: {
     plum: '#6E0A5E',

@@ -5,51 +5,72 @@
  */
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
-import { FASTRACK_FEE } from '../contract';
+import { ADVANCE_PCT, FASTRACK_FEE, SERVICES, SERVICE_ITEMS, rateCardOf, type RateCard } from '../contract';
 import type { ColorToken } from '../theme';
 import { formatINR } from '../utils/format';
-
-/* ─── Boutiques list ─────────────────────────────────────────── */
-
-export type BoutiqueFilterId = 'sort' | 'fastrack' | 'rating' | 'visitToday' | 'offers';
-
-export type BoutiqueFilter = { id: BoutiqueFilterId; label: string };
-
-export const boutiqueFilters: BoutiqueFilter[] = [
-  { id: 'sort', label: 'Sort ▾' },
-  { id: 'fastrack', label: 'Fastrack' },
-  { id: 'rating', label: 'Rating 4.5+' },
-  { id: 'visitToday', label: 'Home visit today' },
-  { id: 'offers', label: 'Offers' },
-];
-
-/** Filters active when the list opens (design: "Sort" pre-selected). */
-export const defaultBoutiqueFilters: BoutiqueFilterId[] = ['sort'];
-
-export const boutiquesOpenNow = 32;
 
 /* ─── Boutique detail ────────────────────────────────────────── */
 
 /** Tabs on the boutique page (order lives in BoutiqueDetailScreen: Photos first). */
-export type BoutiqueTab = 'Photos' | 'Services' | 'Reviews' | 'About';
+export type BoutiqueTab = 'Photos' | 'Services' | 'Shop' | 'Reviews' | 'About';
 
-export const firstOrderPromo = 'FIRST100: ₹100 off on your first order';
+/** Coupon offered on the boutique page (saved for the review step). */
+export const FIRST_ORDER_COUPON = 'FIRST100';
 
+/** Something a customer can book: an admin service ("Blouse") or one of its types ("Anarkali Kurthi"). */
 export type BookingService = {
+  /** This app's id (kept for categories and deep links). */
   id: string;
+  /** The contract's item id (`SERVICE_ITEMS`) — prices and design levels use it. */
+  itemId: string;
+  /** The admin's service it belongs to; design levels are per service. */
+  serviceId: string;
   name: string;
+  /** Starting price at the boutique (Basic design). */
   price: number;
+  /** "Medium +₹200 · Heavy +₹400" */
   note: string;
   image: ImageSourcePropType;
 };
 
-export const boutiqueServices: BookingService[] = [
-  { id: 'blouse', name: 'Blouse', price: 700, note: '₹800 with handwork', image: images.categories.blouse },
-  { id: 'kurthi-set', name: 'Kurthi Set', price: 1000, note: '₹1,200 with embroidery', image: images.categories.kurti },
-  { id: 'saree-blouse', name: 'Saree Blouse', price: 700, note: '₹800 with maggam', image: images.categories.sareeBlouse },
-  { id: 'lehenga-choli', name: 'Lehenga Choli', price: 2000, note: '₹2,500 with work', image: images.categories.lehenga },
-  { id: 'gown', name: 'Gown', price: 1800, note: '₹2,200 with design work', image: images.categories.gown },
-];
+/** This app's ids for contract items that existed before sub-services (categories link to them). */
+const APP_ID: Record<string, string> = { 'kurti-set': 'kurthi-set', lehenga: 'lehenga-choli' };
+const ITEM_IMAGE: Record<string, ImageSourcePropType> = {
+  blouse: images.categories.blouse,
+  anarkali: images.categories.anarkali,
+  'saree-blouse': images.categories.sareeBlouse,
+  lehenga: images.categories.lehenga,
+  gown: images.categories.gown,
+};
+
+/** "Medium +₹200 · Heavy +₹400" — the boutique's design charges for a service. */
+function designNote(card: RateCard, serviceId: string): string {
+  const levels = SERVICES.find(sv => sv.id === serviceId)?.designLevels ?? [];
+  const extras = levels
+    .filter(l => l.kind === 'extra')
+    .map(l => `${l.name.replace(/ Design$/, '')} +${formatINR(card.designCharges[serviceId]?.[l.id] ?? 0)}`);
+  return extras.length ? extras.join(' · ') : 'Design discussed at the visit';
+}
+
+/**
+ * The boutique's menu (design "Pricing Details"): every service the admin offers (types such
+ * as Anarkali replace their service) at the boutique's starting prices.
+ */
+export const servicesFor = (boutiqueId: string): BookingService[] => {
+  const card = rateCardOf(boutiqueId);
+  return SERVICE_ITEMS.filter(item => (card.prices[item.id] ?? 0) > 0).map(item => ({
+    id: APP_ID[item.id] ?? item.id,
+    itemId: item.id,
+    serviceId: item.serviceId,
+    name: item.name,
+    price: card.prices[item.id],
+    note: designNote(card, item.serviceId),
+    image: ITEM_IMAGE[item.id] ?? (item.serviceId === 'kurthi' ? images.categories.kurti : images.categories.blouse),
+  }));
+};
+
+/** Sri Vani's menu (the design's default boutique). */
+export const boutiqueServices: BookingService[] = servicesFor('sri-vani');
 
 /** Quantities in the cart when the page opens (design: 2 × Blouse). */
 export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
@@ -59,8 +80,9 @@ export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
 /** Customers never enter measurements — the tailor takes them at the home visit (contract `measurements.ts`). */
 export const measuredAtVisitNote = 'Your tailor takes measurements at the home visit';
 
-/** Booking steps after the boutique page (step progress on Choose design / Schedule visit / Review). */
-export const BOOKING_STEPS = { design: 1, visit: 2, review: 3, total: 3 } as const;
+/** Shown on Book Appointment and Review Booking. */
+export const BOOKING_IS_FREE_NOTE =
+  `Booking is free. Your tailor measures you at the home visit and shares the final bill — pay ${ADVANCE_PCT}% then, the rest at delivery.`;
 
 /* ─── Choose design ──────────────────────────────────────────── */
 

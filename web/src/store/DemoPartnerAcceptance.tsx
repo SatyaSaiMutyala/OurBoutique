@@ -3,7 +3,8 @@ import { useSnackbar } from '../components/feedback';
 import { findBoutique } from '../data/boutiques';
 import type { Order } from '../types/models';
 import { formatINR } from '../utils/format';
-import { orderTotal } from '../utils/orders';
+import { ADVANCE_PCT } from '../contract';
+import { orderSplit } from '../utils/orders';
 import { useStore } from './context';
 import { demoPartnerStep, demoPatchFor } from './demo';
 import { initialState } from './state';
@@ -80,13 +81,13 @@ function announce(o: Order, what: string): string | null {
     case 'partnerAccept':
       return `${boutique} accepted your booking · visit ${o.visit.date}, ${o.visit.time}`;
     case 'partnerSubmitMeasurements':
-      return `Measurements added by ${o.tailor.name} · pay ${formatINR(orderTotal(o))} to start stitching`;
+      return `Measurements added by ${o.tailor.name} · pay the ${ADVANCE_PCT}% advance ${formatINR(orderSplit(o).advance)} to start stitching`;
     case 'stitching':
       return `#${o.id} · stitching has started`;
     case 'ready':
       return `#${o.id} is stitched and quality-checked · ready for delivery`;
     case 'partnerHandover':
-      return `#${o.id} is out for delivery · arriving in ~20 mins`;
+      return `#${o.id} is out for delivery · arriving in ~20 mins · balance ${formatINR(orderSplit(o).balance)} due`;
     default:
       return null;
   }

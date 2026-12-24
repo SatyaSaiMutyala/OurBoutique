@@ -5,7 +5,8 @@ import { AppText, Avatar, Icon, PressableScale, Section } from '../../../compone
 import { ResponsiveGrid } from '../../../components/layout';
 import { KeyValueRow } from '../../../components/orders';
 import { measurementRows, measurementSummary } from '../../../contract';
-import { formatINR, itemMeasurement, orderExtras, orderValue } from '../../../utils';
+import { ADVANCE_PCT } from '../../../contract';
+import { advanceOf, balanceOf, formatINR, itemMeasurement, orderExtras, orderValue } from '../../../utils';
 import type { OrderItem, VendorOrder } from '../../../types/models';
 
 type ItemRowProps = { item: OrderItem; values?: number[]; person?: string; expanded: boolean; onToggle: () => void };
@@ -21,6 +22,17 @@ function ItemRow({ item, values, person, expanded, onToggle }: ItemRowProps) {
         <AppText size={14.5} weight="bold">
           {`${item.name} · ${who}`}
         </AppText>
+        {item.design ? (
+          <AppText size={12} color={item.design.kind === 'quote' ? 'accent' : 'textMuted'} numberOfLines={1}>
+            {item.design.kind === 'quote'
+              ? item.design.charge
+                ? `${item.design.name} · +${formatINR(item.design.charge)} quoted`
+                : `${item.design.name} · quote at visit`
+              : item.design.charge
+                ? `${item.design.name} · +${formatINR(item.design.charge)}`
+                : item.design.name}
+          </AppText>
+        ) : null}
         {values ? (
           <AppText size={12.5} color="textMuted">
             {measurementSummary(values)}
@@ -116,6 +128,12 @@ export function ItemsCard({ order }: { order: VendorOrder }) {
           <KeyValueRow key={e.label} label={e.label} value={formatINR(e.amount)} />
         ))}
         <KeyValueRow label="Order value" value={formatINR(orderValue(order))} valueColor="primary" valueWeight="bold" />
+        {order.measurements ? (
+          <KeyValueRow
+            label={`Customer pays ${ADVANCE_PCT}% after measurements + rest at delivery`}
+            value={`${formatINR(advanceOf(order))} + ${formatINR(balanceOf(order))}`}
+          />
+        ) : null}
       </View>
     </Section>
   );

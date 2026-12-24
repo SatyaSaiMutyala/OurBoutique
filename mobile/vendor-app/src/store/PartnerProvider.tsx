@@ -1,12 +1,18 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { extraCharges, servicePrices, type ServicePrice } from '../data/onboarding';
+import { galleryPhotos, type GalleryPhoto } from '../data/store';
+import { designCharges as designChargesSeed, servicePrices, type DesignCharge, type ServicePrice } from '../data/onboarding';
 
 type PartnerContextValue = {
   /** Stitching services & prices customers see (edited on "Services & prices"). */
   services: ServicePrice[];
-  saveServices: (services: ServicePrice[]) => void;
-  /** "5 styles · 3 extras" for the Store menu. */
+  /** Extra charge per service and design level (Medium, Heavy…). */
+  designCharges: DesignCharge[];
+  saveServices: (services: ServicePrice[], designCharges: DesignCharge[]) => void;
+  /** "9 items · 10 design charges" for the Store menu. */
   servicesSummary: string;
+  /** Shop photos customers see, newest first. */
+  gallery: GalleryPhoto[];
+  addGalleryPhotos: (uris: string[]) => void;
   /** Online = accepting new orders (Home switch). */
   online: boolean;
   setOnline: (online: boolean) => void;
@@ -20,18 +26,28 @@ const PartnerContext = createContext<PartnerContextValue | null>(null);
  */
 export function PartnerProvider({ children }: { children: ReactNode }) {
   const [services, setServices] = useState<ServicePrice[]>(servicePrices);
+  const [designCharges, setDesignCharges] = useState<DesignCharge[]>(designChargesSeed);
+  const [gallery, setGallery] = useState<GalleryPhoto[]>(galleryPhotos);
   const [online, setOnline] = useState(true);
 
   const value = useMemo(() => {
     const enabled = services.filter(s => s.enabled).length;
+    const charged = designCharges.filter(d => d.kind === 'extra').length;
     return {
       services,
-      saveServices: setServices,
-      servicesSummary: `${enabled} ${enabled === 1 ? 'style' : 'styles'} · ${extraCharges.length} extras`,
+      designCharges,
+      saveServices: (nextServices: ServicePrice[], nextCharges: DesignCharge[]) => {
+        setServices(nextServices);
+        setDesignCharges(nextCharges);
+      },
+      servicesSummary: `${enabled} ${enabled === 1 ? 'item' : 'items'} · ${charged} design charges`,
+      gallery,
+      addGalleryPhotos: (uris: string[]) =>
+        setGallery(prev => [...uris.map((uri, i) => ({ id: `new-${prev.length + i}`, source: { uri }, caption: 'New photo' })), ...prev]),
       online,
       setOnline,
     };
-  }, [services, online]);
+  }, [services, designCharges, gallery, online]);
 
   return <PartnerContext.Provider value={value}>{children}</PartnerContext.Provider>;
 }

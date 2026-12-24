@@ -1,8 +1,8 @@
 import { images } from '../assets/images';
 import { formatINR } from '../utils/format';
-import { orderStage, orderTotal, workProgress } from '../utils/orders';
+import { orderSplit, orderStage, orderTotal, workProgress } from '../utils/orders';
 import type { TimelineEvent, TimelineState } from '../components/orders';
-import type { CustomerStage } from '../contract';
+import { ADVANCE_PCT, type CustomerStage } from '../contract';
 import type { Order } from '../types/models';
 
 /** Timeline step that is in progress for each customer stage (all done once delivered). */
@@ -33,6 +33,7 @@ export function orderJourney(order: Order): TimelineEvent[] {
 
   const at = JOURNEY_AT[stage];
   const amount = formatINR(orderTotal(order));
+  const split = orderSplit(order);
   const work = workProgress(order);
   const state = (step: number): TimelineState => (at > step ? 'done' : at === step ? 'current' : 'pending');
   return [
@@ -48,8 +49,13 @@ export function orderJourney(order: Order): TimelineEvent[] {
       state: state(2),
     },
     {
-      title: at > 3 ? 'Payment done' : 'Payment',
-      subtitle: at > 3 ? `${amount} paid · ${order.paidOn ?? ''}` : at === 3 ? `Pay ${amount} to start stitching` : 'Pay after measurements — final bill from your tailor',
+      title: at > 3 ? 'Advance paid' : `${ADVANCE_PCT}% advance`,
+      subtitle:
+        at > 3
+          ? `${formatINR(split.advance)} of ${amount} · ${order.paidOn ?? ''}`
+          : at === 3
+            ? `Pay ${formatINR(split.advance)} to start stitching · ${formatINR(split.balance)} at delivery`
+            : `Pay ${ADVANCE_PCT}% after measurements — the rest at delivery`,
       state: state(3),
     },
     {
@@ -62,7 +68,18 @@ export function orderJourney(order: Order): TimelineEvent[] {
             : `Ready ${order.readyBy ?? 'in 3–4 days'}`,
       state: state(4),
     },
-    { title: 'Out for delivery', subtitle: order.outForDeliveryAt ?? 'We’ll notify you', state: state(5) },
+    {
+      title: 'Out for delivery',
+      subtitle:
+        at < 5
+          ? 'We’ll notify you'
+          : order.balance?.paidOn
+            ? `Balance ${formatINR(split.balance)} paid${order.balance.paidWith ? ` · ${order.balance.paidWith}` : ''}`
+            : order.balance?.method === 'cash'
+              ? `Balance ${formatINR(split.balance)} · cash to the delivery partner`
+              : `${order.outForDeliveryAt ? `${order.outForDeliveryAt} · ` : ''}pay the ${formatINR(split.balance)} balance`,
+      state: state(5),
+    },
     { title: 'Delivered', subtitle: order.deliveredOn ? `Delivered · ${order.deliveredOn}` : 'Check fit at your doorstep', state: at > 6 ? 'done' : 'pending' },
   ];
 }
@@ -71,7 +88,7 @@ export function orderJourney(order: Order): TimelineEvent[] {
 export const orderFabric = {
   photos: [images.fabrics.pink, images.fabrics.blue],
   lines: ['Blouse piece · Pink & Blue', '2 pcs · 1 m each'],
-  verifiedLabel: '✓ Verified by you',
+  verifiedLabel: 'Verified by you',
 };
 
 export const deliveryAgentPhone = '+919876543210';

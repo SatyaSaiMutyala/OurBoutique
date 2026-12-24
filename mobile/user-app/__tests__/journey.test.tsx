@@ -11,33 +11,27 @@ import { DEMO_VISIT_DONE_AFTER_MS, DEMO_WORK_STEP_MS } from '../src/store/demo';
 import { formatINR } from '../src/utils/format';
 import { setDevice } from './helpers/device';
 import { renderApp, settle, stackState, tabState } from './helpers/renderApp';
+import { labelled, seen, tap, tapTab, type, unseen } from './helpers/ui';
 
 jest.useFakeTimers();
-
-async function tap(matcher: string | RegExp, wait = 1500) {
-  const byLabel = screen.queryAllByLabelText(matcher);
-  const nodes = byLabel.length ? byLabel : screen.getAllByText(matcher);
-  await fireEvent.press(nodes[nodes.length - 1]);
-  await settle(wait);
-}
-
-const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
-const unseen = (matcher: string | RegExp) => expect(screen.queryAllByText(matcher)).toHaveLength(0);
 
 /** Blouse × 2 at Sri Vani with FIRST100: ₹1,400 + ₹100 visit − ₹100 coupon. */
 const WITH_COUPON = quoteOrder({ stitching: 1400, couponDiscount: 100, itemsLabel: 'Blouse × 2' });
 
-/** Home → Book → Sri Vani → Continue → Design → Visit → Review. */
+/** Tailoring → Sri Vani → Continue → Design → Visit → Review. */
 async function bookToReview() {
-  await tap('Book stitching');
-  await tap(/^Sri Vani Boutique, rated/);
+  await tap('Tailoring');
+  await tap('Open Sri Vani Boutique');
   await tap('Continue'); // gallery tab with a non-empty default cart → straight on
-  seen('Choose design');
-  unseen(/Neck style/);
-  unseen(/Sleeve style/);
-  await tap('Next: Schedule Visit');
-  await tap('Next: Review Booking');
-  seen('Review booking');
+  seen('Choose Design');
+  await tap('Next: Book Appointment');
+  await tap('Review Booking');
+  seen('Estimated bill');
+}
+
+async function applyCoupon(code: string) {
+  await type('Coupon code', code);
+  await tap('Apply');
 }
 
 describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
@@ -47,30 +41,26 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     const view = await renderApp(tabState('Home'));
     await bookToReview();
 
-    // Coupon on the review step; the bill has no platform fee.
-    await tap('FIRST100 · ₹100 off');
-    seen('FIRST100 applied'); // snackbar + coupon card
-    seen('Coupon FIRST100');
+    await applyCoupon('first100');
+    seen('FIRST100 applied'); // snackbar
     seen(formatINR(WITH_COUPON.customerTotal));
     unseen(/platform fee/i);
-    seen('As per reference photo');
-    await tap('Confirm Booking');
-
+    seen('Basic Design · As per reference photo');
+    seen(formatINR(WITH_COUPON.advance)); // 40% after measurements
+    await tap('Confirm booking');
     seen('Booking request sent');
     seen('#MB1045');
-    seen('As per reference photo');
-    seen('FIRST100');
 
-    // The new booking is in My orders as a request (awaiting the boutique) — checked before the demo accept.
+    // The new booking is in My Orders as a request — checked before the demo accept.
     await tap('Track Order', 300);
     seen('Waiting for Sri Vani Boutique to accept');
+    seen('FIRST100');
     await tap('Back', 300);
-    await tap('Orders', 300);
+    seen('My Orders');
     seen('Blouse × 2 · Sri Vani');
     seen('Awaiting boutique');
-    seen('Priya · As per reference photo');
     await tap('View order MB1045');
-    seen('#MB1045');
+    seen('Order #MB1045');
 
     // Boutique accepts → home visit scheduled.
     await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS);
@@ -81,38 +71,37 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     await settle(DEMO_VISIT_DONE_AFTER_MS);
     seen('Measurements done');
     seen(/took your measurements/); // snackbar
-    await tap(`Pay ${formatINR(WITH_COUPON.customerTotal)}`);
-    seen('Pay for stitching');
-    seen('Coupon FIRST100');
+    seen('Your measurements');
+    await tap(`Pay ${formatINR(WITH_COUPON.advance)} advance`);
+    seen('Pay advance');
     unseen(/platform fee/i);
-    await tap(`Pay ${formatINR(WITH_COUPON.customerTotal)} with PhonePe`);
+    await tap(`Pay ${formatINR(WITH_COUPON.advance)} with PhonePe`);
     seen('Stitching in progress');
     seen(/Fabric collected · 10%/);
 
     // Partner works through the stages and hands over.
-    await settle(DEMO_WORK_STEP_MS);
-    seen(/Cutting · 30%/);
-    await settle(DEMO_WORK_STEP_MS);
-    seen(/Stitching · 60%/);
-    await settle(DEMO_WORK_STEP_MS);
-    seen(/Quality check · 85%/);
-    await settle(DEMO_WORK_STEP_MS);
-    seen(/Ready for delivery/);
-    await settle(DEMO_WORK_STEP_MS);
-    seen(/Arriving in ~20 mins/);
+    for (const stage of [/Cutting · 30%/, /Stitching · 60%/, /Quality check · 85%/, /Ready for delivery/, /Arriving in ~20 mins/]) {
+      await settle(DEMO_WORK_STEP_MS);
+      seen(stage);
+    }
 
-    await tap('I’ve received it → Confirm');
+    // Balance at delivery, online.
+    await tap(`Pay ${formatINR(WITH_COUPON.balance)} balance`);
+    seen('Pay balance');
+    await tap(`Pay ${formatINR(WITH_COUPON.balance)} with PhonePe`);
+    await tap('I’ve received it · Confirm');
     await tap('Confirm Delivery');
     seen('Order delivered');
     await tap('View scratch card'); // rates and opens Rewards
     seen('Scratch cards');
-    seen(/MB1045/);
+    await tap('Tap to scratch, from order #MB1045');
+    seen(/^You won ₹75/);
 
     // Measurements now show on the profile, read-only.
-    await tap('Account');
+    await tap('Back');
     await tap('Sizes');
     seen('My measurements');
-    seen(/From order #MB1045/);
+    labelled('View order MB1045');
     unseen(/Add measurements/i);
     await view.unmount();
   });
@@ -120,14 +109,13 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
   it('rejects an unknown coupon and lets the customer remove an applied one', async () => {
     const view = await renderApp(tabState('Home'));
     await bookToReview();
-    await fireEvent.changeText(screen.getByLabelText('Coupon code'), 'BOGUS');
-    await tap('Apply');
+    await applyCoupon('BOGUS');
     seen('BOGUS is not a valid coupon');
-    await tap('MAGGAM150 · ₹150 off');
+    await applyCoupon('MAGGAM150');
     seen('MAGGAM150 applied');
-    await tap('Remove coupon');
+    await tap('Remove coupon MAGGAM150');
     seen('Coupon removed');
-    unseen('Coupon MAGGAM150');
+    expect(screen.queryAllByLabelText('Remove coupon MAGGAM150')).toHaveLength(0);
     await view.unmount();
   });
 
@@ -135,59 +123,54 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     const view = await renderApp(tabState('Home'));
     await bookToReview();
     await tap('Edit design');
-    seen('Choose design');
-    await tap('Next: Schedule Visit');
-    await tap('Next: Review Booking');
-    await tap('Edit visit');
-    seen('Schedule home visit');
-    await tap('Next: Review Booking');
-    await tap('Edit services');
+    seen('Choose Design');
+    await tap('Next: Book Appointment');
+    await tap('Review Booking');
+    await tap('Edit home visit');
+    seen('Book Appointment');
+    await tap('Review Booking');
+    await tap('Edit items');
     seen('Sri Vani Boutique');
     seen('Continue');
     await view.unmount();
   });
 
-  it('books for the address picked on Schedule visit', async () => {
+  it('books for the address picked on Book Appointment', async () => {
     const view = await renderApp(tabState('Home'));
-    await tap('Book stitching');
-    await tap(/^Sri Vani Boutique, rated/);
+    await tap('Tailoring');
+    await tap('Open Sri Vani Boutique');
     await tap('Continue');
-    await tap('Next: Schedule Visit');
+    await tap('Next: Book Appointment');
     await tap('Change visit address');
-    seen('Choose visit address');
-    await tap(/^Work/);
-    seen('Schedule home visit'); // picked → back
+    await tap(/^Work: /);
+    seen('Tailor will visit your work address');
     seen(/Cyber Towers, Hitech City, Madhapur/);
-    await tap('Next: Review Booking');
-    await tap('Confirm Booking');
+    await tap('Review Booking');
+    await tap('Confirm booking');
     await tap('Track Order');
     seen(/Cyber Towers, Hitech City, Madhapur/);
     await view.unmount();
   });
 
-  it('a Home category opens that stitching with the service already in the cart', async () => {
+  it('a style tile on Home opens Book Tailor for it, with that service already in the cart', async () => {
     const view = await renderApp(tabState('Home'));
-    await tap('Gown');
-    seen('Gown stitching');
-    await tap(/^Sri Vani Boutique, rated/);
-    expect(screen.queryAllByLabelText('Remove one Gown').length).toBeGreaterThan(0);
-    expect(screen.queryAllByLabelText('Remove one Blouse')).toHaveLength(0);
-    seen('1 item · Sri Vani');
+    await tap('Blouses');
+    seen('Book Tailor');
+    await tap('Book Now at Sri Vani Boutique');
+    labelled('Remove one Blouse');
     await tap('Continue');
-    seen(/Gown · Sri Vani Boutique/);
+    seen('Choose Design');
     await view.unmount();
   });
 
   it('boutique page: reviews and about tabs have content, the heart saves it', async () => {
     const view = await renderApp(stackState('BoutiqueDetail', { boutiqueId: 'ritu-designer-studio' }));
-    await fireEvent.press(screen.getAllByRole('tab', { name: 'Reviews' }).pop()!);
-    await settle();
-    seen('Sravani K');
-    await fireEvent.press(screen.getAllByRole('tab', { name: 'About' }).pop()!);
-    await settle();
-    seen('Mon – Sun · 10:00 AM – 8:00 PM');
+    await tapTab('Reviews');
+    seen('Priya S.');
+    await tapTab('About');
+    seen('Orders done');
     await tap('Save');
-    seen('Saved to your boutiques');
+    labelled('Remove from saved');
     await view.unmount();
   });
 
@@ -207,25 +190,40 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     seen('Priya Reddy');
 
     await tap('Saved addresses');
-    seen('Saved addresses');
-    await tap('Add new address');
+    await tap('Add address');
     await tap('Save Address'); // flat empty → error in the snackbar
     seen('Please add your name and flat / floor');
-    await fireEvent.changeText(screen.getByLabelText('Flat / Floor'), 'Villa 7');
+    await type('Flat / Floor', 'Villa 7');
     await tap('Save Address');
-    seen('Other address saved · tailor visits here');
-    seen(/3 saved/);
+    seen('Address added');
+    seen(/^Villa 7, /);
+    expect(screen.getAllByText('Default')).toHaveLength(1); // still Home
+    await tap('Delete Other address');
+    seen('Address deleted');
+    unseen(/^Villa 7, /);
+    await tap('Set Work address as default');
     await tap('Back');
+    seen('Work · Madhapur');
 
     await tap('Payment methods');
-    await tap('Google Pay');
-    seen('Google Pay is now your default');
+    await tap('Add UPI ID');
+    await type('UPI ID', 'priya');
+    await tap('Verify & save');
+    seen('Enter a valid UPI ID, e.g. name@okaxis');
+    await type('UPI ID', 'Priya@okaxis');
+    await tap('Verify & save');
+    seen('priya@okaxis saved');
+    await tap('Remove Google Pay priya@okhdfc');
+    seen('Google Pay removed');
     await tap('Back');
-    seen('Default: Google Pay');
+
+    await tap('Notifications, on');
+    seen('WhatsApp & app updates off');
 
     await tap('Help & support');
-    seen('Frequently asked');
-    seen('Do I need to choose neck or sleeve styles?');
+    seen('Frequently asked questions');
+    await tap('Do I need to choose neck or sleeve styles?');
+    seen(/^No. Pick a design level/);
     await tap('Back');
 
     await tap('Logout');
@@ -235,13 +233,13 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     await view.unmount();
   });
 
-  it('logged-in Home: location opens the address picker, help opens support', async () => {
+  it('header search and the empty bag lead somewhere useful', async () => {
     const view = await renderApp(tabState('Home'));
-    await tap(/^Location/);
-    seen('Choose visit address');
-    await tap('Back');
-    await tap('Help');
-    seen('Help & support');
+    await tap('Search');
+    await type('Search boutiques, dresses and styles', 'lehenga');
+    labelled(/^Maroon Embroidered Lehenga, /);
+    await tap('Clear search');
+    seen('Popular searches');
     await view.unmount();
   });
 });

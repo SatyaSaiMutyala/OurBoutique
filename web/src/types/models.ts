@@ -1,11 +1,11 @@
 /**
  * Domain models for the customer website (dummy data until the backend is wired).
  *
- * PAYMENT RULE — booking is FREE. The customer pays the full amount only after the
- * tailor's home visit, once measurements are taken and the final bill is known.
- * There is no advance and no "balance on delivery". Lifecycle + pricing: docs/ORDER_FLOW.md.
+ * PAYMENT RULE — booking is FREE. After the tailor's home visit (measurements taken, final bill
+ * known) the customer pays an advance (the admin's %, 40% now); the balance is paid at delivery,
+ * online or in cash (when the admin allows cash). Lifecycle + pricing: docs/ORDER_FLOW.md.
  */
-import type { OrderMeasurements, OrderStatus } from '../contract';
+import type { BalanceMethod, OrderMeasurements, OrderStatus } from '../contract';
 
 export type User = {
   id: string;
@@ -47,11 +47,16 @@ export type Look = {
   image: string;
 };
 
+/** Something a customer can book at a boutique: an admin service ("Blouse") or one of its types ("Anarkali Kurthi"). */
 export type BoutiqueService = {
+  /** Item id from the contract (`SERVICE_ITEMS`). */
   id: string;
   name: string;
+  /** The admin's service it belongs to ("kurthi"); design levels are per service. */
+  serviceId: string;
+  /** Starting price at this boutique (Basic design). */
   price: number;
-  /** "₹800 with handwork" */
+  /** "Medium +₹200 · Heavy +₹400" */
   note: string;
   image: string;
 };
@@ -142,9 +147,12 @@ export type Order = {
   measuredOn?: string;
   /** Taken by the tailor at the home visit (none before it); also synced to the customer's profile. */
   measurements?: OrderMeasurements;
+  /** The advance, paid after measurements. */
   paidOn?: string;
   paidWith?: string;
   transactionId?: string;
+  /** The rest, at delivery: paid online in the app, or cash to the delivery partner. */
+  balance?: { method: BalanceMethod; paidOn?: string; paidWith?: string };
   stitchedOn?: string;
   readyBy?: string;
   outForDeliveryAt?: string;

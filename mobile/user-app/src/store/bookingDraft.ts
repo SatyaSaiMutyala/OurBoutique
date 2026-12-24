@@ -5,10 +5,21 @@
  * No measurements: the tailor takes them for everyone at the home visit (contract `measurements.ts`).
  * Pure functions only; state lives in `BookingProvider`.
  */
-import { orderIdFor, quoteOrder, visitCodeFor, type OrderQuote } from '../contract';
+import type { ImageSourcePropType } from 'react-native';
+import {
+  defaultDesignLevel,
+  designLevelsOfItem,
+  orderIdFor,
+  piecePrice,
+  quoteOrder,
+  rateCardOf,
+  visitCodeFor,
+  type DesignLevel,
+  type OrderQuote,
+  type PiecePrice,
+} from '../contract';
 import { currentUser, getBoutique, homeVisitAddress, tailorFor } from '../data';
 import {
-  boutiqueServices,
   couponDiscount,
   defaultDeliverySpeed,
   defaultReferencePhoto,
@@ -19,6 +30,8 @@ import {
   DESIGN_AT_VISIT,
   DESIGN_FROM_PHOTO,
   findCoupon,
+  referencePhotos,
+  servicesFor,
   timeSlots,
   visitDates,
   type BookingService,
@@ -27,9 +40,14 @@ import {
 } from '../data/booking';
 import type { Order } from '../types/models';
 
+/** `referencePhoto` value when the customer's own upload is selected. */
+export const UPLOADED_PHOTO = 'upload';
+
 export type DesignChoice = {
-  /** Selected reference photo id, or null for none. */
+  /** Selected reference photo id (`UPLOADED_PHOTO` = the customer's own), or null for none. */
   referencePhoto: string | null;
+  /** Photo the customer picked from the gallery (kept while they try the examples). */
+  uploadedPhoto: string | null;
   instructions: string;
   /** Instruction chips the customer added ("Add lining", …). */
   addedChips: string[];
@@ -39,6 +57,8 @@ export type BookingDraft = {
   boutiqueId: string;
   /** Quantity per service id. */
   quantities: Record<string, number>;
+  /** Design level per service id (the admin's levels; missing = Basic). */
+  designLevels: Record<string, string>;
   design: DesignChoice;
   visitDateId: string;
   timeSlotId: string;
@@ -56,8 +76,10 @@ export type BookingDraft = {
 export const createBookingDraft = (boutiqueId = 'sri-vani', serviceId?: string): BookingDraft => ({
   boutiqueId,
   quantities: serviceId ? { [serviceId]: 1 } : { ...defaultServiceQuantities },
+  designLevels: {},
   design: {
     referencePhoto: defaultReferencePhoto,
+    uploadedPhoto: null,
     instructions: defaultTailorInstructions,
     addedChips: [],
   },
@@ -68,7 +90,8 @@ export const createBookingDraft = (boutiqueId = 'sri-vani', serviceId?: string):
   pristine: true,
 });
 
-export type BookingLine = { service: BookingService; quantity: number };
+/** One booked item: pieces, the design level picked and the price of one piece. */
+export type BookingLine = { service: BookingService; quantity: number; level?: DesignLevel; unit: PiecePrice };
 
 export type BookingSummary = {
   lines: BookingLine[];
@@ -76,6 +99,10 @@ export type BookingSummary = {
   count: number;
   /** "Blouse × 2, Gown" */
   itemsLabel: string;
+  /** "Medium Design" (each level once). */
+  designLevelsLabel: string;
+  /** A custom / bridal design is priced by the tailor at the visit (not in the estimate). */
+  quoteAtVisit: boolean;
   quote: OrderQuote;
   /** Applied coupon (undefined when none / unknown). */
   coupon?: Coupon;
@@ -87,16 +114,23 @@ const lineLabel = ({ service, quantity }: BookingLine) => (quantity > 1 ? `${ser
 
 /** Everything the booking screens show, derived from the draft (prices via the contract's `quoteOrder`). */
 export function summarizeBooking(draft: BookingDraft): BookingSummary {
-  const lines = boutiqueServices
-    .map(service => ({ service, quantity: draft.quantities[service.id] ?? 0 }))
+  const card = rateCardOf(draft.boutiqueId);
+  const lines = servicesFor(draft.boutiqueId)
+    .map(service => {
+      const levelId = draft.designLevels[service.id] ?? defaultDesignLevel(service.itemId);
+      const level = designLevelsOfItem(service.itemId).find(l => l.id === levelId);
+      return { service, quantity: draft.quantities[service.id] ?? 0, level, unit: piecePrice(card, service.itemId, level?.id) };
+    })
     .filter(line => line.quantity > 0);
   const itemsLabel = lines.map(lineLabel).join(', ');
-  const stitching = lines.reduce((sum, l) => sum + l.quantity * l.service.price, 0);
+  const stitching = lines.reduce((sum, l) => sum + l.quantity * l.unit.total, 0);
   const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
   return {
     lines,
     count: lines.reduce((sum, l) => sum + l.quantity, 0),
     itemsLabel,
+    designLevelsLabel: [...new Set(lines.flatMap(l => (l.level ? [l.level.name] : [])))].join(', '),
+    quoteAtVisit: lines.some(l => l.unit.quoteAtVisit),
     coupon,
     quote: quoteOrder({
       stitching,
@@ -107,6 +141,12 @@ export function summarizeBooking(draft: BookingDraft): BookingSummary {
     visitDate: visitDates.find(d => d.id === draft.visitDateId) ?? visitDates[0],
     timeSlot: timeSlots.find(t => t.id === draft.timeSlotId) ?? timeSlots[0],
   };
+}
+
+/** The chosen reference photo — the customer's upload or one of the examples. */
+export function referenceImage(design: DesignChoice): ImageSourcePropType | undefined {
+  if (design.referencePhoto === UPLOADED_PHOTO) return design.uploadedPhoto ? { uri: design.uploadedPhoto } : undefined;
+  return referencePhotos.find(p => p.id === design.referencePhoto)?.image;
 }
 
 /** "As per reference photo" when a photo is chosen, else "Design discussed at home visit". */
@@ -144,7 +184,7 @@ export function buildBookingOrder(
   if (summary.count === 0) return null;
   const boutique = getBoutique(draft.boutiqueId);
   const id = orderIdFor(orderNumber);
-  const design = designLabel(draft.design);
+  const design = [summary.designLevelsLabel, designLabel(draft.design)].filter(Boolean).join(' · ');
   const coupon = summary.quote.discount > 0 ? summary.coupon?.code : undefined;
   const firstName = context.customerName ? firstNameOf(context.customerName) : customerFirstName();
   return {

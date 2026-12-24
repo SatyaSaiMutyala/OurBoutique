@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
-import { colors, createStyles } from '../../theme';
-import { AppText, Button, Chip, TextField } from '../../components/common';
+import { brand, colors, createStyles } from '../../theme';
+import { OptionPill } from '../../components/boutiques';
+import { PillButton } from '../../components/brand';
+import { AppText, TextField } from '../../components/common';
 import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
 import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
@@ -25,6 +27,7 @@ export default function SetLocationScreen({ navigation, route }: RootStackScreen
   const { showSnackbar } = useSnackbar();
   const { profile, updateProfile, addresses, selectedAddress, saveAddress } = useAccount();
   const mode = route.params?.mode ?? 'onboarding';
+  const keepDefault = route.params?.keepDefault ?? false;
   const editing = mode === 'edit' ? addresses.find(a => a.id === route.params?.addressId) : undefined;
   // A new address starts at the pinned map location with an empty flat.
   const base: Address = editing ?? (mode === 'add' ? { ...homeAddress, id: '', flat: '', label: 'Other' } : selectedAddress);
@@ -40,12 +43,12 @@ export default function SetLocationScreen({ navigation, route }: RootStackScreen
       return;
     }
     updateProfile({ name: name.trim() });
-    saveAddress({ ...base, id: base.id || undefined, flat: flat.trim(), label });
+    saveAddress({ ...base, id: base.id || undefined, flat: flat.trim(), label }, !keepDefault);
     if (mode === 'onboarding' || !navigation.canGoBack()) {
       navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs }] });
       return;
     }
-    showSnackbar({ message: `${label} address saved · tailor visits here`, type: 'success' });
+    showSnackbar({ message: !keepDefault ? `${label} address saved · tailor visits here` : editing ? 'Address updated' : 'Address added', type: 'success' });
     navigation.goBack();
   };
 
@@ -57,7 +60,7 @@ export default function SetLocationScreen({ navigation, route }: RootStackScreen
       contentStyle={styles.scrollContent}
       footer={
         <StickyFooter>
-          <Button title={mode === 'onboarding' ? 'Confirm Location & Continue' : 'Save Address'} onPress={handleConfirm} />
+          <PillButton title={mode === 'onboarding' ? 'Confirm Location & Continue' : 'Save Address'} size="lg" icon={mode === 'onboarding' ? 'arrowRight' : 'check'} fullWidth onPress={handleConfirm} />
         </StickyFooter>
       }
     >
@@ -99,12 +102,12 @@ export default function SetLocationScreen({ navigation, route }: RootStackScreen
           </FadeInUp>
 
           <FadeInUp index={2}>
-            <AppText size={12} color="textMuted" style={styles.saveAsLabel}>
+            <AppText size={13.5} weight="semibold" color={brand.textMuted} style={styles.saveAsLabel}>
               Save as
             </AppText>
             <View style={styles.chips}>
               {addressLabelOptions.map(option => (
-                <Chip
+                <OptionPill
                   key={option.id}
                   label={option.label}
                   icon={option.icon}

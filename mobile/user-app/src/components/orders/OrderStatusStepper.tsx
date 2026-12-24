@@ -1,14 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 import { useResponsive } from '../../hooks/useResponsive';
 import { AppText, Icon } from '../common';
 import { PingRing, PopIn } from '../animations';
-
-/** Translucent whites used on the gradient header (design rgba values). */
-const TRACK_WHITE = colors.white30;
-const RING_WHITE = colors.white50;
-const PENDING_LABEL = colors.white70;
 
 export type OrderStatusStepperProps = {
   steps: string[];
@@ -17,7 +12,7 @@ export type OrderStatusStepperProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Horizontal order-progress stepper rendered inside the gradient header (Booked → Delivered). */
+/** Horizontal order progress inside the status card (Booked → Delivered): plum done, magenta current, grey next. */
 export function OrderStatusStepper({ steps, currentIndex, style }: OrderStatusStepperProps) {
   const styles = useStyles();
   const { s } = useResponsive();
@@ -32,7 +27,7 @@ export function OrderStatusStepper({ steps, currentIndex, style }: OrderStatusSt
   }, [fill]);
 
   return (
-    <View style={[styles.root, style]}>
+    <View style={style}>
       <View style={styles.row}>
         <View style={[styles.track, { left: `${inset}%`, right: `${inset}%` }]}>
           <Animated.View
@@ -46,20 +41,20 @@ export function OrderStatusStepper({ steps, currentIndex, style }: OrderStatusSt
             <View key={label} style={styles.step} accessible accessibilityLabel={`${label}${done ? ', done' : current ? ', in progress' : ''}`}>
               {done ? (
                 <PopIn delay={i * 120} style={styles.doneDot}>
-                  <Icon name="check" size={14} color="primary" strokeWidth={3} />
+                  <Icon name="check" size={13} color="white" strokeWidth={3} />
                 </PopIn>
               ) : current ? (
                 <View style={styles.dotBox}>
-                  <PingRing color={RING_WHITE} radius={s(12)} />
+                  <PingRing color={colors.accentRing} radius={s(12)} />
                   <View style={styles.currentDot} />
                 </View>
               ) : (
                 <View style={styles.pendingDot} />
               )}
               <AppText
-                size={11}
-                weight={current ? 'bold' : 'medium'}
-                color={done || current ? 'white' : PENDING_LABEL}
+                size={11.5}
+                weight={current ? 'bold' : done ? 'semibold' : 'regular'}
+                color={current ? brand.magenta : done ? brand.plum : brand.textMuted}
                 align="center"
                 numberOfLines={1}
               >
@@ -76,14 +71,13 @@ export function OrderStatusStepper({ steps, currentIndex, style }: OrderStatusSt
 const useStyles = createStyles(({ s }) => {
   const dot = { width: s(24), height: s(24), borderRadius: s(12) };
   return {
-    root: { paddingTop: s(4), paddingHorizontal: s(16), paddingBottom: s(18) },
-    row: { flexDirection: 'row', paddingHorizontal: s(4) },
-    track: { position: 'absolute', top: s(11), height: 2, backgroundColor: TRACK_WHITE },
-    trackFill: { height: '100%', backgroundColor: colors.white, transformOrigin: 'left' },
+    row: { flexDirection: 'row' },
+    track: { position: 'absolute', top: s(11), height: 2, backgroundColor: brand.stepLine },
+    trackFill: { height: '100%', backgroundColor: brand.plum, transformOrigin: 'left' },
     step: { flex: 1, alignItems: 'center', gap: s(6) },
     dotBox: dot,
-    doneDot: { ...dot, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-    currentDot: { ...dot, backgroundColor: colors.highlight, borderWidth: 3, borderColor: colors.white },
-    pendingDot: { ...dot, borderWidth: 2, borderColor: RING_WHITE },
+    doneDot: { ...dot, backgroundColor: brand.plum, alignItems: 'center', justifyContent: 'center' },
+    currentDot: { ...dot, backgroundColor: brand.magenta, borderWidth: 4, borderColor: colors.white, outlineWidth: 1.5, outlineColor: brand.magenta, outlineStyle: 'solid' },
+    pendingDot: { ...dot, borderWidth: 2, borderColor: brand.stepIdle, backgroundColor: colors.white },
   };
 });

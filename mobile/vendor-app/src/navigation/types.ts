@@ -5,6 +5,9 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 /** Orders-tab segment to open ("New" requests, "Active" orders, "Completed"). */
 export type OrdersTabKey = 'new' | 'active' | 'completed';
 
+/** "My products" segment: the dresses, or customers' orders for them. */
+export type ProductsTabKey = 'products' | 'orders';
+
 /** Sign-in path: a new boutique registers (→ onboarding); an existing partner logs in (→ home). */
 export type AuthMode = 'register' | 'login';
 
@@ -41,10 +44,15 @@ export type RootStackParamList = {
   UpdateStage: OrderParams;
   DeliveryHandover: OrderParams;
   OrderDelivered: OrderParams;
-  /** Shop photos customers see (read-only until the backend lands). */
+  /** Shop photos customers see. */
   ShopGallery: undefined;
   /** Customer reviews of the boutique. */
   Reviews: undefined;
+  /** Ready-made dresses the partner sells + customers' orders for them. */
+  MyProducts: { tab?: ProductsTabKey } | undefined;
+  /** Add a dress, or edit the one with `productId`. */
+  ProductForm: { productId?: string } | undefined;
+  ProductOrder: OrderParams;
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

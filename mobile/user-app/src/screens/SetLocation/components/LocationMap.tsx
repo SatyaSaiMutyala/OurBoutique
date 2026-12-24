@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, createStyles } from '../../../theme';
+import { brand, colors, createStyles } from '../../../theme';
 import { useResponsive } from '../../../hooks/useResponsive';
 import { AppText, Icon, PressableScale } from '../../../components/common';
 import { ResponsiveContainer } from '../../../components/layout';
@@ -44,10 +44,10 @@ export function LocationMap({ searchRef, onUseCurrentLocation, onBack }: Locatio
         <ResponsiveContainer style={styles.search}>
           {onBack ? (
             <PressableScale onPress={onBack} accessibilityLabel="Back" hitSlop={10}>
-              <Icon name="chevronLeft" size={22} color="primary" strokeWidth={2.4} />
+              <Icon name="chevronLeft" size={22} color={brand.plum} strokeWidth={2.4} />
             </PressableScale>
           ) : null}
-          <Icon name="search" size={18} color="primary" strokeWidth={2} />
+          <Icon name="search" size={18} color={brand.plum} strokeWidth={2} />
           <TextInput
             ref={searchRef}
             placeholder="Search area, street name…"
@@ -86,8 +86,8 @@ export function LocationMap({ searchRef, onUseCurrentLocation, onBack }: Locatio
         accessibilityLabel="Use current location"
         style={[styles.locate, styles.locateOffset]}
       >
-        <Icon name="navigation" size={15} color="primary" strokeWidth={2} />
-        <AppText size={13} weight="bold" color="primary">
+        <Icon name="navigation" size={15} color={brand.plum} strokeWidth={2} />
+        <AppText size={13} weight="bold" color={brand.plum}>
           Use current location
         </AppText>
       </PressableScale>

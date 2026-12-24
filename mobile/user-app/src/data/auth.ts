@@ -1,8 +1,6 @@
 import type { IconName } from '../components/common';
 import type { Address } from '../types/models';
 
-/** Dummy onboarding data (UI-only — no API calls yet). */
-
 export type OnboardingFeature = { id: string; label: string; icon: IconName };
 
 /** Value props shown on the splash sheet. */
@@ -17,16 +15,14 @@ export const authConfig = {
   countryCode: '+91',
   countryFlag: '🇮🇳',
   phoneLength: 10,
+  /** Indian mobile: starts 6–9. */
+  phonePattern: /^[6-9]\d{9}$/,
   otpLength: 4,
-  /** Seconds shown next to "Auto-reading SMS…" */
-  otpAutoReadSeconds: 24,
+  otpResendSeconds: 30,
 } as const;
 
-/** Pre-filled demo values (match the design's initial state). */
-export const authDemo = {
-  phone: '9876543210',
-  otp: '48',
-} as const;
+/** Demo only — the real OTP comes from the backend. */
+export const DEMO_OTP = '1234';
 
 export type AddressLabelOption = { id: Address['label']; label: string; icon: IconName };
 

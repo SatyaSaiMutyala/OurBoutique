@@ -98,7 +98,7 @@ export function DeliveryFeedbackForm({ order, onConfirm }: { order: Order; onCon
           Received your outfit?
         </Box>
         <p style={{ margin: '6px 0 0 0', fontSize: 15, color: colors.textBody }}>
-          Check the fit and rate {tailor}. Nothing to pay — your order is already paid in full.
+          Check the fit and rate {tailor}. Settle the balance above first (online or cash), then confirm.
         </p>
       </div>
 

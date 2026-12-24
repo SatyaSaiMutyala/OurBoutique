@@ -14,11 +14,13 @@ import { firstName } from '../../features/orders/utils/copy';
 import { orderCrumbs } from '../../features/orders/utils/crumbs';
 import { useAuth, useOrders } from '../../store';
 import { openInNewTab, orderChatHref } from '../../utils/contact';
-import { orderStatusLabel } from '../../utils/orders';
+import { formatINR } from '../../utils/format';
+import { orderSplit, orderStatusLabel } from '../../utils/orders';
+import { BalanceDueCard } from '../../features/orders/components/BalanceDueCard';
 
 const PAGE = 'Confirm delivery';
 
-/** Confirm delivery & rate the tailor (nothing is paid here), then a thank-you with a scratch card. */
+/** Settle the balance (online or cash), confirm delivery & rate the tailor, then a thank-you with a scratch card. */
 export function OrderDelivered() {
   const { orderId } = useParams();
   const { getOrder, confirmDelivery } = useOrders();
@@ -64,6 +66,10 @@ export function OrderDelivered() {
   }
 
   const confirm = ({ rating, review, fit }: DeliveryFeedback) => {
+    if (order.status === 'outForDelivery' && !order.balance) {
+      showError(`Please pay the ${formatINR(orderSplit(order).balance)} balance first — online, or choose cash.`);
+      return;
+    }
     if (!confirmDelivery(order.id, rating, review)) {
       showError(`Order #${order.id} isn’t out for delivery, so it can’t be confirmed yet.`);
       return;
@@ -78,7 +84,8 @@ export function OrderDelivered() {
       <Breadcrumbs items={orderCrumbs(order.id, PAGE)} />
       <Box component="section" className="wrap" sx={{ pt: '18px', pb: { xs: 7, md: 10 } }}>
         <GridContainer spacing={{ xs: 2.75, md: 3.75 }}>
-          <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0 }}>
+          <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <BalanceDueCard order={order} />
             <DeliveryFeedbackForm order={order} onConfirm={confirm} />
           </GridItem>
           <GridItem

@@ -1,127 +1,81 @@
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { AppText, Button, IconButton } from '../../components/common';
-import { FadeInUp, FadeIn } from '../../components/animations';
-import { GradientHeader, ResponsiveGrid, Screen } from '../../components/layout';
-import { useSnackbar } from '../../components/feedback';
-import { BoutiqueListItem, FilterChipsBar } from '../../components/booking';
-import { boutiques, stitchingCategories } from '../../data';
-import {
-  boutiqueFilters,
-  boutiquesOpenNow,
-  defaultBoutiqueFilters,
-  type BoutiqueFilterId,
-} from '../../data/booking';
-import { useResponsive } from '../../hooks/useResponsive';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { FadeInUp } from '../../components/animations';
+import { FilterSheet, OptionPill, SearchFilterBar } from '../../components/boutiques';
+import { PillButton } from '../../components/brand';
+import { AppText } from '../../components/common';
+import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
+import { STYLE_NAMES } from '../../data/boutiqueFilters';
+import { useBoutiqueFilters } from '../../hooks/useBoutiqueFilters';
 import { Routes } from '../../navigation/routes';
-import type { RootStackScreenProps } from '../../navigation/types';
+import type { MainTabScreenProps } from '../../navigation/types';
 import { useAccount } from '../../store';
-import { colors, createStyles } from '../../theme';
-import type { Boutique } from '../../types/models';
-import { BoutiqueSearchBar } from './components/BoutiqueSearchBar';
+import { brand, createStyles } from '../../theme';
+import { BoutiqueStoreCard } from './BoutiqueStoreCard';
 
-const LIST_COLUMNS = { phone: 1, tablet: 2, largeTablet: 3 };
-
-function applyFilters(list: Boutique[], active: BoutiqueFilterId[], query: string) {
-  const q = query.trim().toLowerCase();
-  const result = list.filter(b => {
-    if (q && !`${b.name} ${b.tagline} ${b.address}`.toLowerCase().includes(q)) return false;
-    if (active.includes('fastrack') && !b.fastrack) return false;
-    if (active.includes('rating') && b.rating < 4.5) return false;
-    if (active.includes('visitToday') && b.visit !== 'Visit today') return false;
-    if (active.includes('offers') && !b.offer) return false;
-    return true;
-  });
-  return active.includes('sort') ? [...result].sort((a, b) => a.distanceKm - b.distanceKm) : result;
-}
-
-/**
- * All boutiques (Book tab, search, "See all"), one category (Home category tiles → that service is
- * pre-selected on the boutique page) or the saved ones (Account → Saved).
- */
-export default function BoutiquesScreen({ navigation, route }: RootStackScreenProps<'Boutiques'>) {
+/** Boutiques tab — "Find Boutiques" near you: search + Filters sheet, quick filter pills and store cards. */
+export default function BoutiquesScreen({ navigation, route }: MainTabScreenProps<'Boutiques'>) {
   const styles = useStyles();
-  const { select } = useResponsive();
-  const { showSnackbar } = useSnackbar();
-  const { selectedAddress, savedBoutiqueIds } = useAccount();
-  const savedOnly = route.params?.saved ?? false;
-  const category = stitchingCategories.find(c => c.id === route.params?.category);
-  const [active, setActive] = useState<BoutiqueFilterId[]>(() =>
-    category?.id === 'fastrack' ? [...defaultBoutiqueFilters, 'fastrack'] : defaultBoutiqueFilters,
-  );
-  const [query, setQuery] = useState('');
-
-  const source = useMemo(
-    () => (savedOnly ? boutiques.filter(b => savedBoutiqueIds.includes(b.id)) : boutiques),
-    [savedOnly, savedBoutiqueIds],
-  );
-  const list = useMemo(() => applyFilters(source, active, query), [source, active, query]);
-  const title = savedOnly ? 'Saved boutiques' : category && category.id !== 'fastrack' ? `${category.name} stitching` : 'Boutiques near you';
-  const subtitle = savedOnly
-    ? `${source.length} saved · ${selectedAddress.area}`
-    : `${boutiquesOpenNow} open now · ${selectedAddress.area}`;
-  const columns = select(LIST_COLUMNS);
-
-  const toggleFilter = (id: BoutiqueFilterId) =>
-    setActive(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
-
-  const header = (
-    <>
-      <GradientHeader
-        title={title}
-        subtitle={subtitle}
-        right={
-          <IconButton
-            icon="mapPin"
-            accessibilityLabel="Map view"
-            onPress={() => showSnackbar({ message: 'Map view is coming soon', type: 'info' })}
-          />
-        }
-      >
-        <BoutiqueSearchBar value={query} onChangeText={setQuery} />
-      </GradientHeader>
-      <FadeIn>
-        <FilterChipsBar chips={boutiqueFilters} selected={active} onToggle={toggleFilter} />
-      </FadeIn>
-    </>
-  );
+  const { selectedAddress } = useAccount();
+  const { filters, results, activeCount, update, clearAll } = useBoutiqueFilters(route.params?.style);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <Screen header={header} backgroundColor={colors.surface}>
-      {list.length > 0 ? (
-        <ResponsiveGrid columns={LIST_COLUMNS}>
-          {list.map((boutique, i) => (
-            <FadeInUp key={boutique.id} index={i + 2}>
-              <BoutiqueListItem
-                boutique={boutique}
-                divider={i >= columns}
-                onPress={() =>
-                  navigation.navigate(Routes.BoutiqueDetail, { boutiqueId: boutique.id, serviceId: category?.serviceId })
-                }
-              />
+    <Screen header={<AppHeader title="Find Boutiques" subtitle={`Near you · ${selectedAddress.area}`} showBack={false} />} contentStyle={styles.content}>
+      <FadeInUp>
+        <SearchFilterBar
+          value={filters.query}
+          onChange={query => update({ query })}
+          placeholder="Search by location or boutique name..."
+          label="Search boutiques"
+          onOpenFilters={() => setSheetOpen(true)}
+          activeCount={activeCount + filters.styles.length}
+        />
+      </FadeInUp>
+      <FadeInUp index={1} style={styles.chipsWrap}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {filters.styles.map(id => (
+            <OptionPill key={id} size="sm" removable selected label={STYLE_NAMES[id] ?? id} onPress={() => update({ styles: filters.styles.filter(x => x !== id) })} />
+          ))}
+          <OptionPill size="sm" label="Fastrack" selected={filters.fastrack} onPress={() => update({ fastrack: !filters.fastrack })} />
+          <OptionPill size="sm" label="Rating 4.5+" selected={filters.topRated} onPress={() => update({ topRated: !filters.topRated })} />
+          <OptionPill size="sm" label="Home visit today" selected={filters.visitToday} onPress={() => update({ visitToday: !filters.visitToday })} />
+          <OptionPill size="sm" label="Offers" selected={filters.offers} onPress={() => update({ offers: !filters.offers })} />
+        </ScrollView>
+      </FadeInUp>
+
+      {results.length ? (
+        <ResponsiveGrid columns={{ phone: 1, tablet: 2 }} gap={12} style={styles.grid}>
+          {results.map((b, i) => (
+            <FadeInUp key={b.id} index={Math.min(i + 2, 9)} style={styles.cell}>
+              <BoutiqueStoreCard boutique={b} onOpen={() => navigation.navigate(Routes.BoutiqueDetail, { boutiqueId: b.id })} />
             </FadeInUp>
           ))}
         </ResponsiveGrid>
       ) : (
         <View style={styles.empty}>
-          <AppText size={15} weight="bold" align="center">
-            {savedOnly && source.length === 0 ? 'No saved boutiques yet' : 'No boutiques match'}
+          <AppText family="serif" weight="bold" size={19} color={brand.heading} align="center">
+            No boutiques match
           </AppText>
-          <AppText size={13} color="textMuted" align="center">
-            {savedOnly && source.length === 0
-              ? 'Tap the heart on a boutique to save it here.'
-              : 'Try removing a filter or searching for something else.'}
+          <AppText size={14} color={brand.textMuted} align="center" style={styles.emptyText}>
+            Try removing a filter or searching for something else.
           </AppText>
-          {savedOnly && source.length === 0 ? (
-            <Button title="Explore boutiques" onPress={() => navigation.replace(Routes.Boutiques)} style={styles.emptyCta} />
-          ) : null}
+          <PillButton title="Clear filters" variant="outline" size="sm" icon={null} onPress={clearAll} style={styles.center} />
         </View>
       )}
+
+      <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} filters={filters} update={update} onClear={clearAll} resultCount={results.length} noun="boutique" showStyles />
     </Screen>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  empty: { paddingVertical: s(48), paddingHorizontal: s(24), gap: s(6) },
-  emptyCta: { marginTop: s(12) },
+  content: { paddingTop: s(6), paddingHorizontal: s(brand.gutter), paddingBottom: s(20) },
+  chipsWrap: { marginTop: s(12), marginHorizontal: -s(brand.gutter) },
+  chips: { gap: s(8), paddingHorizontal: s(brand.gutter), paddingVertical: s(2) },
+  grid: { marginTop: s(14) },
+  cell: { flex: 1 },
+  empty: { paddingVertical: s(40), paddingHorizontal: s(16) },
+  emptyText: { marginTop: s(6), marginBottom: s(14) },
+  center: { alignSelf: 'center' },
 }));

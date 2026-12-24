@@ -64,7 +64,7 @@ function EmptyOrders({ title, text, cta, to }: { title: string; text: string; ct
 
 /**
  * /account/orders "My Orders": Tailoring (stitching orders, All / Active / Completed, track / pay links)
- * and Shop (dresses bought in Shop Dresses). `?tab=shop` opens the Shop tab.
+ * and Shop (dresses bought in Shop Now). `?tab=shop` opens the Shop tab.
  */
 export function OrdersTab() {
   const { showInfo } = useSnackbar();
@@ -185,7 +185,7 @@ export function OrdersTab() {
           <EmptyOrders
             title="No dress orders yet"
             text="Dresses you buy from our partner boutiques will show up here with live tracking."
-            cta="Shop Dresses"
+            cta="Shop Now"
             to={paths.shop}
           />
         )}

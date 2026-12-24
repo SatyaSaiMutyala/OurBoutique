@@ -52,7 +52,7 @@ describe('phone UI · shop bag, checkout and order', () => {
     expect(await screen.findByRole('heading', { name: 'Your bag is empty' })).toBeInTheDocument();
     expect(screen.queryByTestId('bag-badge')).toBeNull();
     expect(screen.queryByTestId('sticky-footer')).toBeNull();
-    expect(screen.getByRole('link', { name: /Shop Dresses/ })).toHaveAttribute('href', '/shop');
+    expect(screen.getByRole('link', { name: /Shop Now/ })).toHaveAttribute('href', '/shop');
   });
 
   it('checks out: address + payment → Pay → order #SO2041, bag emptied', async () => {

@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { IconName } from '../components/common';
-import type { OrderMeasurements, OrderStatus } from '../contract';
+import type { BalanceMethod, OrderMeasurements, OrderStatus } from '../contract';
 
 export type User = {
   id: string;
@@ -36,6 +36,12 @@ export type Boutique = {
   name: string;
   tagline: string;
   address: string;
+  area: string;
+  /** Specialities: "Maggam", "Bridal". */
+  tags: string[];
+  /** Style ids the boutique stitches (filters). */
+  categories: string[];
+  homeVisitToday: boolean;
   rating: number;
   reviews: string;
   distanceKm: number;
@@ -50,7 +56,7 @@ export type Boutique = {
 
 export type BillItem = { label: string; amount: number };
 
-export type Tailor = { name: string; rating: number; avatar: ImageSourcePropType };
+export type Tailor = { name: string; rating: number; phone: string; avatar: ImageSourcePropType };
 
 export type Order = {
   id: string;
@@ -81,7 +87,10 @@ export type Order = {
   tailor: Tailor;
   /** Taken by the tailor at the home visit (partner app) — never entered by the customer. */
   measurements?: OrderMeasurements;
+  /** When the 40% advance was paid (after measurements). */
   paidOn?: string;
+  /** "PhonePe UPI" — method picked on the Payment screen. */
+  paidWith?: string;
   transactionId?: string;
   readyBy?: string;
   outForDeliveryAt?: string;
@@ -90,4 +99,6 @@ export type Order = {
   deliveryEtaMins?: number;
   rated?: boolean;
   cancelledOn?: string;
+  /** The rest of the bill, settled at delivery: paid online, or cash to the delivery partner. */
+  balance?: { method: BalanceMethod; paidOn?: string; paidWith?: string };
 };

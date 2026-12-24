@@ -1,0 +1,22 @@
+/** One URL per admin page (used by the smoke tests). */
+export const ROUTE_PATHS = [
+  '/',
+  '/customers',
+  '/customers/c-priya',
+  '/boutiques',
+  '/boutiques/sri-vani',
+  '/delivery-partners',
+  '/services',
+  '/orders',
+  '/orders/MB1024',
+  '/dresses',
+  '/dress-orders',
+  '/dress-orders/SO2040',
+  '/money',
+  '/offers',
+  '/content',
+  '/reviews',
+  '/notifications',
+  '/settings',
+  '/admins',
+] as const;

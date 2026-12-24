@@ -1,4 +1,4 @@
-import { WORK_PROGRESS, WORK_STATUSES, isWorkStatus, quoteOrder, type OrderQuote } from '../contract';
+import { WORK_PROGRESS, WORK_STATUSES, isWorkStatus, quoteOrder, walletCredit, type OrderQuote } from '../contract';
 import type { ChargeLine, OrderStage, VendorOrder, WorkStage } from '../types/models';
 
 /* ─── Pricing (cross-app contract: src/contract/pricing.ts) ─────────── */
@@ -19,10 +19,22 @@ export const commissionOf = (o: VendorOrder) => quoteOf(o).commission;
 export const earningOf = (o: VendorOrder) => quoteOf(o).partnerEarning;
 
 /**
- * What the customer pays in their app after measurements (no platform fee; a home visit waived
- * by the platform and coupons are not deducted from the partner's earning).
+ * The customer's whole bill (no platform fee; a home visit waived by the platform and coupons
+ * are not deducted from the partner's earning). Paid as an advance + a balance.
  */
 export const customerPaysOf = (o: VendorOrder) => quoteOf(o).customerTotal;
+
+/** Paid in the app after measurements (the admin's advance %); stitching starts after it. */
+export const advanceOf = (o: VendorOrder) => quoteOf(o).advance;
+
+/** Paid at delivery: online in the app, or in cash to the partner. */
+export const balanceOf = (o: VendorOrder) => quoteOf(o).balance;
+
+/** Added to the wallet on delivery: the earning, minus a cash balance the partner already holds. */
+export const walletCreditOf = (o: VendorOrder) => walletCredit(quoteOf(o), o.balance?.method ?? 'online');
+
+/** Items still waiting for the tailor's custom-design price (quoted at the visit). */
+export const needsQuote = (item: VendorOrder['items'][number]) => item.design?.kind === 'quote' && !item.design.charge;
 
 /** Charges on top of the items (home visit, fastrack), derived from the quote. */
 export function orderExtras(o: VendorOrder): ChargeLine[] {
@@ -37,7 +49,7 @@ export function orderExtras(o: VendorOrder): ChargeLine[] {
 
 /** Partner copy for each work stage on "Update stage" (design 14). */
 const WORK_STAGE_COPY: Record<WorkStage, { label: string; sub: string }> = {
-  fabricCollected: { label: 'Fabric collected', sub: 'Measurements taken · payment received' },
+  fabricCollected: { label: 'Fabric collected', sub: 'Measurements taken · advance received' },
   cutting: { label: 'Cutting', sub: 'Pattern & cutting' },
   stitching: { label: 'Stitching', sub: 'Main stitching work' },
   qualityCheck: { label: 'Quality check & finishing', sub: 'Trial fit, hooks, ironing' },

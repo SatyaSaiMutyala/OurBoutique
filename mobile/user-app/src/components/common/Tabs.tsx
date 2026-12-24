@@ -1,5 +1,5 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 import { AppText } from './AppText';
 import { PressableScale } from './PressableScale';
 import { ResponsiveContainer } from '../layout/ResponsiveContainer';
@@ -31,7 +31,7 @@ export function Tabs<K extends string>({ tabs, value, onChange, style }: TabsPro
               accessibilityState={{ selected }}
               style={[styles.tab, selected && styles.tabSelected]}
             >
-              <AppText size={14} weight={selected ? 'bold' : 'medium'} color={selected ? 'primary' : 'textBody'} align="center" numberOfLines={1}>
+              <AppText size={14.5} weight={selected ? 'bold' : 'medium'} color={selected ? brand.plum : brand.textMuted} align="center" numberOfLines={1}>
                 {tab.label}
               </AppText>
             </PressableScale>
@@ -43,8 +43,8 @@ export function Tabs<K extends string>({ tabs, value, onChange, style }: TabsPro
 }
 
 const useStyles = createStyles(({ s }) => ({
-  bar: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
-  row: { flexDirection: 'row' },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: s(12), borderBottomWidth: 3, borderBottomColor: colors.transparent },
-  tabSelected: { borderBottomColor: colors.primary },
+  bar: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: brand.divider },
+  row: { flexDirection: 'row', paddingHorizontal: s(8) },
+  tab: { flex: 1, alignItems: 'center', paddingTop: s(12), paddingBottom: s(9), borderBottomWidth: 3, borderBottomColor: colors.transparent },
+  tabSelected: { borderBottomColor: brand.plum },
 }));

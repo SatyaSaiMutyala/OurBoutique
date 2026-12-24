@@ -25,7 +25,7 @@ export function Cart() {
             text="Ready-made outfits from our partner boutiques, with free delivery."
             actions={
               <PillButton to={paths.shop} size="lg">
-                Shop Dresses
+                Shop Now
               </PillButton>
             }
           />

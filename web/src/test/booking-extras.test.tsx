@@ -151,7 +151,7 @@ describe('a style picked on Book Tailor carries into the booking', () => {
 
   it('a style the boutique doesn’t offer leaves the cart alone', async () => {
     setViewport(VIEWPORTS.phone);
-    renderApp('/boutiques/sri-vani?tab=services&style=anarkali');
+    renderApp('/boutiques/sri-vani?tab=services&style=sherwani');
     expect(await screen.findByRole('group', { name: 'Blouse quantity' })).toHaveTextContent('2');
     expect(screen.queryByText('Your pick')).toBeNull();
   });
@@ -314,24 +314,27 @@ describe('demo timeline for orders booked in this session', () => {
     expect(await screen.findByText(/Booking request sent, Priya!|Booking confirmed, Priya!/i)).toBeInTheDocument();
 
     // The tailor visits and measures → payment due, announced in the snackbar.
-    expect(await screen.findByText(/Measurements added by Lakshmi Devi · pay ₹1,500 to start stitching/)).toBeInTheDocument();
+    expect(await screen.findByText(/Measurements added by Lakshmi Devi · pay the 40% advance ₹600 to start stitching/)).toBeInTheDocument();
     await goTo('/orders/MB1045');
-    expect((await screen.findAllByText(/Measurements done — pay ₹1,500/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Measurements done — pay ₹600/)).length).toBeGreaterThan(0);
     expect(screen.getByText('Taken by Lakshmi Devi · Wed, 3 Dec · 4:00 PM')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: "Priya's measurements" })).toBeInTheDocument();
     // Seeded orders keep their snapshot status.
     await goTo('/orders/MB1031');
     expect((await screen.findAllByText(/Tailor visits Tue, 9 Dec/)).length).toBeGreaterThan(0);
 
-    // Customer pays → the boutique works through the stages → out for delivery.
+    // Customer pays the advance → the boutique works through the stages → out for delivery.
     await goTo('/orders/MB1045/pay');
-    await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹1,500/ })));
-    expect(await screen.findByText(/#MB1045 is out for delivery · arriving in ~20 mins/, {}, { timeout: 10000 })).toBeInTheDocument();
+    await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹600/ })));
+    expect(await screen.findByText(/#MB1045 is out for delivery · arriving in ~20 mins · balance ₹900 due/, {}, { timeout: 10000 })).toBeInTheDocument();
     await goTo('/orders/MB1045');
     expect((await screen.findAllByText(/Arriving in ~20 minutes/)).length).toBeGreaterThan(0);
 
-    // Customer confirms delivery and rates (existing delivered flow).
-    await user.click(first(screen.getAllByRole('link', { name: /Confirm delivery/i })));
+    // Customer pays the balance online, then confirms delivery and rates.
+    await user.click(first(screen.getAllByRole('link', { name: /Pay ₹900/i })));
+    await user.click(await screen.findByRole('button', { name: 'Pay ₹900 online' }));
+    await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹900/ })));
+    expect(await screen.findByText(/Balance of ₹900 paid/, {}, { timeout: 5000 })).toBeInTheDocument();
     await user.click(first(await screen.findAllByRole('radio', { name: /^5 stars$/i })));
     await user.click(first(screen.getAllByRole('button', { name: /^Confirm delivery/i })));
     expect(await screen.findByText(/Thanks, Priya!/i)).toBeInTheDocument();

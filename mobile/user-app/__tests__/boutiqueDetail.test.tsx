@@ -38,7 +38,7 @@ describe.each(['phone', 'tablet'] as const)('boutique detail on %s', device => {
   it('opens on the Photos tab, first in the tab bar, with the gallery tiles', async () => {
     const view = await openBoutique();
     const labels = screen.getAllByRole('tab').map(t => t.props.accessibilityLabel);
-    expect(labels).toEqual(['Photos', 'Services', 'Reviews', 'About']);
+    expect(labels).toEqual(['Photos', 'Services', 'Shop', 'Reviews', 'About']);
     expect(tab('Photos').props.accessibilityState).toEqual({ selected: true });
 
     expect(tiles()).toHaveLength(PHOTOS.length);
@@ -82,7 +82,7 @@ describe.each(['phone', 'tablet'] as const)('boutique detail on %s', device => {
     expect(screen.queryByText('Add measurements')).toBeNull();
 
     await press(screen.getByText('Continue'));
-    expect(screen.getAllByText('Choose design').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Choose Design').length).toBeGreaterThan(0);
     await view.unmount();
   });
 
@@ -96,7 +96,7 @@ describe.each(['phone', 'tablet'] as const)('boutique detail on %s', device => {
     // On Services an empty cart is a snackbar error, not navigation.
     await press(screen.getByText('Continue'));
     expect(screen.getByText('Add at least one service to continue')).toBeTruthy();
-    expect(screen.queryAllByText('Choose design')).toHaveLength(0);
+    expect(screen.queryAllByText('Reference photo')).toHaveLength(0);
 
     await press(tab('Photos'));
     await press(screen.getByText('Choose services'));

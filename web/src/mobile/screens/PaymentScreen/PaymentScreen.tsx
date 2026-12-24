@@ -7,7 +7,7 @@ import { PAYMENT_METHODS } from '../../../data/payments';
 import { useOrders } from '../../../store';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderStatusLabel, orderTotal } from '../../../utils/orders';
+import { customerStage, orderSplit, orderStatusLabel, orderTotal, paymentDue, type PaymentDue } from '../../../utils/orders';
 import { AppHeader, AppScreen, AppText, StickyFooter } from '../../components';
 import { app } from '../../theme';
 import { InfoBanner } from '../TrackOrderScreen/components/InfoBanner';
@@ -19,37 +19,51 @@ import { PayButton } from './components/PayButton';
 import { PaymentAmountCard } from './components/PaymentAmountCard';
 import { PaymentMethodOption } from './components/PaymentMethodOption';
 
-/** Final bill after measurements: stored bill lines, coupon, total (no platform fee). */
-function billLines(order: Order): BillLine[] {
+/** Final bill after measurements: stored bill lines, coupon, total (no platform fee), then the split. */
+function billLines(order: Order, due: PaymentDue): BillLine[] {
+  const { advance, balance } = orderSplit(order);
   const lines: BillLine[] = order.bill.map(l => ({ label: l.label, amount: l.amount }));
   if (order.discount?.amount) lines.push({ label: `Coupon ${order.discount.code}`, amount: order.discount.amount, emphasis: 'discount' });
-  lines.push({ label: 'Total to pay', amount: orderTotal(order), emphasis: 'total', dividerBefore: true });
+  lines.push({ label: 'Order total', amount: orderTotal(order), dividerBefore: true });
+  if (due.kind === 'advance') {
+    lines.push({ label: `Pay now · ${due.label}`, amount: advance, emphasis: 'total' });
+    lines.push({ label: 'At delivery (online or cash)', amount: balance });
+  } else {
+    lines.push({ label: 'Advance paid', amount: advance });
+    lines.push({ label: 'Pay now · balance', amount: balance, emphasis: 'total' });
+  }
   return lines;
 }
 
-function PaymentView({ order }: { order: Order }) {
+function PaymentView({ order, due }: { order: Order; due: PaymentDue }) {
   const navigate = useNavigate();
   const { showError, showSuccess } = useSnackbar();
-  const { payOrder } = useOrders();
+  const { payOrder, payBalance } = useOrders();
   const [methodIndex, setMethodIndex] = useState(0);
   const headingId = useId();
   const method = PAYMENT_METHODS[methodIndex];
-  const amount = formatINR(orderTotal(order));
+  const amount = formatINR(due.amount);
   const boutique = findBoutique(order.boutiqueId);
 
   const pay = () => {
-    if (!payOrder(order.id, method.label)) {
-      showError(`#${order.id} has no payment due right now`);
+    const ok = due.kind === 'advance' ? payOrder(order.id, method.label) : payBalance(order.id, method.label);
+    if (!ok) {
+      showError(`#${order.id} has nothing to pay right now. Please check the order and try again.`);
       return;
     }
-    navigate(paths.track(order.id), { replace: true });
-    showSuccess(`${amount} paid · stitching has started`);
+    if (due.kind === 'advance') {
+      navigate(paths.track(order.id), { replace: true });
+      showSuccess(`Advance of ${amount} paid · stitching has started`);
+    } else {
+      navigate(paths.delivered(order.id), { replace: true });
+      showSuccess(`Balance of ${amount} paid · confirm delivery once you have your outfit`);
+    }
   };
 
   return (
     <AppScreen
       padding={ORDER_BODY_PADDING}
-      header={<AppHeader title="Pay for stitching" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
+      header={<AppHeader title={due.kind === 'advance' ? 'Pay advance' : 'Pay balance'} subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter>
           <PayButton title={`Pay ${amount} with ${method.shortName}`} onClick={pay} />
@@ -60,19 +74,23 @@ function PaymentView({ order }: { order: Order }) {
         avatar={boutique?.image ?? order.tailor.avatar}
         payee={boutiqueName(order)}
         amount={amount}
-        note={`Measurements done · Order #${order.id}`}
+        note={due.kind === 'advance' ? `${due.label} · Order #${order.id}` : `Balance at delivery · Order #${order.id}`}
       />
 
       <div className={fadeUp(1)} style={{ marginTop: 14 }}>
         <InfoBanner
           tone="success"
           icon="ruler"
-          message={`${order.tailor.name} took your measurements on ${order.measuredOn ?? order.visit.date}. Pay now to start stitching.`}
+          message={
+            due.kind === 'advance'
+              ? `${order.tailor.name} took your measurements on ${order.measuredOn ?? order.visit.date}. Pay the advance now to start stitching; the rest at delivery.`
+              : 'Your outfit is on the way. Pay the balance now, or choose cash on the delivery screen.'
+          }
         />
       </div>
 
       <div className={fadeUp(2)} style={{ marginTop: 14 }}>
-        <BillDetails lines={billLines(order)} />
+        <BillDetails lines={billLines(order, due)} />
       </div>
 
       <section className={fadeUp(3)} aria-labelledby={headingId} style={{ marginTop: 18 }}>
@@ -102,15 +120,21 @@ function nothingToPayReason(order: Order): string {
   switch (customerStage(order)) {
     case 'requested':
     case 'visitScheduled':
-      return 'You’ll pay the final bill in the app once your tailor has taken measurements.';
+      return 'You’ll pay the advance in the app once your tailor has taken measurements; the rest at delivery.';
     case 'cancelled':
       return 'This booking was cancelled — nothing was charged.';
+    case 'stitching':
+      return 'The advance is paid. You’ll pay the balance when your outfit is out for delivery.';
+    case 'outForDelivery':
+      return order.balance?.method === 'cash'
+        ? `You chose cash: give ${formatINR(orderSplit(order).balance)} to the delivery partner.`
+        : 'The balance is paid — confirm delivery once you have your outfit.';
     default:
-      return 'This order is already paid in full — nothing is collected on delivery.';
+      return 'This order is fully paid.';
   }
 }
 
-/** Pay for stitching — reached only after the tailor's home measurement. No platform fee. */
+/** Pay the advance (after the tailor's home measurement) or the balance (out for delivery). No platform fee. */
 export function PaymentScreen() {
   const { orderId } = useParams();
   const { getOrder } = useOrders();
@@ -118,15 +142,16 @@ export function PaymentScreen() {
 
   if (!order) {
     return (
-      <OrderNotice screenTitle="Pay for stitching" icon="search" title="Order not found" action={{ label: 'Go to my orders', to: paths.account('orders') }}>
+      <OrderNotice screenTitle="Payment" icon="search" title="Order not found" action={{ label: 'Go to my orders', to: paths.account('orders') }}>
         We couldn’t find order {orderId ? <b>#{orderId}</b> : 'this order'}, so there’s nothing to pay here.
       </OrderNotice>
     );
   }
 
-  if (order.status !== 'awaitingPayment') {
+  const due = paymentDue(order);
+  if (!due) {
     return (
-      <OrderNotice screenTitle="Pay for stitching" icon="wallet" title="Nothing to pay right now" action={{ label: 'Track this order', to: paths.track(order.id) }}>
+      <OrderNotice screenTitle="Payment" icon="wallet" title="Nothing to pay right now" action={{ label: 'Track this order', to: paths.track(order.id) }}>
         Order <b>#{order.id}</b> · {orderStatusLabel(order)}.
         <br />
         {nothingToPayReason(order)}
@@ -134,5 +159,5 @@ export function PaymentScreen() {
     );
   }
 
-  return <PaymentView order={order} />;
+  return <PaymentView order={order} due={due} />;
 }

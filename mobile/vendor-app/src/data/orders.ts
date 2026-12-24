@@ -30,6 +30,11 @@ const takenAt = (takenOn: string, person: string, values: number[]): OrderMeasur
   people: [{ person, values }],
 });
 
+/** Design levels the customers picked while booking (the admin's levels; charges from this boutique's prices). */
+const BASIC = { name: 'Basic Design', kind: 'included', charge: 0 } as const;
+/** Custom / bridal: the tailor quotes the design charge at the home visit. */
+const CUSTOM_QUOTE = { name: 'Custom / Bridal Design', kind: 'quote', charge: 0 } as const;
+
 const jubileeHills = 'Flat 402, 123 Pearl Plaza, Road No. 36, Jubilee Hills, Hyderabad 500033';
 
 /**
@@ -53,8 +58,8 @@ export const seedOrders: VendorOrder[] = [
     distanceKm: 1.4,
     title: 'Blouse × 2',
     items: [
-      { name: 'Blouse', person: 'Priya', personAvatar: images.people.priyaSharma, price: 700 },
-      { name: 'Blouse', person: 'Amma', personAvatar: images.people.kamalaRao, price: 700 },
+      { name: 'Blouse', person: 'Priya', personAvatar: images.people.priyaSharma, price: 700, design: BASIC },
+      { name: 'Blouse', person: 'Amma', personAvatar: images.people.kamalaRao, price: 700, design: BASIC },
     ],
     design: 'Round neck, elbow sleeves',
     note: 'Perfect fitting please. Add latkans at the back.',
@@ -74,8 +79,8 @@ export const seedOrders: VendorOrder[] = [
     area: 'Banjara Hills',
     distanceKm: 2.8,
     title: 'Kurthi Set',
-    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1000 }],
-    design: 'Straight cut, 3/4 sleeves',
+    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1000, design: CUSTOM_QUOTE }],
+    design: 'Bridal: zardosi on the yoke, mirror work on sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
     visit: { date: 'Thu, 4 Dec', time: '11:00 AM', code: 'TV1035', isToday: false },
@@ -91,7 +96,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Gown',
-    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1800 }],
+    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1800, design: BASIC }],
     design: 'Sweetheart neck, flared',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -109,7 +114,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Lehenga Choli',
-    items: [{ name: 'Lehenga Choli', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 2000 }],
+    items: [{ name: 'Lehenga Choli', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 2000, design: BASIC }],
     design: 'Boat neck, can-can skirt',
     speed: 'fastrack',
     speedLabel: 'Fastrack 24 hrs',
@@ -128,7 +133,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Film Nagar',
     distanceKm: 2.1,
     title: 'Blouse',
-    items: [{ name: 'Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700 }],
+    items: [{ name: 'Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700, design: BASIC }],
     design: 'Boat neck, short sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -147,7 +152,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Banjara Hills',
     distanceKm: 2.8,
     title: 'Kurthi Set',
-    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1700 }],
+    items: [{ name: 'Kurthi Set', person: 'Anitha', personAvatar: images.people.kamalaRao, price: 1700, design: BASIC }],
     design: 'A-line, mandarin collar',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -165,7 +170,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Film Nagar',
     distanceKm: 2.1,
     title: 'Saree Blouse',
-    items: [{ name: 'Saree Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700 }],
+    items: [{ name: 'Saree Blouse', person: 'Kamala', personAvatar: images.people.kamalaRao, price: 700, design: BASIC }],
     design: 'Deep back, elbow sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -185,7 +190,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Jubilee Hills',
     distanceKm: 1.9,
     title: 'Kurthi',
-    items: [{ name: 'Kurthi', person: 'Divya', personAvatar: images.people.priyaSharma, price: 900 }],
+    items: [{ name: 'Kurthi', person: 'Divya', personAvatar: images.people.priyaSharma, price: 900, design: BASIC }],
     design: 'Angrakha, full sleeves',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -204,7 +209,7 @@ export const seedOrders: VendorOrder[] = [
     area: 'Gachibowli',
     distanceKm: 4.6,
     title: 'Gown',
-    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1900 }],
+    items: [{ name: 'Gown', person: 'Sneha', personAvatar: images.people.snehaReddy, price: 1900, design: BASIC }],
     design: 'Off-shoulder, floor length',
     speed: 'standard',
     speedLabel: 'Standard 3–4 days',
@@ -214,6 +219,8 @@ export const seedOrders: VendorOrder[] = [
     progress: 100,
     measurements: takenAt('Sat, 22 Nov · 2:15 PM', 'Sneha', measured.sneha),
     paidAt: 'Sat, 22 Nov · 2:30 PM',
+    // Sneha paid the rest in cash to the delivery partner, so only the remainder went to the wallet.
+    balance: { method: 'cash', paidAt: 'Thu, 27 Nov · 6:10 PM' },
     deliveredBy: 'partner',
     deliveredAt: 'Thu, 27 Nov · 6:10 PM',
     review: { rating: 5, text: 'Beautiful gown, loved the finishing!', tags: ['Neat finishing', 'On time'] },

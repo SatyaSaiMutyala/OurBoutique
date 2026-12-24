@@ -30,9 +30,18 @@ describe('customer flows', () => {
     expect(within(stepper).queryByText(/Measurements/i)).toBeNull();
     expect(within(stepper).getByText('Design')).toBeInTheDocument();
     expect(within(stepper).getByText('Schedule visit')).toBeInTheDocument();
-    // Free booking: no advance anywhere.
-    expect(screen.queryByText(/40%|advance|₹690/i)).toBeNull();
+    // Design level per item (the admin's levels; this boutique's charges). Basic is included.
+    expect(screen.getByRole('radio', { name: 'Blouse: Basic Design, Included' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Blouse: Medium Design, + ₹200' })).toBeInTheDocument();
     // Contract pricing: Blouse × 2 ₹1,400 + home visit ₹100 = ₹1,500 (no platform fee).
+    expect(screen.getAllByText(/₹1,500/).length).toBeGreaterThan(0);
+    // Free booking now: 40% after measurements, the rest at delivery.
+    expect(screen.getAllByText(/after the tailor measures you/).length).toBeGreaterThan(0);
+    // Medium design: 2 × (₹700 + ₹200) = ₹1,800 → home visit free → ₹1,800
+    await user.click(screen.getByRole('radio', { name: 'Blouse: Medium Design, + ₹200' }));
+    expect(screen.getAllByText(/₹1,800/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₹900 each').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Blouse: Basic Design, Included' }));
     expect(screen.getAllByText(/₹1,500/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Platform fee/i)).toBeNull();
 
@@ -88,13 +97,15 @@ describe('customer flows', () => {
     expect(screen.getAllByText(/Tailor visits Tue, 9 Dec/i).length).toBeGreaterThan(0);
   });
 
-  it('pays the full bill after measurements, then stitching starts', async () => {
+  it('pays the 40% advance after measurements, then stitching starts', async () => {
     setViewport(VIEWPORTS.laptop);
     const user = userEvent.setup();
     renderApp('/orders/MB1039/pay');
 
-    // Anarkali ₹1,500 → home visit Free → ₹1,500 (contract quote).
-    await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹1,500/ })));
+    // Anarkali ₹1,500 → home visit Free → ₹1,500 (contract quote) → 40% = ₹600 now, ₹900 at delivery.
+    expect((await screen.findAllByText(/40% advance of the final bill/)).length).toBeGreaterThan(0);
+    expect(screen.getByText('At delivery (online or cash)')).toBeInTheDocument();
+    await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹600/ })));
     // The simulated gateway takes PROCESSING_MS (1.2s), then the lazily loaded Track page chunk renders —
     // on a cold, busy worker that can exceed a few seconds, so wait on the navigation first with a generous timeout.
     expect((await screen.findAllByText(/Processing/i)).length).toBeGreaterThan(0);
@@ -102,15 +113,31 @@ describe('customer flows', () => {
     expect((await screen.findAllByText(/Stitching in progress/i, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     // customerPay → fabricCollected: the work progress is shown.
     expect(screen.getAllByText(/Fabric collected · 10%/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/₹1,500/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/40% advance ₹600/).length).toBeGreaterThan(0);
   });
 
-  it('confirms delivery and rating (no payment on delivery)', async () => {
+  it('settles the balance at delivery (cash), then confirms delivery and rating', async () => {
     setViewport(VIEWPORTS.laptop);
     const user = userEvent.setup();
     renderApp('/orders/MB1024/delivered');
     const submit = first(await screen.findAllByRole('button', { name: /^Confirm delivery/i }));
-    expect(screen.queryByText(/balance/i)).toBeNull();
+    expect(screen.getByText('Balance due')).toBeInTheDocument();
+    // The balance has to be settled first.
+    await user.click(first(screen.getAllByRole('radio', { name: /^5 stars$/i })));
+    await user.click(submit);
+    expect(await screen.findByText('Please pay the ₹900 balance first — online, or choose cash.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pay cash to delivery partner' }));
+    expect(await screen.findByText('Give ₹900 to the delivery partner, then confirm delivery.')).toBeInTheDocument();
+    await user.click(submit);
+    expect(await screen.findByText(/Thanks, Priya!/i)).toBeInTheDocument();
+  });
+
+  it('asks for a rating before confirming', async () => {
+    setViewport(VIEWPORTS.laptop);
+    const user = userEvent.setup();
+    renderApp('/orders/MB1024/delivered');
+    await user.click(await screen.findByRole('button', { name: 'Pay cash to delivery partner' }));
+    const submit = first(await screen.findAllByRole('button', { name: /^Confirm delivery/i }));
     await user.click(submit);
     expect(await screen.findByText(/Please rate your tailor/i)).toBeInTheDocument();
 

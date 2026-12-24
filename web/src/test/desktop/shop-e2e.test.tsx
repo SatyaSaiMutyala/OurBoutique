@@ -26,9 +26,9 @@ describe('website · shop dresses end to end', () => {
     expect(await screen.findByText('You’re logged out')).toBeInTheDocument();
     await waitFor(() => expect(location()).toBe('/'));
 
-    // Header → Shop Dresses → Lehengas.
-    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Shop Dresses' }));
-    expect(await screen.findByRole('heading', { level: 1, name: /Shop Dresses/ })).toBeInTheDocument();
+    // Header → Shop Now → Lehengas.
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Shop Now' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Shop Now/ })).toBeInTheDocument();
     await user.click(within(main().getByRole('list', { name: 'Dress categories' })).getByRole('link', { name: 'Lehengas' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Lehengas' })).toBeInTheDocument();
     expect(location()).toBe('/shop/category/lehengas');
@@ -122,7 +122,7 @@ describe('website · shop dresses end to end', () => {
 
   it('footer links go to real places', async () => {
     renderApp('/shop');
-    await screen.findByRole('heading', { level: 1, name: /Shop Dresses/ });
+    await screen.findByRole('heading', { level: 1, name: /Shop Now/ });
     const footer = within(screen.getByRole('contentinfo'));
     expect(footer.getByRole('link', { name: 'Saved dresses' })).toHaveAttribute('href', '/saved');
     expect(footer.getByRole('link', { name: 'Lehengas' })).toHaveAttribute('href', '/tailoring?style=lehenga');

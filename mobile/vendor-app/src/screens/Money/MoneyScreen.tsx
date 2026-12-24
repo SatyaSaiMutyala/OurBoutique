@@ -6,7 +6,7 @@ import { FadeInUp } from '../../components/animations';
 import { ResponsiveGrid, Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { EarningsChart, SummaryStrip, TransactionRow, type SummaryItem } from '../../components/money';
-import { useOrders } from '../../store/OrdersProvider';
+import { useOrders, useProducts } from '../../store';
 import { COMMISSION_RATE, monthlyEarnings } from '../../data/money';
 import { partner } from '../../data/partner';
 import { formatINR } from '../../utils/format';
@@ -27,10 +27,15 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
   const { showSnackbar } = useSnackbar();
   const { wallet, transactions, withdraw, getOrder } = useOrders();
 
-  /** Earnings open their order ("#MB1011 · Sneha Reddy") when it's on this device. */
-  const orderOf = (t: Transaction) => {
-    const id = t.kind === 'earning' ? /#(MB\d+)/.exec(t.title)?.[1] : undefined;
-    return id ? getOrder(id) : undefined;
+  const { getProductOrder } = useProducts();
+
+  /** Earnings open their order ("#MB1011 · Sneha Reddy", or "#SO2036 …" for a dress) when it's on this device. */
+  const openerOf = (t: Transaction) => {
+    const orderId = t.kind === 'earning' ? /#((?:MB|SO)\d+)/.exec(t.title)?.[1] : undefined;
+    if (!orderId) return undefined;
+    if (getOrder(orderId)) return () => navigation.navigate(Routes.OrderDetails, { orderId });
+    if (getProductOrder(orderId)) return () => navigation.navigate(Routes.ProductOrder, { orderId });
+    return undefined;
   };
   const [selected, setSelected] = useState(CURRENT_MONTH);
 
@@ -55,17 +60,26 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
     ];
   }, [selected, chartData, wallet]);
 
+  const left = Math.max(0, wallet.withdrawalsPerWeek - wallet.withdrawalsThisWeek);
+  const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+
   const onWithdraw = useCallback(() => {
-    const amount = withdraw();
-    if (amount <= 0) {
-      showSnackbar({ message: 'No balance to withdraw yet', type: 'error' });
+    const result = withdraw();
+    if (!result.ok) {
+      showSnackbar({
+        message:
+          result.reason === 'empty'
+            ? 'No balance to withdraw yet'
+            : `You can withdraw ${times(wallet.withdrawalsPerWeek)} a week · next from ${wallet.resetsOn}`,
+        type: 'error',
+      });
       return;
     }
     showSnackbar({
-      message: `Withdrawal of ${formatINR(amount)} requested · reaches ${bankShort} in 1 day`,
+      message: `Withdrawal of ${formatINR(result.amount)} requested · reaches ${bankShort} in 1 day`,
       type: 'success',
     });
-  }, [withdraw, showSnackbar]);
+  }, [withdraw, showSnackbar, wallet.withdrawalsPerWeek, wallet.resetsOn]);
 
   const columns = select({ phone: 1, largeTablet: 2 });
 
@@ -74,7 +88,11 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
       header={
         <BalanceHeader
           balance={formatINR(wallet.balance)}
-          payoutLine={`Auto payout ${wallet.nextPayout} · ${bankShort}`}
+          payoutLine={
+            left > 0
+              ? `${times(left)} left this week · to ${bankShort}`
+              : `Weekly limit used · next from ${wallet.resetsOn}`
+          }
           onWithdraw={onWithdraw}
         >
           <EarningsChart data={chartData} selected={selected} onSelect={setSelected} />
@@ -95,18 +113,11 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
           </AppText>
         ) : (
           <ResponsiveGrid columns={{ phone: 1, largeTablet: 2 }}>
-            {transactions.map((t, i) => {
-              const order = orderOf(t);
-              return (
-                <FadeInUp key={t.id} index={Math.min(4 + i, 9)}>
-                  <TransactionRow
-                    transaction={t}
-                    divider={i >= columns}
-                    onPress={order ? () => navigation.navigate(Routes.OrderDetails, { orderId: order.id }) : undefined}
-                  />
-                </FadeInUp>
-              );
-            })}
+            {transactions.map((t, i) => (
+              <FadeInUp key={t.id} index={Math.min(4 + i, 9)}>
+                <TransactionRow transaction={t} divider={i >= columns} onPress={openerOf(t)} />
+              </FadeInUp>
+            ))}
           </ResponsiveGrid>
         )}
       </FadeInUp>

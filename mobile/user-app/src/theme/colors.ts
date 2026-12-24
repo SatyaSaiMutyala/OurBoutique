@@ -1,25 +1,25 @@
 /**
- * Colour tokens taken 1:1 from the "My Style Boutique" user-app design.
+ * Colour tokens — 1:1 with the website's phone view (web/src/mobile/theme.ts → `app.colors`).
  * Never hard-code hex values in screens — add a token here instead.
  */
 export const colors = {
   // Brand
-  primary: '#8E1655',
-  primaryDark: '#7A0A4E',
-  primaryDeep: '#660C33',
-  primaryBright: '#A3196A',
-  accent: '#E45A84',
+  primary: '#7A0B66',
+  primaryDark: '#5E0A4E',
+  primaryDeep: '#45073A',
+  primaryBright: '#93127C',
+  accent: '#C2187E',
   accentDark: '#B4184E',
   pin: '#C2185B',
 
   // Surfaces
-  background: '#F3E6EC',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F7EEF2',
+  surfaceMuted: '#FBF3FA',
   surfaceSelected: '#FFF5F9',
   surfaceDisabled: '#F6F0F3',
-  tintPink: '#FBE3EE',
-  tintPinkSoft: '#F7E6EE',
+  tintPink: '#FCE4F1',
+  tintPinkSoft: '#FBEFF7',
   tintLavender: '#ECE6FA',
   tintPurple: '#E3CFF0',
   progressTrack: '#F3DCE6',
@@ -36,7 +36,7 @@ export const colors = {
   whiteMuted: 'rgba(255,255,255,0.82)',
 
   // Lines
-  border: '#F1D9E4',
+  border: '#EFE1F0',
   borderStrong: '#E7CFDB',
   borderMuted: '#C9B4C3',
 

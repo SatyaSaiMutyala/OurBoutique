@@ -1,8 +1,8 @@
-import type { CustomerStage } from '../../../contract';
+import { ADVANCE_PCT, type CustomerStage } from '../../../contract';
 import { findBoutique } from '../../../data/boutiques';
 import type { Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderTotal, workProgress } from '../../../utils/orders';
+import { customerStage, orderSplit, workProgress } from '../../../utils/orders';
 import type { IconName } from '../../../components/common';
 import type { BrandTone } from './ui';
 
@@ -55,7 +55,9 @@ export function orderJourney(order: Order): TimelineEvent[] {
   }
 
   const at = JOURNEY_AT[stage];
-  const amount = formatINR(orderTotal(order));
+  const { advance, balance } = orderSplit(order);
+  const amount = formatINR(advance);
+  const rest = formatINR(balance);
   const work = workProgress(order);
   const state = (step: number): TimelineState => (at > step ? 'done' : at === step ? 'current' : 'pending');
   return [
@@ -74,13 +76,13 @@ export function orderJourney(order: Order): TimelineEvent[] {
       state: state(2),
     },
     {
-      title: at > 3 ? 'Payment done' : 'Payment',
+      title: at > 3 ? `${ADVANCE_PCT}% advance paid` : `${ADVANCE_PCT}% advance`,
       subtitle:
         at > 3
           ? `${amount} paid · ${order.paidOn ?? ''}`
           : at === 3
-            ? `Pay ${amount} to start stitching`
-            : 'Pay after measurements — final bill from your tailor',
+            ? `Pay ${amount} to start stitching · ${rest} at delivery`
+            : `Pay ${ADVANCE_PCT}% after measurements — final bill from your tailor`,
       state: state(3),
     },
     {
@@ -96,7 +98,13 @@ export function orderJourney(order: Order): TimelineEvent[] {
     { title: 'Out for delivery', subtitle: order.outForDeliveryAt ?? 'We’ll notify you', state: state(5) },
     {
       title: 'Delivered',
-      subtitle: order.deliveredOn ? `Delivered · ${order.deliveredOn}` : 'Check fit at your doorstep',
+      subtitle: order.deliveredOn
+        ? `Delivered · ${order.deliveredOn} · balance ${rest} ${order.balance?.method === 'cash' ? 'in cash' : 'paid'}`
+        : order.balance
+          ? order.balance.method === 'cash'
+            ? `Give ${rest} cash to the delivery partner`
+            : `Balance ${rest} paid · check fit at your doorstep`
+          : `Pay the ${rest} balance (online or cash) · check fit`,
       state: at > 6 ? 'done' : 'pending',
     },
   ];
@@ -119,7 +127,13 @@ export function statusHero(order: Order, stage: CustomerStage, amount: string): 
         message: `${order.visit.time} · ${order.tailor.name} will take measurements & collect fabric. No payment yet.`,
       };
     case 'paymentDue':
-      return { tone: 'pink', icon: 'ruler', eyebrow: 'Payment due', title: 'Measurements done', message: `Pay ${amount} to start stitching` };
+      return {
+        tone: 'pink',
+        icon: 'ruler',
+        eyebrow: 'Advance due',
+        title: 'Measurements done',
+        message: `Pay ${amount} (${ADVANCE_PCT}%) to start stitching · ${formatINR(orderSplit(order).balance)} at delivery`,
+      };
     case 'stitching': {
       const work = workProgress(order);
       return {
@@ -127,7 +141,7 @@ export function statusHero(order: Order, stage: CustomerStage, amount: string): 
         icon: 'scissors',
         eyebrow: 'In the workshop',
         title: 'Stitching in progress',
-        message: `${work ? `${work.label} · ${work.progress}% · ` : ''}Paid ${amount} · ready ${order.readyBy ?? 'soon'}`,
+        message: `${work ? `${work.label} · ${work.progress}% · ` : ''}Advance ${amount} paid · ready ${order.readyBy ?? 'soon'}`,
       };
     }
     case 'outForDelivery':
@@ -136,7 +150,13 @@ export function statusHero(order: Order, stage: CustomerStage, amount: string): 
         icon: 'truck',
         eyebrow: 'Out for delivery',
         title: `Arriving in ~${order.deliveryAgent?.etaMins ?? 20} mins`,
-        message: `${order.deliveryAgent?.name ?? 'Our partner'} is on the way`,
+        message: `${order.deliveryAgent?.name ?? 'Our partner'} is on the way · ${
+          order.balance
+            ? order.balance.method === 'cash'
+              ? `keep ${formatINR(orderSplit(order).balance)} cash ready`
+              : 'balance paid'
+            : `balance ${formatINR(orderSplit(order).balance)} due`
+        }`,
         driving: true,
       };
     case 'delivered':

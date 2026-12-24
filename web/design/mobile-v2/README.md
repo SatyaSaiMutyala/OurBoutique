@@ -6,7 +6,7 @@ Design references (from the client). Open them and match them exactly:
 |---|---|
 | `01-home.png` | Home (`/`) |
 | `02-book-tailor.png` | Tailoring tab: Book Tailor, step 1 "Select Tailor" (`/tailoring`) |
-| `03-home-shop.png` | Shop Dresses tab home (`/shop`): same layout as Home but with "Explore Now", the Shop Dresses card highlighted, and "Shop by Category" |
+| `03-home-shop.png` | Shop Now tab home (`/shop`): same layout as Home but with "Explore Now", the Shop Now card highlighted, and "Shop by Category" |
 | `04-shop-category.png` | Product grid (`/shop/category/:id`, `all` = View All) |
 
 **Scope:** only the phone UI (`web/src/mobile/**`). The desktop website (`src/pages`, `src/features`) is unchanged. Every screen that is not in the images must still be built in this same visual language, inside our existing flows.
@@ -31,7 +31,7 @@ Design references (from the client). Open them and match them exactly:
 - **Rating and location lines:** `RatingLine` / `LocationLine`.
 - **Steps:** `BrandStepper` with `TAILOR_STEPS`.
 - **Icons:** stroke icons from `components/common` `Icon`. The cut-out glyph PNGs in `v2Images.icons` / `v2Images.chips` go on tinted tiles with `mixBlendMode: 'multiply'`.
-- **Bottom tab bar:** already built. Home · Tailoring · Shop Dresses (always on a pink pill) · Boutiques · My Account. It shows on every screen except those with their own sticky bottom CTA (`showsTabBar` in `src/mobile/tabs.ts`).
+- **Bottom tab bar:** already built. Home · Tailoring · Shop Now (always on a pink pill) · Boutiques · My Account. It shows on every screen except those with their own sticky bottom CTA (`showsTabBar` in `src/mobile/tabs.ts`).
 - **Prices:** `rs(799)` → "Rs. 799" for selling prices; `inr()` → "₹1,599" for struck MRP / bills.
 - **Animations:** keep subtle entrance animations using the CSS classes in `src/styles/global.css`: `fu d1…d9` fade-up, `shine` on primary CTAs, `pop`, `press`.
 
@@ -59,7 +59,7 @@ Design references (from the client). Open them and match them exactly:
   2. Book Now → `selectBoutique(id)` and go to `/boutiques/:id` to pick services (photos gallery first, services second).
   3. Continue → `/book` (step 2, Choose Design) → visit (step 3, Book Appointment) → confirm → `/orders/:id/confirmed`.
   - Booking is free. The tailor takes measurements at the home visit; the customer never enters them. Payment happens after measurements. There is no platform fee anywhere.
-- **Shop Dresses:** `/shop` → category grid → product page → Add to bag / Buy now → `/cart` → `/checkout` (address + payment, paid now, free delivery, no platform fee) → `/shop/orders/:id` (confirmation + tracking). Shop orders also appear in Account → My orders.
+- **Shop Now:** `/shop` → category grid → product page → Add to bag / Buy now → `/cart` → `/checkout` (address + payment, paid now, free delivery, no platform fee) → `/shop/orders/:id` (confirmation + tracking). Shop orders also appear in Account → My orders.
 
 ## Rules
 

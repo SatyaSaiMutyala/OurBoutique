@@ -1,12 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View, type ImageSourcePropType } from 'react-native';
-import { colors, createStyles } from '../../../theme';
-import { AppText, Avatar, Chip, Icon, PressableScale } from '../../../components/common';
-
-/** Rating star colours from the design (gold fill / amber stroke / muted mauve outline). */
-const STAR_FILL = colors.starFill;
-const STAR_STROKE = colors.starStroke;
-const STAR_EMPTY_STROKE = colors.starEmpty;
+import { BrandCard } from '../../../components/brand';
+import { AppText, Avatar, Icon, PressableScale } from '../../../components/common';
+import { brand, colors, createStyles } from '../../../theme';
 
 type Props = {
   avatar: ImageSourcePropType;
@@ -29,20 +25,20 @@ function RatingStar({ index, rating, onRate }: { index: number; rating: number; 
   return (
     <PressableScale onPress={() => onRate(n)} activeScale={0.85} accessibilityLabel={`${n} star`} accessibilityState={{ selected: filled }} hitSlop={4}>
       <Animated.View style={{ transform: [{ scale }] }}>
-        <Icon name="star" size={40} color={filled ? STAR_STROKE : STAR_EMPTY_STROKE} fill={filled ? STAR_FILL : colors.white} strokeWidth={1.3} />
+        <Icon name="star" size={40} color={filled ? brand.star : brand.stepIdle} fill={filled ? brand.star : colors.white} strokeWidth={1.3} />
       </Animated.View>
     </PressableScale>
   );
 }
 
-/** "How was <boutique>?" — star rating, verdict label and feedback tags (design 15). */
+/** "How was <boutique>?" — star rating, verdict label and feedback tag pills. */
 export function RatingCard({ avatar, boutique, rating, onRate, label, tags, selectedTags, onToggleTag }: Props) {
   const styles = useStyles();
   return (
-    <View style={styles.root}>
+    <BrandCard tone="white" style={styles.root}>
       <View style={styles.header}>
-        <Avatar source={avatar} size={40} />
-        <AppText size={16} weight="bold" style={styles.question}>
+        <Avatar source={avatar} size={42} borderColor={brand.cardBorder} borderWidth={1} />
+        <AppText family="serif" size={19} weight="bold" color={brand.heading} style={styles.question}>
           {`How was ${boutique}?`}
         </AppText>
       </View>
@@ -51,33 +47,32 @@ export function RatingCard({ avatar, boutique, rating, onRate, label, tags, sele
           <RatingStar key={i} index={i} rating={rating} onRate={onRate} />
         ))}
       </View>
-      <AppText size={13.5} color="textMuted" align="center" style={styles.label}>
+      <AppText size={14} weight="semibold" color={brand.magenta} align="center" style={styles.label}>
         {label}
       </AppText>
       <View style={styles.tags}>
-        {tags.map((tag, i) => (
-          <Chip
-            key={tag}
-            label={tag}
-            size="sm"
-            variant="solid"
-            selected={selectedTags.includes(i)}
-            onPress={() => onToggleTag(i)}
-            style={[styles.chip, !selectedTags.includes(i) && styles.chipIdle]}
-          />
-        ))}
+        {tags.map((tag, i) => {
+          const selected = selectedTags.includes(i);
+          return (
+            <PressableScale key={tag} onPress={() => onToggleTag(i)} accessibilityLabel={tag} accessibilityState={{ selected }} style={[styles.tag, selected && styles.tagOn]}>
+              <AppText size={12.5} weight={selected ? 'semibold' : 'medium'} color={selected ? 'white' : brand.tagText}>
+                {tag}
+              </AppText>
+            </PressableScale>
+          );
+        })}
       </View>
-    </View>
+    </BrandCard>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { backgroundColor: colors.surface, paddingVertical: s(18), paddingHorizontal: s(16), alignItems: 'center' },
+  root: { paddingVertical: s(18), paddingHorizontal: s(16), alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: s(10) },
   question: { flexShrink: 1 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: s(8), marginTop: s(14) },
   label: { marginTop: s(6) },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: s(8), marginTop: s(12) },
-  chip: { height: s(30), paddingHorizontal: s(12) },
-  chipIdle: { borderColor: colors.borderStrong },
+  tag: { height: s(32), justifyContent: 'center', paddingHorizontal: s(14), borderRadius: 999, borderWidth: 1, borderColor: brand.cardBorder, backgroundColor: brand.tagBg },
+  tagOn: { borderColor: brand.plum, backgroundColor: brand.plum },
 }));

@@ -16,8 +16,10 @@ import type { Order, Speed, User } from '../types/models';
 
 export type BookingDraft = {
   boutiqueId: string;
-  /** serviceId → qty */
+  /** item id → qty */
   quantities: Record<string, number>;
+  /** item id → design level id (the admin's levels for its service; missing = Basic). */
+  designs: Record<string, string>;
   /** Index into REFERENCE_PHOTOS, or null when none / own upload used. */
   referenceIndex: number | null;
   /** Look picked from "Get this stitched" (shown as the reference photo). */
@@ -44,6 +46,7 @@ export type State = {
 const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
   boutiqueId,
   quantities: { ...DEFAULT_QUANTITIES },
+  designs: {},
   referenceIndex: DEFAULT_REFERENCE,
   referenceLookId: null,
   uploadedReference: null,
@@ -70,6 +73,7 @@ export type Action =
   /** `serviceId` (a style picked on Book Tailor) is preselected when the boutique offers it. */
   | { type: 'booking/selectBoutique'; boutiqueId: string; serviceId?: string }
   | { type: 'booking/setQty'; serviceId: string; qty: number }
+  | { type: 'booking/setDesign'; serviceId: string; levelId: string }
   | { type: 'booking/startFromLook'; lookId: string }
   | { type: 'booking/reset' }
   | { type: 'orders/add'; order: Order }
@@ -94,13 +98,15 @@ export function reducer(state: State, action: Action): State {
       // A style picked on Book Tailor becomes the booking's item (unless it is already in the cart).
       if (sid && offered && !(quantities[sid] > 0)) quantities = { [sid]: 1 };
       if (same && quantities === b.quantities) return state;
-      return { ...state, booking: { ...b, boutiqueId: action.boutiqueId, quantities } };
+      return { ...state, booking: { ...b, boutiqueId: action.boutiqueId, quantities, designs: same ? b.designs : {} } };
     }
     case 'booking/setQty':
       return {
         ...state,
         booking: { ...b, quantities: { ...b.quantities, [action.serviceId]: Math.max(0, Math.min(20, action.qty)) } },
       };
+    case 'booking/setDesign':
+      return { ...state, booking: { ...b, designs: { ...b.designs, [action.serviceId]: action.levelId } } };
     case 'booking/startFromLook': {
       const look = findLook(action.lookId);
       if (!look) return state;

@@ -13,6 +13,8 @@ export type AppTextProps = TextProps & {
   lineHeight?: number;
   letterSpacing?: number;
   family?: 'sans' | 'script' | 'serif';
+  /** Italic serif (Lora Italic) — quotes and taglines. */
+  italic?: boolean;
   strike?: boolean;
   underline?: boolean;
 };
@@ -23,6 +25,14 @@ const weightToFamily: Record<FontWeight, string> = {
   semibold: fontFamilies.semibold,
   bold: fontFamilies.bold,
   extrabold: fontFamilies.extrabold,
+};
+
+const SERIF: Record<FontWeight, string> = {
+  regular: fontFamilies.serifMedium,
+  medium: fontFamilies.serifMedium,
+  semibold: fontFamilies.serifSemibold,
+  bold: fontFamilies.serifBold,
+  extrabold: fontFamilies.serifBold,
 };
 
 function resolveColor(color: AppTextProps['color']) {
@@ -39,6 +49,7 @@ export function AppText({
   lineHeight,
   letterSpacing,
   family = 'sans',
+  italic,
   strike,
   underline,
   style,
@@ -50,9 +61,9 @@ export function AppText({
     family === 'script'
       ? fontFamilies.script
       : family === 'serif'
-        ? weight === 'medium' || weight === 'regular'
-          ? fontFamilies.serifMedium
-          : fontFamilies.serifSemibold
+        ? italic
+          ? fontFamilies.serifItalic
+          : SERIF[weight]
         : weightToFamily[weight];
 
   return (

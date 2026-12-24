@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
 import { MEASURED_AT_VISIT_NOTE, SPEED_OPTIONS } from '../../../data/booking';
@@ -36,7 +37,7 @@ export function BookReviewScreen() {
   };
 
   const footer = (
-    <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · pay later`} value="Free">
+    <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · ${ADVANCE_PCT}% after measurements`} value="Free">
       <PillButton fullWidth size="lg" icon="check" onClick={confirm} style={{ boxSizing: 'border-box' }}>
         Confirm booking
       </PillButton>
@@ -116,7 +117,7 @@ export function BookReviewScreen() {
         icon="shieldCheck"
         className="fu d5"
         style={{ margin: `12px ${app.brand.gutter}px 0` }}
-        message="Booking is free. Your tailor measures you at the home visit, then shares the final bill — pay only then."
+        message={`Booking is free. Your tailor measures you at the home visit and shares the final bill — pay ${ADVANCE_PCT}% then, the rest at delivery.`}
       />
     </AppScreen>
   );

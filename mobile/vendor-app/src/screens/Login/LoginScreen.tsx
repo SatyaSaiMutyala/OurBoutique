@@ -6,6 +6,7 @@ import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
 import { NumericKeypad, PhoneNumberField, useKeypadInput } from '../../components/auth';
 import { authConfig, authDemo } from '../../data/auth';
+import { PLATFORM_SETTINGS } from '../../contract';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 
@@ -27,7 +28,7 @@ export default function LoginScreen({ navigation, route }: RootStackScreenProps<
   };
 
   const POLICY: Record<string, string> = {
-    Terms: 'Terms: a 15% commission per order (zero on your first 5) — payouts reach your bank every Monday.',
+    Terms: `Terms: a ${PLATFORM_SETTINGS.commissionPct}% commission per order (zero on your first 5) — earnings go to your wallet; withdraw up to ${PLATFORM_SETTINGS.withdrawalsPerWeek}× a week.`,
     'Privacy Policy': "Privacy: customers' numbers stay masked — you see only their visit address and visit code.",
   };
   const showPolicy = (name: string) => showSnackbar({ message: POLICY[name] ?? name, type: 'info' });

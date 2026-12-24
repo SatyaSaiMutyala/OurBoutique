@@ -8,7 +8,7 @@ import { useSnackbar } from '../../components/feedback';
 import { StoreMenuRow, StoreStats, VerifiedTick } from '../../components/store';
 import { partner } from '../../data/partner';
 import { storeMenuGroups, storeStats, type StoreMenuItem } from '../../data/store';
-import { usePartner } from '../../store';
+import { usePartner, useProducts } from '../../store';
 import { callPartnerSupport } from '../../utils/support';
 import { Routes } from '../../navigation/routes';
 import type { MainTabScreenProps } from '../../navigation/types';
@@ -18,13 +18,22 @@ import { StoreHero } from './components/StoreHero';
 export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { servicesSummary } = usePartner();
+  const { servicesSummary, gallery } = usePartner();
+  const { products, liveCount } = useProducts();
+  /** Rows whose subtitle follows what the partner changes in the app. */
+  const live: Partial<Record<StoreMenuItem['key'], string>> = {
+    prices: servicesSummary,
+    products: `${liveCount} of ${products.length} on sale`,
+    gallery: `${gallery.length} photos`,
+  };
 
   const onMenu = useCallback(
     (item: StoreMenuItem) => {
       switch (item.key) {
         case 'prices':
           return navigation.navigate(Routes.PricesBank, { mode: 'manage' });
+        case 'products':
+          return navigation.navigate(Routes.MyProducts);
         case 'kyc':
           return navigation.navigate(Routes.KycDocuments, { mode: 'manage' });
         case 'gallery':
@@ -61,7 +70,7 @@ export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>)
               <FadeInUp key={item.key} index={index}>
                 <StoreMenuRow
                   title={item.title}
-                  subtitle={item.key === 'prices' ? servicesSummary : item.subtitle}
+                  subtitle={live[item.key] ?? item.subtitle}
                   icon={item.icon}
                   danger={item.danger}
                   divider={i > 0}

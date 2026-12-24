@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../../contract';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
@@ -26,7 +27,7 @@ export function PhoneStep({ initialPhone, onSubmit, onBack }: Props) {
   };
 
   const POLICY: Record<string, string> = {
-    Terms: 'Terms: booking is free — you pay only after the tailor measures you, and can cancel any time before pickup.',
+    Terms: `Terms: booking is free — you pay ${ADVANCE_PCT}% after the tailor measures you and the rest at delivery, and can cancel any time before the visit.`,
     'Privacy Policy': 'Privacy: your number is never shared — tailors only see your visit code and address.',
   };
   const showPolicy = (name: string) => showInfo(POLICY[name] ?? name);

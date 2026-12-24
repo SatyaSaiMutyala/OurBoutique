@@ -1,5 +1,19 @@
 import { useCallback, useMemo } from 'react';
-import { nextStatus, orderIdFor, profileMeasurements, visitCodeFor, type CustomerStage, type OrderEvent } from '../contract';
+import {
+  PLATFORM_SETTINGS,
+  canConfirmDelivery,
+  canPayBalance,
+  defaultDesignLevel,
+  designLevelsOfItem,
+  nextStatus,
+  orderIdFor,
+  piecePrice,
+  profileMeasurements,
+  rateCardOf,
+  visitCodeFor,
+  type CustomerStage,
+  type OrderEvent,
+} from '../contract';
 import { FULL_SLOTS, REFERENCE_PHOTOS, VISIT_DAYS, VISIT_SLOTS } from '../data/booking';
 import { findBoutique } from '../data/boutiques';
 import { findCoupon } from '../data/coupons';
@@ -7,7 +21,7 @@ import { findLook } from '../data/looks';
 import { visitAddressText } from '../data/user';
 import type { Address, Boutique, Coupon, Order } from '../types/models';
 import { customerStage } from '../utils/orders';
-import { couponDiscount, quote, type CartLine, type Quote } from '../utils/pricing';
+import { couponDiscount, designsLabel, hasQuoteAtVisit, quote, type CartLine, type Quote } from '../utils/pricing';
 import { useStore } from './context';
 import { useAddresses } from './shopHooks';
 import type { BookingDraft } from './state';
@@ -53,7 +67,7 @@ export function useOrders() {
     [dispatch, orders],
   );
 
-  /** Customer pays the full final bill (after the tailor measured at home) → fabric collected. */
+  /** Customer pays the advance of the final bill (after the tailor measured at home) → fabric collected. */
   const payOrder = useCallback(
     (id: string, methodLabel: string) =>
       apply(id, { type: 'customerPay' }, { paidOn: nowLabel(), paidWith: methodLabel, transactionId: `T${Date.now()}` }),
@@ -61,7 +75,27 @@ export function useOrders() {
   );
 
   /**
-   * Customer received the outfit — confirm delivery and rate (no payment here).
+   * The balance, while the order is out for delivery: paid online now, or cash to the delivery
+   * partner (only when the admin allows cash). Returns false when not allowed.
+   */
+  const payBalance = useCallback(
+    (id: string, methodLabel: string, method: 'online' | 'cash' = 'online') => {
+      const order = orders.find(o => o.id === id);
+      if (!order || !canPayBalance(order.status) || order.balance?.paidOn) return false;
+      if (method === 'cash' && !PLATFORM_SETTINGS.cashOnDelivery) return false;
+      dispatch({
+        type: 'orders/patch',
+        id,
+        patch: { balance: method === 'cash' ? { method } : { method, paidOn: nowLabel(), paidWith: methodLabel } },
+      });
+      return true;
+    },
+    [dispatch, orders],
+  );
+
+  /**
+   * Customer received the outfit — confirm delivery and rate. Needs the balance settled first
+   * (paid online, or cash chosen — then it is marked paid as she hands it over).
    * Rating an order that is already delivered only updates the rating/review.
    */
   const confirmDelivery = useCallback(
@@ -71,7 +105,9 @@ export function useOrders() {
         dispatch({ type: 'orders/patch', id, patch: { rating, review } });
         return true;
       }
-      return apply(id, { type: 'customerConfirmDelivery' }, { deliveredOn: 'Today', rating, review });
+      if (!order || !canConfirmDelivery(order.status, !!order.balance)) return false;
+      const balance = order.balance?.method === 'cash' ? { ...order.balance, paidOn: nowLabel(), paidWith: 'Cash' } : order.balance;
+      return apply(id, { type: 'customerConfirmDelivery' }, { deliveredOn: 'Today', rating, review, balance });
     },
     [apply, dispatch, orders],
   );
@@ -105,7 +141,7 @@ export function useOrders() {
     return orders[0];
   }, [orders]);
 
-  return { orders, getOrder, spotlight, payOrder, confirmDelivery, cancelOrder, rescheduleVisit };
+  return { orders, getOrder, spotlight, payOrder, payBalance, confirmDelivery, cancelOrder, rescheduleVisit };
 }
 
 /** The home visit can be moved until the tailor has visited (booking requested or accepted). */
@@ -138,6 +174,10 @@ export type BookingSummary = {
   peopleLabel: string;
   /** "As per reference photo" or "Design discussed at home visit". */
   designLabel: string;
+  /** Design levels picked ("Medium Design"). */
+  designLevelsLabel: string;
+  /** A custom / bridal design is priced by the tailor at the visit (the estimate excludes it). */
+  quoteAtVisit: boolean;
   /** Selected reference photo (look, upload or example), if any. */
   referenceImage: string | null;
   /** Saved address the tailor visits (the default one until the customer changes it). */
@@ -157,8 +197,13 @@ export function useBooking() {
 
   const summary = useMemo<BookingSummary>(() => {
     const boutique = findBoutique(draft.boutiqueId) ?? findBoutique('sri-vani')!;
+    const card = rateCardOf(boutique.id);
     const cart: CartLine[] = boutique.services
-      .map(service => ({ service, qty: draft.quantities[service.id] ?? 0 }))
+      .map(service => {
+        const levelId = draft.designs[service.id] ?? defaultDesignLevel(service.id);
+        const design = designLevelsOfItem(service.id).find(l => l.id === levelId);
+        return { service, qty: draft.quantities[service.id] ?? 0, design, unit: piecePrice(card, service.id, design?.id) };
+      })
       .filter(l => l.qty > 0);
     const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
     const look = findLook(draft.referenceLookId);
@@ -176,6 +221,8 @@ export function useBooking() {
       visitLabel: `${VISIT_DAYS[draft.dayIndex].label} · ${VISIT_SLOTS[draft.slotIndex]}`,
       peopleLabel: state.user.name,
       designLabel: designLabelFor(referenceImage),
+      designLevelsLabel: designsLabel(cart),
+      quoteAtVisit: hasQuoteAtVisit(cart),
       referenceImage,
       address,
       visitAddress: address ? visitAddressText(address) : '',
@@ -201,7 +248,7 @@ export function useBooking() {
 
   /** Creates the booking request (FREE — nothing is charged now) and resets the draft. The boutique accepts it next. */
   const confirmBooking = useCallback((): Order => {
-    const { boutique, cart, quote: q, peopleLabel, designLabel, coupon, visitAddress } = summary;
+    const { boutique, cart, quote: q, peopleLabel, designLabel, designLevelsLabel, coupon, visitAddress } = summary;
     const id = orderIdFor(state.nextOrderNumber);
     const first = cart[0]?.service;
     const look = findLook(draft.referenceLookId);
@@ -209,7 +256,7 @@ export function useBooking() {
       id,
       item: q.customerLines[0].label,
       people: peopleLabel,
-      design: designLabel,
+      design: designLevelsLabel ? `${designLevelsLabel} · ${designLabel}` : designLabel,
       boutiqueId: boutique.id,
       image: draft.uploadedReference ?? look?.image ?? first?.image ?? boutique.image,
       status: 'request',
@@ -242,6 +289,8 @@ export function useBooking() {
     /** Visit address for this booking (a saved address id). */
     setAddress: useCallback((addressId: string) => dispatch({ type: 'booking/patch', patch: { addressId } }), [dispatch]),
     setQty: useCallback((serviceId: string, qty: number) => dispatch({ type: 'booking/setQty', serviceId, qty }), [dispatch]),
+    /** Design level for an item (Basic / Medium / Heavy / Custom). */
+    setDesign: useCallback((serviceId: string, levelId: string) => dispatch({ type: 'booking/setDesign', serviceId, levelId }), [dispatch]),
     startFromLook: useCallback((lookId: string) => dispatch({ type: 'booking/startFromLook', lookId }), [dispatch]),
     applyCoupon,
     removeCoupon: useCallback(() => dispatch({ type: 'booking/patch', patch: { couponCode: null } }), [dispatch]),

@@ -1,4 +1,4 @@
-# Render Blueprint — customer website (web/) as a static site.
+# Render Blueprint — customer website (web/) and admin panel (admin/), each a static site.
 # Render dashboard → New → Blueprint → pick this GitHub repo. Render reads this file.
 services:
   - type: web
@@ -28,6 +28,47 @@ services:
       - path: /index.html
         name: Cache-Control
         value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+
+  # Admin panel (admin/). Static UI for now — sign-in is a demo until the backend exists.
+  - type: web
+    name: my-style-boutique-admin
+    runtime: static
+    rootDir: admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    # Only rebuild when the admin panel (or the shared order contract) changes.
+    buildFilter:
+      paths:
+        - admin/**
+        - shared/**
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+    routes:
+      # Single-page app: every path (/orders/MB1024, /settings, …) serves index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      # Keep the admin out of search engines.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
       - path: /*
         name: X-Content-Type-Options
         value: nosniff

@@ -1,7 +1,8 @@
 import { ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, createStyles } from '../../theme';
-import { AppText, Button, PressableScale } from '../../components/common';
+import { brand, colors, createStyles } from '../../theme';
+import { PillButton } from '../../components/brand';
+import { AppText, PressableScale } from '../../components/common';
 import { ResponsiveContainer } from '../../components/layout';
 import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
@@ -22,7 +23,7 @@ export default function SplashScreen({ navigation }: RootStackScreenProps<'Splas
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
       <ScrollView
         style={styles.root}
         contentContainerStyle={styles.content}
@@ -38,11 +39,11 @@ export default function SplashScreen({ navigation }: RootStackScreenProps<'Splas
             </FadeInUp>
 
             <FadeInUp index={4} style={styles.actions}>
-              <Button title="Get Started" iconRight="chevronRight" onPress={goToLogin} />
+              <PillButton title="Get Started" size="lg" fullWidth shine onPress={goToLogin} />
               <PressableScale onPress={goToLogin} accessibilityLabel="Already have an account? Login" style={styles.loginLink}>
                 <AppText size={15} color="textBody" align="center">
                   Already have an account?{' '}
-                  <AppText size={15} weight="bold" color="primary">
+                  <AppText size={15} weight="bold" color={brand.magenta}>
                     Login
                   </AppText>
                 </AppText>
@@ -51,7 +52,7 @@ export default function SplashScreen({ navigation }: RootStackScreenProps<'Splas
                 onPress={() => showSnackbar({ message: 'The Partner app for tailors is coming soon', type: 'info' })}
                 accessibilityLabel="I’m a tailor, open the Partner app"
               >
-                <AppText size={13} weight="bold" color="primary" align="center">
+                <AppText size={13} weight="bold" color={brand.magenta} align="center">
                   I’m a tailor → Partner app
                 </AppText>
               </PressableScale>

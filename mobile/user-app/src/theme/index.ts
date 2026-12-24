@@ -1,5 +1,6 @@
 export { colors } from './colors';
 export type { ColorToken } from './colors';
+export { brand, brandGradients } from './brand';
 export { fontFamilies } from './typography';
 export type { FontWeight, FontFamilyToken } from './typography';
 export { gradients, angleToPoints } from './gradients';

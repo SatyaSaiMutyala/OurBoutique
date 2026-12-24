@@ -4,7 +4,7 @@ import { TABS, tabFor, type Tab } from '../tabs';
 import { app } from '../theme';
 
 /**
- * Bottom tab bar of the redesign: Home · Tailoring · Shop Dresses (always on a pink pill) · Boutiques · My Account.
+ * Bottom tab bar of the redesign: Home · Tailoring · Shop Now (always on a pink pill) · Boutiques · My Account.
  * Active tab = plum icon + label and an underline bar at the bottom edge.
  */
 export function BottomTabBar() {

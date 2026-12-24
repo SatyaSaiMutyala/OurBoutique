@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
-import { Button } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
-import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
+import { PillButton } from '../../components/brand';
+import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
+import { ADVANCE_PCT } from '../../contract';
 import { SuccessHero } from '../../components/orders';
 import { ratingDefaults, ratingLabels, ratingTags } from '../../data/payments';
 import { useAccount, useOrder, useOrders } from '../../store';
@@ -24,11 +25,11 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
   const [rating, setRating] = useState(ratingDefaults.rating);
   const [tags, setTags] = useState<number[]>(ratingDefaults.tags);
 
-  const goToTab = useCallback(
-    (screen: 'Orders' | 'Rewards') => navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs, params: { screen } }] }),
+  const leaveTo = useCallback(
+    (name: 'Orders' | 'Rewards') => navigation.reset({ index: 1, routes: [{ name: Routes.MainTabs, params: { screen: Routes.Account } }, { name }] }),
     [navigation],
   );
-  const goToOrders = useCallback(() => goToTab(Routes.Orders), [goToTab]);
+  const goToOrders = useCallback(() => leaveTo(Routes.Orders), [leaveTo]);
 
   // The order is complete — back leaves the flow instead of returning to "Confirm delivery".
   useEffect(() => {
@@ -52,50 +53,50 @@ export default function DeliveredRateScreen({ navigation, route }: RootStackScre
       rateOrder(order.id);
       addScratchCard(order.id);
     }
-    goToTab(then);
+    leaveTo(then);
     showSnackbar({ message: `Thanks for rating ${order.boutique}! Your scratch card is in Rewards`, type: 'success' });
   };
 
   return (
     <Screen
-      constrain={false}
+      gutter
+      contentStyle={styles.content}
+      header={<AppHeader title="Order delivered" subtitle={`Order #${order.id} · ${order.item}`} onBack={goToOrders} />}
       footer={
         <StickyFooter>
-          <Button title="Submit Rating" onPress={() => submit()} />
+          <PillButton title="Submit Rating" fullWidth size="lg" icon="star" onPress={() => submit()} />
         </StickyFooter>
       }
     >
       <SuccessHero
-        title="Order delivered"
+        title="Your outfit has arrived!"
         amount={formatINR(orderTotal(order))}
-        caption={`Order #${order.id} complete · paid after measurements`}
-        height={252}
+        caption={`Order #${order.id} complete · ${ADVANCE_PCT}% advance + ${order.balance?.method === 'cash' ? 'cash' : 'online'} balance`}
       />
-      <ResponsiveContainer>
-        <FadeInUp index={4}>
-          <RatingCard
-            avatar={order.boutiqueImage}
-            boutique={order.boutique}
-            rating={rating}
-            onRate={setRating}
-            label={ratingLabels[rating]}
-            tags={ratingTags}
-            selectedTags={tags}
-            onToggleTag={toggleTag}
-          />
-        </FadeInUp>
-        <FadeInUp index={5} style={styles.gap}>
-          <ScratchCardBanner
-            title="You won a scratch card!"
-            subtitle="Rate to unlock it"
-            onView={() => submit(Routes.Rewards)}
-          />
-        </FadeInUp>
-      </ResponsiveContainer>
+      <FadeInUp index={4} style={styles.gap}>
+        <RatingCard
+          avatar={order.boutiqueImage}
+          boutique={order.boutique}
+          rating={rating}
+          onRate={setRating}
+          label={ratingLabels[rating]}
+          tags={ratingTags}
+          selectedTags={tags}
+          onToggleTag={toggleTag}
+        />
+      </FadeInUp>
+      <FadeInUp index={5} style={styles.gap}>
+        <ScratchCardBanner
+          title="You won a scratch card!"
+          subtitle="Rate to unlock it"
+          onView={() => submit(Routes.Rewards)}
+        />
+      </FadeInUp>
     </Screen>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  gap: { marginTop: s(8) },
+  content: { paddingTop: s(14) },
+  gap: { marginTop: s(14) },
 }));

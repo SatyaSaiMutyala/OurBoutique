@@ -9,8 +9,16 @@ import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { STAGE_LABELS, formatINR, orderExtras, orderValue } from '../../utils';
 import { RequestHero } from './components';
+import { ADVANCE_PCT } from '../../contract';
+import type { VendorOrder } from '../../types/models';
 
 /** New order request (design 09): countdown, customer, visit & items, Reject / Accept. */
+/** "Basic Design" / "Custom / Bridal Design (quote at visit)" for every item. */
+function designLevels(order: VendorOrder) {
+  const names = order.items.map(i => (i.design ? `${i.design.name}${i.design.kind === 'quote' ? ' · you quote at visit' : ''}` : 'Basic Design'));
+  return [...new Set(names)].join(' + ');
+}
+
 export default function IncomingOrderScreen({ navigation, route }: RootStackScreenProps<'IncomingOrder'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
@@ -91,9 +99,10 @@ export default function IncomingOrderScreen({ navigation, route }: RootStackScre
       <Section animateIndex={3} padded={false} style={styles.details}>
         <KeyValueRow label="Home visit" value={`${order.visit.date} · ${order.visit.time}`} />
         <KeyValueRow label="Items" value={order.items.map(i => `${i.name} (${i.person})`).join(' + ')} />
+        <KeyValueRow label="Design level" value={designLevels(order)} />
         <KeyValueRow label="Design" value={order.design} />
         <KeyValueRow label="Measurements" value="Taken at home visit" />
-        <KeyValueRow label="Payment" value="After measurements · in app" valueColor="success" />
+        <KeyValueRow label="Payment" value={`${ADVANCE_PCT}% after measurements · rest at delivery`} valueColor="success" />
       </Section>
 
       {order.referencePhoto || order.note ? (

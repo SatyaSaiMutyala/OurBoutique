@@ -1,25 +1,18 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { View } from 'react-native';
+import { brand, createStyles } from '../../theme';
 import { AppText } from '../common';
 
-/** Design: caption at opacity .85 on the gradient header. */
-const WHITE_85 = colors.white85;
+export type StatCardProps = { value: string; label: string; tint?: string };
 
-export type StatCardProps = {
-  value: string;
-  label: string;
-  style?: StyleProp<ViewStyle>;
-};
-
-/** Translucent stat tile used inside gradient headers ("₹125 · Total won"). */
-export function StatCard({ value, label, style }: StatCardProps) {
+/** Soft lavender / pink stat tile ("₹125 · Total won") with a serif plum value. */
+export function StatCard({ value, label, tint = brand.lavenderCard }: StatCardProps) {
   const styles = useStyles();
   return (
-    <View style={[styles.card, style]} accessible accessibilityLabel={`${label}: ${value}`}>
-      <AppText size={22} weight="bold" color="white" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.card, { backgroundColor: tint }]}>
+      <AppText family="serif" size={21} lineHeight={28} weight="bold" color={brand.plum} align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
       </AppText>
-      <AppText size={12} color={WHITE_85} numberOfLines={1}>
+      <AppText size={12} color={brand.textMuted} align="center" numberOfLines={1}>
         {label}
       </AppText>
     </View>
@@ -27,5 +20,5 @@ export function StatCard({ value, label, style }: StatCardProps) {
 }
 
 const useStyles = createStyles(({ s }) => ({
-  card: { flex: 1, minWidth: 0, padding: s(12), borderRadius: s(14), backgroundColor: colors.overlayLight },
+  card: { flex: 1, minWidth: 0, paddingVertical: s(12), paddingHorizontal: s(10), borderRadius: s(14), borderWidth: 1, borderColor: brand.cardBorder },
 }));

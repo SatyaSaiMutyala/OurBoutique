@@ -1,16 +1,20 @@
 import { Box } from '@mui/material';
 import { Icon, type IconName } from '../../../components/common';
 import { brand, colors, fonts } from '../../../theme/tokens';
+import type { Order } from '../../../types/models';
+import { formatINR } from '../../../utils/format';
+import { orderSplit, type PaymentDue } from '../../../utils/orders';
 
 const BADGES: { icon: IconName; label: string }[] = [
   { icon: 'shieldCheck', label: 'Secure' },
   { icon: 'clock', label: 'Refund in 2 days' },
 ];
 
-type Props = { boutiqueName: string; amount: string; measuredOn?: string };
+type Props = { boutiqueName: string; amount: string; measuredOn?: string; due: PaymentDue; order: Order };
 
 /** "Paying Sri Vani Boutique ₹1,500" pink hero card (redesign). */
-export function PaymentHeader({ boutiqueName, amount, measuredOn }: Props) {
+export function PaymentHeader({ boutiqueName, amount, measuredOn, due, order }: Props) {
+  const { balance } = orderSplit(order);
   return (
     <Box
       className="fu"
@@ -33,7 +37,9 @@ export function PaymentHeader({ boutiqueName, amount, measuredOn }: Props) {
           {amount}
         </Box>
         <span style={{ fontSize: 13.5, color: colors.textBody }}>
-          Final bill after measurements{measuredOn ? ` on ${measuredOn}` : ''} · stitching starts right after
+          {due.kind === 'advance'
+            ? `${due.label} of the final bill${measuredOn ? ` (measured ${measuredOn})` : ''} · stitching starts right after · ${formatINR(balance)} at delivery`
+            : 'Balance of the final bill · your outfit is on the way'}
         </span>
       </Box>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

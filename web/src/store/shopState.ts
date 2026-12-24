@@ -3,7 +3,7 @@ import { addresses as SEED_ADDRESSES, savedPaymentMethods as SEED_PAYMENT_METHOD
 import type { Address } from '../types/models';
 
 /**
- * "Shop Dresses" + profile state shared by the desktop pages and the phone screens:
+ * "Shop Now" + profile state shared by the desktop pages and the phone screens:
  * bag, placed shop orders, saved dresses (wishlist), saved addresses and payment methods, notification preference.
  */
 export type ShopState = {
@@ -39,6 +39,7 @@ export type ShopAction =
   | { type: 'cart/clear' }
   /** `fromCart: false` = "Buy Now" order — the bag is left as it was. */
   | { type: 'orders/add'; order: ShopOrder; fromCart?: boolean }
+  | { type: 'orders/status'; id: string; status: ShopOrder['status'] }
   | { type: 'wishlist/toggle'; productId: string }
   | { type: 'savedBoutiques/toggle'; boutiqueId: string }
   | { type: 'addresses/set'; addresses: Address[] }
@@ -75,6 +76,8 @@ export function shopReducer(state: ShopState, action: ShopAction): ShopState {
         nextOrderNumber: state.nextOrderNumber + 1,
         cart: action.fromCart === false ? state.cart : [],
       };
+    case 'orders/status':
+      return { ...state, orders: state.orders.map(o => (o.id === action.id ? { ...o, status: action.status } : o)) };
     case 'wishlist/toggle':
       return {
         ...state,

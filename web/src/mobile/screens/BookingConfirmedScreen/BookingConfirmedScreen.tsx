@@ -1,3 +1,4 @@
+import { ADVANCE_PCT } from '../../../contract';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from '../../../components/feedback';
 import { paths } from '../../../constants/routes';
@@ -86,7 +87,7 @@ export function BookingConfirmedScreen() {
     { label: 'Visit address', value: order.visit.address },
     { label: 'Design', value: order.design },
     { label: 'Estimated amount', value: formatINR(orderTotal(order)) },
-    { label: 'Payment', value: 'After measurements' },
+    { label: 'Payment', value: `${ADVANCE_PCT}% after measurements · rest at delivery` },
   ];
 
   return (
@@ -113,7 +114,7 @@ export function BookingConfirmedScreen() {
         icon="shieldCheck"
         className="fu d3"
         style={{ margin: `12px ${app.brand.gutter}px 0` }}
-        message="No payment now. The tailor takes your measurements at the visit, then you pay the final bill to start stitching."
+        message={`No payment now. The tailor takes your measurements at the visit, then you pay ${ADVANCE_PCT}% to start stitching and the rest at delivery.`}
       />
       <div style={{ padding: `0 ${app.brand.gutter}px` }}>
         <div

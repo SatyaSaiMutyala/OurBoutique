@@ -19,7 +19,7 @@ export type NavItem = {
   to: string;
   /** Extra paths that mark this item active. */
   match: string[];
-  /** Always shown on the pink pill (Shop Dresses — same as the app tab bar). */
+  /** Always shown on the pink pill (Shop Now — same as the app tab bar). */
   pill?: boolean;
 };
 
@@ -27,7 +27,7 @@ export type NavItem = {
 export const mainNav: NavItem[] = [
   { label: 'Home', to: paths.home, match: ['/festive', '/search'] },
   { label: 'Tailoring', to: paths.tailoring, match: ['/tailoring', '/book', '/orders', '/track'] },
-  { label: 'Shop Dresses', to: paths.shop, match: ['/shop', '/cart', '/checkout'], pill: true },
+  { label: 'Shop Now', to: paths.shop, match: ['/shop', '/cart', '/checkout'], pill: true },
   { label: 'Boutiques', to: paths.boutiques, match: ['/boutiques'] },
   { label: 'My Account', to: paths.account(), match: ['/account', '/saved', '/login'] },
 ];
@@ -40,7 +40,7 @@ export const footerColumns: FooterColumn[] = [
     title: 'Customers',
     links: [
       { label: 'Book a tailor', to: paths.tailoring },
-      { label: 'Shop dresses', to: paths.shop },
+      { label: 'Shop now', to: paths.shop },
       { label: 'My bag', to: paths.cart },
       { label: 'Saved dresses', to: paths.saved },
       { label: 'Track order', to: paths.trackLatest },

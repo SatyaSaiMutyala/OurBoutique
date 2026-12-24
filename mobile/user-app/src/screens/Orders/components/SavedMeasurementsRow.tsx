@@ -1,38 +1,41 @@
 import { View } from 'react-native';
-import { AppText, Icon, PressableScale } from '../../../components/common';
-import { colors, createStyles } from '../../../theme';
+import { AppText, IconTile, PressableScale } from '../../../components/common';
+import { brand, colors, createStyles } from '../../../theme';
 
-type Props = { title: string; subtitle: string; onView: () => void };
-
-/** "My measurements · View" strip under the orders list — read-only, taken by the tailor at the home visit. */
-export function SavedMeasurementsRow({ title, subtitle, onView }: Props) {
+/** "My measurements · View" lavender card under the orders list (read-only — taken by the tailor). */
+export function SavedMeasurementsRow({ subtitle, onView }: { subtitle: string; onView: () => void }) {
   const styles = useStyles();
   return (
-    <PressableScale onPress={onView} accessibilityRole="button" accessibilityLabel="View my measurements" style={styles.row}>
-      <Icon name="ruler" size={24} color="primary" strokeWidth={1.8} />
+    <View style={styles.card}>
+      <IconTile icon="ruler" size={42} radius={12} iconSize={21} tint={colors.white} iconColor={brand.plum} />
       <View style={styles.text}>
-        <AppText size={14.5} weight="bold" numberOfLines={1}>
-          {title}
+        <AppText size={14.5} weight="bold" color={brand.text} numberOfLines={1}>
+          My measurements
         </AppText>
-        <AppText size={12.5} color="textMuted" numberOfLines={1}>
+        <AppText size={12.5} color={brand.textMuted} numberOfLines={1}>
           {subtitle}
         </AppText>
       </View>
-      <AppText size={13} weight="bold" color="primary">
-        View
-      </AppText>
-    </PressableScale>
+      <PressableScale onPress={onView} accessibilityLabel="View my measurements" hitSlop={12}>
+        <AppText size={14} weight="semibold" color={brand.magenta}>
+          View
+        </AppText>
+      </PressableScale>
+    </View>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: s(12),
-    paddingVertical: s(14),
-    paddingHorizontal: s(16),
-    backgroundColor: colors.surface,
+    paddingVertical: s(12),
+    paddingHorizontal: s(14),
+    borderRadius: s(16),
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
+    backgroundColor: brand.lavenderCard,
   },
   text: { flex: 1, minWidth: 0 },
 }));

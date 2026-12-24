@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { createStyles } from '../../theme';
-import { AppText, Section } from '../../components/common';
+import { AppText, Section, TextField } from '../../components/common';
+import { ADVANCE_PCT } from '../../contract';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { ActionButton } from '../../components/orders';
@@ -13,8 +14,10 @@ import type { FabricDetails, VendorOrder } from '../../types/models';
 import {
   STAGE_LABELS,
   blankDrafts,
-  customerPaysOf,
+  digitsOnly,
   formatINR,
+  needsQuote,
+  quoteOf,
   isDraftComplete,
   measurementError,
   toPersonMeasurement,
@@ -51,8 +54,8 @@ function clockTime(d: Date) {
 
 /**
  * At the home visit (after the visit code): take every person's measurements and collect the
- * fabric (design 12) → the measurements are stored on the order and the customer is asked to
- * pay in her app. Customers never enter measurements themselves.
+ * fabric (design 12), and price any custom / bridal design → the measurements are stored on the
+ * order and the customer is asked to pay the advance in her app. Customers never enter measurements themselves.
  */
 export default function CollectFabricScreen({ navigation, route }: RootStackScreenProps<'CollectFabric'>) {
   const styles = useStyles();
@@ -69,7 +72,11 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
   const complete = drafts.filter(isDraftComplete).length;
   const [visitTime] = useState(() => clockTime(new Date()));
   const photos = useMemo(() => [images.fabrics.pink, images.fabrics.blue], []);
-  const amount = formatINR(customerPaysOf(order));
+  // The tailor's price for each custom / bridal design ('' for the other items).
+  const [quotes, setQuotes] = useState<string[]>(() => order.items.map(() => ''));
+  const quoteItems = order.items.map((item, i) => ({ item, i })).filter(({ item }) => needsQuote(item));
+  // The bill with the quotes typed so far, so the caption shows the real advance.
+  const preview = quoteOf({ ...order, items: order.items.map((item, i) => (needsQuote(item) ? { ...item, price: item.price + Number(quotes[i] || 0) } : item)) });
 
   const cycle = (key: FieldKey) => setChoice(c => ({ ...c, [key]: (c[key] + 1) % options[key].length }));
   const setDraft = (i: number, draft: MeasurementDraft) => setDrafts(d => d.map((old, j) => (j === i ? draft : old)));
@@ -78,6 +85,11 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
     if (submitted.current) return;
     if (order.measurements) {
       showSnackbar({ message: `Measurements already submitted · order is ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
+      return;
+    }
+    const missingQuote = quoteItems.find(({ i }) => !(Number(quotes[i]) > 0));
+    if (missingQuote) {
+      showSnackbar({ message: `Enter your price for ${missingQuote.item.person}’s custom design`, type: 'error' });
       return;
     }
     const error = measurementError(drafts);
@@ -92,14 +104,14 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
       lining: options.lining[choice.lining],
       photos,
     };
-    if (!submitMeasurements(order.id, fabric, drafts.map(toPersonMeasurement))) {
+    if (!submitMeasurements(order.id, fabric, drafts.map(toPersonMeasurement), quotes.map(q => Number(q) || 0))) {
       showSnackbar({ message: `Measurements can’t be submitted · order is ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
       return;
     }
     submitted.current = true;
     // Back to the order this visit started from (no duplicate order screen on the stack).
     navigation.popTo(Routes.OrderDetails, { orderId: order.id });
-    showSnackbar({ message: `Payment request sent to ${firstName}`, type: 'info' });
+    showSnackbar({ message: `Advance request of ${formatINR(preview.advance)} sent to ${firstName}`, type: 'info' });
   };
 
   return (
@@ -107,9 +119,9 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
       header={<GradientHeader title="Measurements & fabric" subtitle={`#${order.id} · customer sees this live`} />}
       footer={
         <StickyFooter>
-          <ActionButton title="Submit & Request Payment" tone="purple" onPress={submit} />
+          <ActionButton title="Submit & Request Advance" tone="purple" onPress={submit} />
           <AppText size={12} color="textMuted" align="center" style={styles.caption}>
-            {`${firstName} pays ${amount} in her app, then you start stitching`}
+            {`${firstName} pays ${ADVANCE_PCT}% (${formatINR(preview.advance)}) in her app, then you start stitching · rest ${formatINR(preview.balance)} at delivery`}
           </AppText>
         </StickyFooter>
       }
@@ -137,6 +149,26 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
         ))}
       </Section>
 
+      {quoteItems.length ? (
+        <Section title="Custom design price" animateIndex={3} contentStyle={styles.quotes}>
+          <AppText size={12.5} color="textMuted">
+            Added to the starting price. Agree it with {firstName} before you submit.
+          </AppText>
+          {quoteItems.map(({ item, i }) => (
+            <TextField
+              key={`quote-${i}`}
+              label={`${item.name} · ${item.person} · ${item.design?.name ?? 'Custom design'} (₹)`}
+              accessibilityLabel={`Custom design price for ${item.person}`}
+              placeholder="1500"
+              value={quotes[i]}
+              onChangeText={text => setQuotes(q => q.map((old, j) => (j === i ? digitsOnly(text).slice(0, 5) : old)))}
+              keyboardType="number-pad"
+              maxLength={5}
+            />
+          ))}
+        </Section>
+      ) : null}
+
       <VisitStamp visitCode={order.visit.code} tailorId={partner.partnerId} time={visitTime} />
     </Screen>
   );
@@ -144,4 +176,5 @@ export default function CollectFabricScreen({ navigation, route }: RootStackScre
 
 const useStyles = createStyles(({ s }) => ({
   caption: { marginTop: s(8) },
+  quotes: { gap: s(10) },
 }));

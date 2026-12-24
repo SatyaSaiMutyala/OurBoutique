@@ -303,7 +303,7 @@ export function ProductScreen() {
           <p style={{ margin: 0, fontFamily: app.fonts.sans, fontSize: 14, color: app.brand.textMuted }}>It may have sold out. Have a look at our other dresses.</p>
           <PillButton to={paths.shopCategory('all')}>Browse dresses</PillButton>
           <Link to={paths.shop} style={{ fontFamily: app.fonts.sans, fontSize: 14, color: app.brand.magenta }}>
-            Back to Shop Dresses
+            Back to Shop
           </Link>
         </div>
       </AppScreen>

@@ -13,6 +13,8 @@ import { DEMO_CUSTOMER_CONFIRMS_AFTER_MS, DEMO_CUSTOMER_PAYS_AFTER_MS, MEASUREME
 
 jest.useFakeTimers();
 
+const launchImageLibrary = jest.mocked(jest.requireMock('react-native-image-picker').launchImageLibrary);
+
 /** Presses the last (top-most screen) element matching an accessibility label or text. */
 async function tap(matcher: string | RegExp) {
   const byLabel = screen.queryAllByLabelText(matcher);
@@ -66,9 +68,9 @@ describe('order lifecycle, stage by stage', () => {
     await tap('Verify & Collect Fabric');
     await fillMeasurements('Priya', ['36', '30', '38', '14', '10', '16', '14', '6']);
     await fillMeasurements('Amma', ['38', '32', '40', '15', '11', '17', '15', '7']);
-    await tap('Submit & Request Payment');
-    seen('Payment request sent to Priya');
-    seen('Waiting for payment');
+    await tap('Submit & Request Advance');
+    seen('Advance request of ₹600 sent to Priya');
+    seen('Waiting for the advance');
     await tap('Remind Priya');
     seen('Payment reminder sent to Priya');
     // Back on the SAME order screen (no second copy stacked on top): one "back" reaches Home.
@@ -85,27 +87,29 @@ describe('order lifecycle, stage by stage', () => {
     await settle();
     expect(count('Update Stage')).toBe(1);
     seen('Fabric collected');
-    seen('Paid in app');
+    seen('Advance ₹600 paid');
+    seen('Balance at delivery');
 
     // Work stages, one at a time
     await saveStage(/^Cutting, /, /^Cutting · due/);
     await saveStage(/^Stitching, /, /^Stitching · due/);
     await saveStage(/^Quality check & finishing, /, /^Quality check · due/);
 
-    // Ready → handover (nothing to collect) → customer confirms
+    // Ready → handover (the ₹900 balance online, in her app) → customer pays & confirms
     await tap('Update Stage');
     await tap(/^Ready for delivery, /);
     await tap('Mark Ready for Delivery');
     seen('Delivery handover');
-    seen(/Paid in app after measurements/);
+    seen('40% advance ₹600 paid in app ✓');
     await tap(/ironed/);
     await tap('Leftover fabric packed');
     await tap('Invoice printed');
     await tap('Request Customer Confirmation');
-    seen(/Waiting for Priya to confirm/);
+    seen('Waiting for Priya to pay ₹900 & confirm…');
     await wait(DEMO_CUSTOMER_CONFIRMS_AFTER_MS);
     await settle();
     seen('Order delivered!');
+    seen('+₹1,275'); // paid online: the whole earning goes to the wallet
     seen('+₹1,275');
     await tap('Back to Home');
 
@@ -186,19 +190,21 @@ describe('navigation from lists and shortcuts', () => {
 
   it('Store menu: prices, gallery, KYC and logout', async () => {
     const view = await renderApp(tabState('Store'));
-    seen('5 styles · 3 extras');
+    seen('9 items · 10 design charges');
 
     await tap('Services & prices');
     seen('Customers see these prices');
     await tap('Toggle Gown');
     await tap('Save prices');
     seen('Prices saved · customers see them now');
-    seen('4 styles · 3 extras');
+    seen('8 items · 10 design charges');
 
     await tap('Shop gallery');
     seen('12 photos · visible to customers');
+    launchImageLibrary.mockResolvedValueOnce({ assets: [{ uri: 'file:///trial-room.jpg' }] });
     await tap('Add photos');
-    seen(/Adding photos comes with the live app/);
+    seen('Photo added to your gallery');
+    seen('13 photos · visible to customers');
     await tap('Back');
 
     await tap('KYC & documents');

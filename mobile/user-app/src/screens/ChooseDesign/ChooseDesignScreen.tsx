@@ -1,23 +1,26 @@
 import { View } from 'react-native';
-import { AppText, Button, InfoBanner, Section, TextField } from '../../components/common';
-import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
+import { FadeIn } from '../../components/animations';
+import { DesignLevelPicker, PillChip } from '../../components/booking';
+import { BrandStepper, PillButton, TAILOR_STEPS } from '../../components/brand';
+import { AppText, InfoBanner, Section, TextField } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
-import { PillChip, StepProgress } from '../../components/booking';
-import { getBoutique } from '../../data';
-import { BOOKING_STEPS, instructionChips, measuredAtVisitNote, referencePhotos } from '../../data/booking';
+import { AppHeader, Screen, StickyFooter } from '../../components/layout';
+import { instructionChips, measuredAtVisitNote, referencePhotos } from '../../data/booking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { designLabel, useBooking } from '../../store';
+import { UPLOADED_PHOTO, useBooking } from '../../store';
+import { rateCardOf } from '../../contract';
 import { createStyles } from '../../theme';
+import { pickPhotos } from '../../utils/pickPhotos';
 import { ReferencePhotoRow } from './components/ReferencePhotoRow';
-import { FadeIn } from '../../components/animations';
 
+/** Step 2 of the tailoring flow · Choose Design — reference photo and tailor notes (no measurements). */
 export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<'ChooseDesign'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { draft, summary, updateDesign } = useBooking();
-  const { referencePhoto: photo, instructions, addedChips } = draft.design;
-  const boutique = getBoutique(draft.boutiqueId);
+  const { draft, summary, updateDesign, setDesignLevel } = useBooking();
+  const { referencePhoto, uploadedPhoto, instructions, addedChips } = draft.design;
+  const { boutiqueId } = draft;
 
   const toggleChip = (chip: string) => {
     if (addedChips.includes(chip)) {
@@ -34,77 +37,98 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
     });
   };
 
-  const comingSoon = (what: string) => showSnackbar({ message: `${what} is coming soon`, type: 'info' });
+  const upload = async () => {
+    const { uris, error } = await pickPhotos();
+    if (error) showSnackbar({ message: error, type: 'error' });
+    else if (uris[0]) updateDesign({ uploadedPhoto: uris[0], referencePhoto: UPLOADED_PHOTO });
+  };
 
-  // Reached from Home's "Upload design" with an emptied cart → pick services first.
   const onNext = () => {
     if (summary.count === 0) {
       showSnackbar({ message: 'Add at least one service to continue', type: 'error' });
-      navigation.navigate(Routes.BoutiqueDetail, { boutiqueId: boutique.id });
+      navigation.navigate(Routes.BoutiqueDetail, { boutiqueId, tab: 'Services' });
       return;
     }
     navigation.navigate(Routes.ScheduleVisit);
   };
 
-  const header = (
-    <>
-      <GradientHeader
-        title="Choose design"
-        subtitle={`Step ${BOOKING_STEPS.design} of ${BOOKING_STEPS.total} · ${summary.itemsLabel || 'your outfit'} · ${boutique.name}`}
-      />
-      <FadeIn>
-        <StepProgress step={BOOKING_STEPS.design} total={BOOKING_STEPS.total} />
-      </FadeIn>
-    </>
-  );
-
-  const footer = (
-    <StickyFooter>
-      <Button title="Next: Schedule Visit" onPress={onNext} />
-    </StickyFooter>
-  );
+  const { count, lines } = summary;
+  const card = rateCardOf(boutiqueId);
+  const noun = lines.length === 1 ? `${lines[0].service.name.toLowerCase()}${count === 1 ? '' : 's'}` : 'items';
+  const forWhom = count === 2 ? `both ${noun}` : `${count} ${noun}`;
+  const photos = [
+    ...(uploadedPhoto ? [{ id: UPLOADED_PHOTO, image: { uri: uploadedPhoto }, label: 'Your uploaded photo' }] : []),
+    ...referencePhotos.map((p, i) => ({ ...p, label: `Reference photo ${i + 1}` })),
+  ];
 
   return (
-    <Screen header={header} footer={footer}>
+    <Screen
+      gutter
+      header={<AppHeader title="Choose Design" subtitle={`Step 2 of 3 · for ${forWhom}`} />}
+      footer={
+        <StickyFooter>
+          <PillButton title="Next: Book Appointment" fullWidth size="lg" onPress={onNext} />
+        </StickyFooter>
+      }
+    >
       <FadeIn>
-        <InfoBanner tone="tip" icon="ruler" message={`${measuredAtVisitNote} — nothing to measure now.`} />
+        <View style={styles.steps}>
+          <BrandStepper steps={TAILOR_STEPS} active={1} />
+        </View>
+        <InfoBanner tone="tip" icon="ruler" message={`${measuredAtVisitNote}.`} style={styles.banner} />
       </FadeIn>
+
+      <Section title="Design level" first>
+        {lines.map((line, i) => (
+          <View key={line.service.id} style={i > 0 && styles.levelGap}>
+            {lines.length > 1 && (
+              <AppText size={13} weight="semibold" color="textMuted" style={styles.levelFor}>
+                {line.service.name}
+              </AppText>
+            )}
+            <DesignLevelPicker
+              itemName={line.service.name}
+              itemId={line.service.itemId}
+              serviceId={line.service.serviceId}
+              card={card}
+              value={line.level?.id}
+              onChange={levelId => setDesignLevel(line.service.id, levelId)}
+            />
+          </View>
+        ))}
+        {summary.quoteAtVisit && (
+          <InfoBanner tone="tip" icon="ruler" message="Custom / bridal work is priced by the tailor at the home visit — you approve it before paying the advance." style={styles.quote} />
+        )}
+      </Section>
 
       <Section
         title="Reference photo"
         actionLabel="Gallery"
-        onActionPress={() => navigation.popTo(Routes.BoutiqueDetail, { boutiqueId: boutique.id })}
-        first
+        actionAccessibilityLabel="Design gallery"
+        onActionPress={() => navigation.popTo(Routes.BoutiqueDetail, { boutiqueId, tab: 'Photos' })}
+        animateIndex={1}
       >
         <ReferencePhotoRow
-          photos={referencePhotos}
-          selectedId={photo}
-          onSelect={id => updateDesign({ referencePhoto: photo === id ? null : id })}
-          onUpload={() => comingSoon('Uploading your own photo')}
+          photos={photos}
+          selectedId={referencePhoto}
+          onSelect={id => updateDesign({ referencePhoto: referencePhoto === id ? null : id })}
+          onUpload={upload}
         />
-        <AppText size={12.5} color="textMuted" style={styles.designNote}>
-          {`Design: ${designLabel(draft.design)}${photo ? '' : ' · tap a photo to share your style'}`}
-        </AppText>
       </Section>
 
-      <Section title="Instructions for tailor" animateIndex={1}>
+      <Section title="Instructions for tailor" animateIndex={2}>
         <TextField
           value={instructions}
           onChangeText={text => updateDesign({ instructions: text })}
           multiline
+          maxLength={500}
           placeholder="Anything the tailor should know?"
           accessibilityLabel="Instructions for tailor"
           style={styles.textarea}
         />
         <View style={styles.chips}>
           {instructionChips.map(chip => (
-            <PillChip
-              key={chip}
-              label={`+ ${chip}`}
-              weight="regular"
-              selected={addedChips.includes(chip)}
-              onPress={() => toggleChip(chip)}
-            />
+            <PillChip key={chip} label={`+ ${chip}`} weight="regular" selected={addedChips.includes(chip)} onPress={() => toggleChip(chip)} />
           ))}
         </View>
       </Section>
@@ -113,14 +137,11 @@ export default function ChooseDesignScreen({ navigation }: RootStackScreenProps<
 }
 
 const useStyles = createStyles(({ s, fs, fonts }) => ({
-  textarea: {
-    borderRadius: s(12),
-    minHeight: s(62),
-    padding: s(12),
-    fontFamily: fonts.regular,
-    fontSize: fs(14),
-    lineHeight: fs(20),
-  },
-  designNote: { marginTop: s(10) },
+  steps: { marginHorizontal: s(6), marginBottom: s(12) },
+  banner: { marginBottom: s(12) },
+  textarea: { borderRadius: s(12), minHeight: s(62), padding: s(12), fontFamily: fonts.regular, fontSize: fs(14), lineHeight: fs(20) },
+  levelGap: { marginTop: s(12) },
+  levelFor: { marginBottom: s(6) },
+  quote: { marginTop: s(10) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: s(6), marginTop: s(8) },
 }));

@@ -5,7 +5,7 @@ import { useCart } from '../../../store';
 import { brand, colors } from '../../../theme/tokens';
 import { cardTitle } from './panelStyles';
 
-/** Account overview "My Bag" card: peach band · bag thumbnails · count & total · View Bag / Shop Dresses. */
+/** Account overview "My Bag" card: peach band · bag thumbnails · count & total · View Bag / Shop Now. */
 export function MyBagCard({ className = 'fu d4' }: { className?: string }) {
   const { items, count, total } = useCart();
   const empty = items.length === 0;
@@ -62,7 +62,7 @@ export function MyBagCard({ className = 'fu d4' }: { className?: string }) {
         </span>
       )}
       {empty ? (
-        <PillButton to={paths.shop}>Shop Dresses</PillButton>
+        <PillButton to={paths.shop}>Shop Now</PillButton>
       ) : (
         <PillButton to={paths.cart} ariaLabel="View my bag">
           View Bag

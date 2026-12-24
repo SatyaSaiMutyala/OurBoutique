@@ -1,5 +1,6 @@
 import { Card, Icon, type IconName } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
+import { ADVANCE_PCT } from '../../../contract';
 import { brand, colors } from '../../../theme/tokens';
 
 type Step = { icon: IconName; title: string; text: string; tint: string; tone: string };
@@ -15,14 +16,14 @@ const STEPS: Step[] = [
   },
   {
     icon: 'wallet',
-    title: 'Pay in app, then stitching starts',
-    text: 'Pay the final bill in full here; stitching begins right after.',
+    title: `Pay ${ADVANCE_PCT}%, then stitching starts`,
+    text: `Pay ${ADVANCE_PCT}% of the final bill in the app; the rest at delivery, online or in cash.`,
     tint: colors.successTint,
     tone: colors.success,
   },
 ];
 
-/** "How payment works" — free booking → bill at the visit → pay in app. */
+/** "How payment works" — free booking → bill at the visit → advance in app, rest at delivery. */
 export function PaymentStepsCard() {
   return (
     <Card component="section" aria-labelledby="payment-steps-title" className="fu d2" sx={{ p: { xs: '18px 16px', sm: '18px 22px' } }}>

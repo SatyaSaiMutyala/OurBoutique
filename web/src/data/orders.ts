@@ -20,6 +20,7 @@ type SeedExtras = Pick<Order, 'design' | 'image' | 'bookedOn' | 'tailor'> &
       | 'outForDeliveryAt'
       | 'deliveryAgent'
       | 'deliveredOn'
+      | 'balance'
       | 'rating'
       | 'review'
     >
@@ -74,6 +75,7 @@ const EXTRAS: Record<string, SeedExtras> = {
     measuredOn: 'Fri, 14 Nov',
     paidOn: 'Fri, 14 Nov',
     paidWith: 'Google Pay',
+    balance: { method: 'online', paidOn: '18 Nov', paidWith: 'Google Pay' },
     deliveredOn: '18 Nov',
     rating: 5,
   },
@@ -85,6 +87,7 @@ const EXTRAS: Record<string, SeedExtras> = {
     measuredOn: 'Tue, 28 Oct',
     paidOn: 'Tue, 28 Oct',
     paidWith: 'PhonePe UPI',
+    balance: { method: 'cash', paidOn: '2 Nov', paidWith: 'Cash' },
     deliveredOn: '2 Nov',
     rating: 4,
   },
@@ -116,7 +119,7 @@ function toOrder(f: OrderFixture): Order {
 /**
  * Sample orders — built from the shared contract fixtures (same ids, boutiques, items, prices
  * and visit codes as the customer app), one per stage so the whole lifecycle can be demoed:
- *   MB1024 out for delivery (Track page) · MB1039 payment due (pay after measurements)
+ *   MB1024 out for delivery, balance due (Track page) · MB1039 advance due (after measurements)
  *   MB1031 visit scheduled · MB0987 / MB0921 delivered.
  */
 export const seedOrders: Order[] = CUSTOMER_ORDERS.map(toOrder);

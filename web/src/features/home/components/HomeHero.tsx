@@ -17,7 +17,7 @@ const Dot = () => <span style={{ color: brand.plum, margin: '0 8px' }}>•</span
 
 /**
  * Desktop hero (design 01, website scale): peach card · "Discover • Book • Shop" ·
- * serif "Your Complete Fashion Destination" · Book Tailor + Shop Dresses pills · model photo fading in on the right.
+ * serif "Your Complete Fashion Destination" · Book Tailor + Shop Now pills · model photo fading in on the right.
  */
 export function HomeHero() {
   return (
@@ -131,7 +131,7 @@ export function HomeHero() {
             Book Tailor
           </PillButton>
           <PillButton to={paths.shop} size="lg" variant="outline" style={{ padding: '0 24px 0 28px' }}>
-            Shop Dresses
+            Shop Now
           </PillButton>
         </div>
         <ul

@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		0932E2317D64BE0315BC8A19 /* Lora-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E5107FEAD60C98A87DC89652 /* Lora-SemiBold.ttf */; };
+		04FBFF6958A0630F883AC32B /* Lora-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4795F0DDB33F121CB9023F37 /* Lora-Italic.ttf */; };
+		D655284BDD6AFC35EECB90FD /* Lora-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 99BACF7CE1C35E0E2E72278E /* Lora-Bold.ttf */; };
 		0C80B921A6F3F58F76C31292 /* libPods-OurBoutiqueUser.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-OurBoutiqueUser.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		4AC48878121F32C0C3FFBC72 /* DMSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1B347B0668594E3DC5F944C9 /* DMSans-Medium.ttf */; };
@@ -41,6 +43,8 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = OurBoutiqueUser/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		B706538B81CD178FC97A8CC9 /* DMSans-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "DMSans-ExtraBold.ttf"; path = "../src/assets/fonts/DMSans-ExtraBold.ttf"; sourceTree = "<group>"; };
 		E5107FEAD60C98A87DC89652 /* Lora-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Lora-SemiBold.ttf"; path = "../src/assets/fonts/Lora-SemiBold.ttf"; sourceTree = "<group>"; };
+		4795F0DDB33F121CB9023F37 /* Lora-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Lora-Italic.ttf"; path = "../src/assets/fonts/Lora-Italic.ttf"; sourceTree = "<group>"; };
+		99BACF7CE1C35E0E2E72278E /* Lora-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Lora-Bold.ttf"; path = "../src/assets/fonts/Lora-Bold.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		FD95584B38938D7B8A18A12B /* DMSans-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "DMSans-SemiBold.ttf"; path = "../src/assets/fonts/DMSans-SemiBold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -129,6 +133,8 @@
 				1E96A1212291E5CA5003A91E /* GreatVibes-Regular.ttf */,
 				50A5316436B393B92F48E20C /* Lora-Medium.ttf */,
 				E5107FEAD60C98A87DC89652 /* Lora-SemiBold.ttf */,
+				4795F0DDB33F121CB9023F37 /* Lora-Italic.ttf */,
+				99BACF7CE1C35E0E2E72278E /* Lora-Bold.ttf */,
 			);
 			name = Fonts;
 			sourceTree = "<group>";
@@ -203,6 +209,8 @@
 				E34861233ED264EFD712DD25 /* GreatVibes-Regular.ttf in Resources */,
 				AE521E33418E77BA5C261252 /* Lora-Medium.ttf in Resources */,
 				0932E2317D64BE0315BC8A19 /* Lora-SemiBold.ttf in Resources */,
+				04FBFF6958A0630F883AC32B /* Lora-Italic.ttf in Resources */,
+				D655284BDD6AFC35EECB90FD /* Lora-Bold.ttf in Resources */,
 				4AFB554EA0A8F140372B0DAD /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -4,11 +4,11 @@ import { paths } from '../constants/routes';
 export type TabKey = 'home' | 'tailoring' | 'shop' | 'boutiques' | 'account';
 export type Tab = { key: TabKey; label: string; icon: IconName; to: string };
 
-/** Bottom tabs of the redesign (web/design/mobile-v2): Home · Tailoring · Shop Dresses · Boutiques · My Account. */
+/** Bottom tabs of the redesign (web/design/mobile-v2): Home · Tailoring · Shop Now · Boutiques · My Account. */
 export const TABS: Tab[] = [
   { key: 'home', label: 'Home', icon: 'homeFilled', to: paths.home },
   { key: 'tailoring', label: 'Tailoring', icon: 'scissors', to: paths.tailoring },
-  { key: 'shop', label: 'Shop Dresses', icon: 'bag', to: paths.shop },
+  { key: 'shop', label: 'Shop Now', icon: 'bag', to: paths.shop },
   { key: 'boutiques', label: 'Boutiques', icon: 'shopFront', to: paths.boutiques },
   { key: 'account', label: 'My Account', icon: 'user', to: paths.account() },
 ];

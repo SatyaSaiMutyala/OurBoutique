@@ -3,7 +3,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from '../navigation';
 import { SnackbarProvider } from '../components/feedback';
-import { AccountProvider, BookingProvider, OrdersProvider } from '../store';
+import { AccountProvider, BookingProvider, OrdersProvider, ShopProvider } from '../store';
 import { colors } from '../theme';
 
 const navTheme = {
@@ -27,9 +27,11 @@ export default function App({ initialState }: AppProps) {
           <AccountProvider>
             <OrdersProvider>
               <BookingProvider>
-                <NavigationContainer theme={navTheme} initialState={initialState}>
-                  <RootNavigator />
-                </NavigationContainer>
+                <ShopProvider>
+                  <NavigationContainer theme={navTheme} initialState={initialState}>
+                    <RootNavigator />
+                  </NavigationContainer>
+                </ShopProvider>
               </BookingProvider>
             </OrdersProvider>
           </AccountProvider>

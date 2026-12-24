@@ -5,7 +5,8 @@ import { brand, colors, fonts } from '../../../theme/tokens';
 import { findBoutique } from '../../../data/boutiques';
 import type { CustomerStage, Order } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
-import { customerStage, orderTotal, workProgress, workProgressLabel } from '../../../utils/orders';
+import { ADVANCE_PCT } from '../../../contract';
+import { customerStage, orderSplit, workProgress, workProgressLabel } from '../../../utils/orders';
 import { firstName, itemPhrase, telHref } from '../utils/copy';
 
 type Tone = { bg: string; border: string; icon: IconName; iconColor: string; motion: string };
@@ -48,11 +49,11 @@ function heroCopy(o: Order, onChat: () => void): HeroCopy {
         action: { label: `Call ${tailor}`, variant: 'outline', icon: 'phone', href: telHref(o.tailor.phone) },
       };
     case 'paymentDue': {
-      const total = formatINR(orderTotal(o));
+      const { advance, balance } = orderSplit(o);
       return {
-        title: `Measurements done — pay ${total}`,
-        text: `${tailor} confirmed your final bill. Stitching starts as soon as you pay.`,
-        action: { label: `Pay ${total}`, variant: 'purple', icon: 'arrowRight', to: paths.pay(o.id) },
+        title: `Measurements done — pay ${formatINR(advance)}`,
+        text: `${tailor} confirmed your final bill. Pay ${ADVANCE_PCT}% now and stitching starts; ${formatINR(balance)} at delivery.`,
+        action: { label: `Pay ${formatINR(advance)}`, variant: 'purple', icon: 'arrowRight', to: paths.pay(o.id) },
       };
     }
     case 'stitching': {
@@ -73,7 +74,13 @@ function heroCopy(o: Order, onChat: () => void): HeroCopy {
       const agent = o.deliveryAgent;
       return {
         title: agent ? `Arriving in ~${agent.etaMins} minutes` : 'Out for delivery',
-        text: `${agent?.name ?? 'Our delivery partner'} is bringing ${itemPhrase(o)} · we’ll ask you to check the fit`,
+        text: `${agent?.name ?? 'Our delivery partner'} is bringing ${itemPhrase(o)} · ${
+          o.balance
+            ? o.balance.method === 'cash'
+              ? `keep ${formatINR(orderSplit(o).balance)} cash ready`
+              : 'balance paid'
+            : `pay the ${formatINR(orderSplit(o).balance)} balance online or in cash`
+        }`,
         action: agent
           ? { label: `Call ${agent.name}`, variant: 'outline', icon: 'phone', href: telHref(agent.phone) }
           : undefined,

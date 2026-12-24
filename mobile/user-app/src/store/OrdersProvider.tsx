@@ -1,10 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSnackbar } from '../components/feedback';
-import { DEMO_PARTNER_ACCEPTS_AFTER_MS, NEXT_ORDER_NUMBER, nextStatus, type OrderEvent } from '../contract';
+import {
+  canConfirmDelivery,
+  canPayBalance,
+  DEMO_PARTNER_ACCEPTS_AFTER_MS,
+  NEXT_ORDER_NUMBER,
+  nextStatus,
+  PLATFORM_SETTINGS,
+  type BalanceMethod,
+  type OrderEvent,
+} from '../contract';
 import { seedOrders } from '../data/orders';
 import type { Order } from '../types/models';
 import { formatINR } from '../utils/format';
-import { orderTotal } from '../utils/orders';
+import { canReschedule, orderSplit } from '../utils/orders';
 import { buildBookingOrder, type BookingContext, type BookingDraft } from './bookingDraft';
 import { demoPartnerStep, demoVisitMeasurements } from './demo';
 
@@ -13,9 +22,16 @@ type OrdersContextValue = {
   getOrder: (id: string) => Order | undefined;
   /** Free booking — creates a `request` order from the draft. Returns the new id, or null for an empty cart. */
   createBooking: (draft: BookingDraft, context?: BookingContext) => string | null;
-  /** Customer pays the full bill after measurements (`customerPay` → fabricCollected). False if not allowed. */
-  payForOrder: (id: string) => boolean;
-  /** `customerConfirmDelivery` → delivered. False if not allowed. */
+  /** Customer pays the 40% advance after measurements (`customerPay` → fabricCollected). False if not allowed. */
+  payForOrder: (id: string, paidWith?: string) => boolean;
+  /**
+   * Settles the balance while out for delivery: `online` (paid now, `paidWith`) or `cash` to the
+   * delivery partner (only when the admin has cash on). False if not allowed.
+   */
+  payBalance: (id: string, method: BalanceMethod, paidWith?: string) => boolean;
+  /** Moves the home visit — only before the tailor has visited (request / accepted). False if not allowed. */
+  rescheduleVisit: (id: string, date: string, time: string) => boolean;
+  /** `customerConfirmDelivery` → delivered, once the balance is settled. False if not allowed. */
   confirmDelivery: (id: string) => boolean;
   /** `customerCancel` (while request / accepted) → cancelled. False if not allowed. */
   cancelOrder: (id: string) => boolean;
@@ -75,23 +91,56 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   );
 
   const payForOrder = useCallback(
-    (id: string) =>
+    (id: string, paidWith?: string) =>
       apply(id, { type: 'customerPay' }, () => ({
         paidOn: nowStamp(),
+        paidWith,
         transactionId: `T26${Date.now().toString().slice(-11)}`,
         readyBy: 'in 3–4 days',
       })) !== null,
     [apply],
   );
 
+  const payBalance = useCallback(
+    (id: string, method: BalanceMethod, paidWith?: string) => {
+      const order = ordersRef.current.find(o => o.id === id);
+      if (!order || order.balance || !canPayBalance(order.status)) return false;
+      if (method === 'cash' && !PLATFORM_SETTINGS.cashOnDelivery) return false;
+      const balance = method === 'online' ? { method, paidOn: nowStamp(), paidWith } : { method };
+      commit(ordersRef.current.map(o => (o.id === id ? { ...o, balance } : o)));
+      return true;
+    },
+    [commit],
+  );
+
   const confirmDelivery = useCallback(
-    (id: string) => apply(id, { type: 'customerConfirmDelivery' }, () => ({ deliveredOn: nowStamp() })) !== null,
+    (id: string) => {
+      const order = ordersRef.current.find(o => o.id === id);
+      if (!order || !canConfirmDelivery(order.status, Boolean(order.balance))) return false;
+      return (
+        apply(id, { type: 'customerConfirmDelivery' }, o => ({
+          deliveredOn: nowStamp(),
+          // Cash is handed over at the door — it counts as paid once delivery is confirmed.
+          balance: o.balance && o.balance.method === 'cash' ? { ...o.balance, paidOn: nowStamp(), paidWith: 'Cash' } : o.balance,
+        })) !== null
+      );
+    },
     [apply],
   );
 
   const cancelOrder = useCallback(
     (id: string) => apply(id, { type: 'customerCancel' }, () => ({ cancelledOn: nowStamp() })) !== null,
     [apply],
+  );
+
+  const rescheduleVisit = useCallback(
+    (id: string, date: string, time: string) => {
+      const order = ordersRef.current.find(o => o.id === id);
+      if (!order || !canReschedule(order)) return false;
+      commit(ordersRef.current.map(o => (o.id === id ? { ...o, visit: { ...o.visit, date, time } } : o)));
+      return true;
+    },
+    [commit],
   );
 
   const rateOrder = useCallback(
@@ -159,11 +208,14 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
           if (!updated) return;
           if (updated.status === 'awaitingPayment') {
             showSnackbar({
-              message: `${updated.tailor.name} took your measurements · pay ${formatINR(orderTotal(updated))} to start stitching`,
+              message: `${updated.tailor.name} took your measurements · pay the ${formatINR(orderSplit(updated).advance)} advance to start stitching`,
               type: 'success',
             });
           } else if (updated.status === 'outForDelivery') {
-            showSnackbar({ message: `#${updated.id} is out for delivery · arriving in ~20 mins`, type: 'success' });
+            showSnackbar({
+              message: `#${updated.id} is out for delivery · ${formatINR(orderSplit(updated).balance)} balance due`,
+              type: 'success',
+            });
           }
         }, step.afterMs),
       );
@@ -182,8 +234,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ orders, getOrder, createBooking, payForOrder, confirmDelivery, cancelOrder, rateOrder }),
-    [orders, getOrder, createBooking, payForOrder, confirmDelivery, cancelOrder, rateOrder],
+    () => ({ orders, getOrder, createBooking, payForOrder, payBalance, confirmDelivery, cancelOrder, rescheduleVisit, rateOrder }),
+    [orders, getOrder, createBooking, payForOrder, payBalance, confirmDelivery, cancelOrder, rescheduleVisit, rateOrder],
   );
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;

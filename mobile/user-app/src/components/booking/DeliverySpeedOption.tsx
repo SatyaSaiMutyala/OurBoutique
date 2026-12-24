@@ -1,6 +1,6 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText, IconTile, PressableScale, Radio } from '../common';
-import { colors, createStyles } from '../../theme';
+import { brand, createStyles } from '../../theme';
 import type { DeliverySpeed } from '../../data/booking';
 
 export type DeliverySpeedOptionProps = {
@@ -22,7 +22,7 @@ export function DeliverySpeedOption({ option, selected, onPress, divider = true,
       accessibilityRole="radio"
       accessibilityLabel={`${option.label}, ${option.subtitle}, ${option.price}`}
       accessibilityState={{ selected }}
-      style={[styles.row, divider && styles.divider, style]}
+      style={[styles.row, divider && styles.divider, selected && styles.selected, style]}
     >
       <IconTile
         size={40}
@@ -31,7 +31,7 @@ export function DeliverySpeedOption({ option, selected, onPress, divider = true,
         glyph={<AppText size={18}>{option.emoji}</AppText>}
       />
       <View style={styles.text}>
-        <AppText size={15} weight="bold">
+        <AppText size={15} weight="bold" color={brand.heading}>
           {option.label}
         </AppText>
         <AppText size={12.5} color="textMuted">
@@ -41,7 +41,7 @@ export function DeliverySpeedOption({ option, selected, onPress, divider = true,
       <AppText size={14} weight="bold" color={option.priceColor}>
         {option.price}
       </AppText>
-      <Radio selected={selected} />
+      <Radio selected={selected} color={brand.plum} />
     </PressableScale>
   );
 }
@@ -52,9 +52,9 @@ const useStyles = createStyles(({ s }) => ({
     alignItems: 'center',
     gap: s(14),
     paddingVertical: s(12),
-    paddingHorizontal: s(16),
-    backgroundColor: colors.surface,
+    paddingHorizontal: s(14),
   },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  divider: { borderTopWidth: 1, borderTopColor: brand.cardBorder },
+  selected: { backgroundColor: brand.pinkCard },
   text: { flex: 1 },
 }));

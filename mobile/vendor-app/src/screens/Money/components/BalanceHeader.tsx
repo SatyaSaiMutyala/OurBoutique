@@ -14,7 +14,7 @@ export type BalanceHeaderProps = {
   children?: ReactNode;
 };
 
-/** Gradient money header: available balance · Withdraw · auto payout line · earnings chart. */
+/** Gradient money header: wallet balance · Withdraw · withdrawals left this week · earnings chart. */
 export function BalanceHeader({ balance, payoutLine, onWithdraw, children }: BalanceHeaderProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -23,7 +23,7 @@ export function BalanceHeader({ balance, payoutLine, onWithdraw, children }: Bal
       <ResponsiveContainer>
         <FadeIn style={styles.balanceBlock}>
           <AppText size={13} color="white85">
-            Available balance
+            Wallet balance
           </AppText>
           <View style={styles.balanceRow}>
             <AppText size={36} weight="bold" color="white" numberOfLines={1} adjustsFontSizeToFit style={styles.balance}>

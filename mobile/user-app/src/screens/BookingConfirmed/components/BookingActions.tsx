@@ -1,27 +1,40 @@
-import { colors, createStyles } from '../../../theme';
-import { ActionTile, type IconName } from '../../../components/common';
-import { ResponsiveGrid } from '../../../components/layout';
-import { FadeInUp } from '../../../components/animations';
 import { View } from 'react-native';
+import { FadeInUp } from '../../../components/animations';
+import { AppText, IconTile, PressableScale, type IconName } from '../../../components/common';
+import { brand, createStyles } from '../../../theme';
 
-export type BookingAction = { key: string; label: string; icon: IconName; onPress: () => void };
+export type BookingAction = { key: string; label: string; accessibilityLabel?: string; icon: IconName; onPress: () => void };
 
-/** Share / Receipt / Add to calendar / Chat tiles under the receipt (design 12). */
+/** Share / Details / Add to calendar / Chat tiles under the receipt. */
 export function BookingActions({ actions }: { actions: BookingAction[] }) {
   const styles = useStyles();
   return (
     <View style={styles.root}>
-      <ResponsiveGrid columns={4}>
-        {actions.map((a, i) => (
-          <FadeInUp key={a.key} index={i + 1}>
-            <ActionTile label={a.label} icon={a.icon} onPress={a.onPress} tint="tintPink" iconColor="primary" />
-          </FadeInUp>
-        ))}
-      </ResponsiveGrid>
+      {actions.map((a, i) => (
+        <FadeInUp key={a.key} index={i + 1} style={styles.cell}>
+          <PressableScale onPress={a.onPress} accessibilityLabel={a.accessibilityLabel ?? a.label} style={styles.action}>
+            <IconTile icon={a.icon} size={50} radius={16} iconSize={24} tint={brand.chipTile} iconColor={brand.plum} />
+            <AppText size={12} weight="semibold" color={brand.text} align="center" lineHeight={14.4}>
+              {a.label}
+            </AppText>
+          </PressableScale>
+        </FadeInUp>
+      ))}
     </View>
   );
 }
 
 const useStyles = createStyles(({ s }) => ({
-  root: { backgroundColor: colors.surface, marginTop: s(8), paddingVertical: s(16), paddingHorizontal: s(8) },
+  root: {
+    flexDirection: 'row',
+    marginTop: s(12),
+    paddingVertical: s(14),
+    paddingHorizontal: s(6),
+    borderRadius: s(16),
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
+    backgroundColor: brand.lavenderCard,
+  },
+  cell: { flex: 1 },
+  action: { alignItems: 'center', gap: s(7) },
 }));

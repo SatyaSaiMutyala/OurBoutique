@@ -1,6 +1,6 @@
 import { type StyleProp, type ViewStyle } from 'react-native';
 import { AppText, PressableScale } from '../common';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 
 export type PillChipProps = {
   label: string;
@@ -11,7 +11,7 @@ export type PillChipProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Small borderless pill: soft pink by default, solid brand colour when selected. */
+/** Small outline pill on the lavender cards; solid plum when selected. */
 export function PillChip({ label, selected, onPress, weight = 'bold', style }: PillChipProps) {
   const styles = useStyles();
   return (
@@ -22,7 +22,7 @@ export function PillChip({ label, selected, onPress, weight = 'bold', style }: P
       accessibilityState={{ selected: !!selected }}
       style={[styles.pill, weight === 'regular' && styles.regular, selected && styles.selected, style]}
     >
-      <AppText size={12} weight={weight} color={selected ? 'white' : 'text'}>
+      <AppText size={12} weight={weight} color={selected ? 'white' : brand.plum}>
         {label}
       </AppText>
     </PressableScale>
@@ -32,10 +32,12 @@ export function PillChip({ label, selected, onPress, weight = 'bold', style }: P
 const useStyles = createStyles(({ s }) => ({
   pill: {
     paddingVertical: s(4),
-    paddingHorizontal: s(10),
-    borderRadius: s(14),
-    backgroundColor: colors.tintPinkSoft,
+    paddingHorizontal: s(11),
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: brand.cardBorder,
+    backgroundColor: colors.white,
   },
   regular: { paddingVertical: s(5) },
-  selected: { backgroundColor: colors.primary },
+  selected: { borderColor: brand.plum, backgroundColor: brand.plum },
 }));

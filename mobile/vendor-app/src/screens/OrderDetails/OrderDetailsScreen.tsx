@@ -5,7 +5,8 @@ import { KeyValueRow, OrderStatusStepper } from '../../components/orders';
 import { useOrder, useOrders } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { ORDER_STEPS, STAGE_LABELS, customerPaysOf, formatINR, orderStepIndex } from '../../utils';
+import { ADVANCE_PCT } from '../../contract';
+import { ORDER_STEPS, STAGE_LABELS, advanceOf, balanceOf, formatINR, orderStepIndex } from '../../utils';
 import { PARTNER_SUPPORT_PHONE } from '../../data/store';
 import type { VendorOrder } from '../../types/models';
 import { AddressCard, CustomerCard, ItemsCard } from './components';
@@ -18,7 +19,7 @@ function statusLine(o: VendorOrder): string {
     case 'accepted':
       return o.visit.isToday ? `Accepted · home visit today ${o.visit.time}` : `Accepted · home visit ${o.visit.date}, ${o.visit.time}`;
     case 'awaitingPayment':
-      return 'Waiting for payment';
+      return 'Waiting for the advance';
     case 'fabricCollected':
     case 'cutting':
     case 'stitching':
@@ -27,7 +28,7 @@ function statusLine(o: VendorOrder): string {
     case 'ready':
       return `Ready · delivery ${o.deliverAt ?? o.dueDate}`;
     case 'outForDelivery':
-      return 'Out for delivery · waiting for confirmation';
+      return o.balance?.method === 'cash' ? 'Out for delivery · cash balance' : 'Out for delivery · waiting for balance & confirmation';
     case 'delivered':
       return o.deliveredAt ? `Delivered · ${o.deliveredAt}` : 'Delivered';
     case 'rejected':
@@ -111,7 +112,7 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
         <InfoBanner
           tone="amber"
           icon="wallet"
-          message={`Waiting for ${firstName} to pay ${formatINR(customerPaysOf(order))} · requested after measurements`}
+          message={`Waiting for ${firstName} to pay the ${ADVANCE_PCT}% advance ${formatINR(advanceOf(order))} · rest ${formatINR(balanceOf(order))} at delivery`}
         />
       ) : null}
       <CustomerCard order={order} />
@@ -126,7 +127,16 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
           <KeyValueRow label="Colour" value={order.fabric.colour} />
           <KeyValueRow label="Quantity" value={order.fabric.quantity} />
           <KeyValueRow label="Lining" value={order.fabric.lining} />
-          {order.paidAt ? <KeyValueRow label="Paid in app" value={order.paidAt} valueColor="success" /> : null}
+          {order.paidAt ? <KeyValueRow label={`Advance ${formatINR(advanceOf(order))} paid`} value={order.paidAt} valueColor="success" /> : null}
+          {order.balance?.paidAt ? (
+            <KeyValueRow
+              label={`Balance ${formatINR(balanceOf(order))} ${order.balance.method === 'cash' ? 'in cash' : 'paid online'}`}
+              value={order.balance.paidAt}
+              valueColor="success"
+            />
+          ) : order.paidAt ? (
+            <KeyValueRow label="Balance at delivery" value={formatINR(balanceOf(order))} />
+          ) : null}
         </Section>
       ) : null}
     </Screen>

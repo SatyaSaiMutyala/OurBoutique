@@ -36,7 +36,7 @@ describe('website · My Bag, checkout, shop order and account', () => {
     expect(within(bill).getByText('₹1,599')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Remove Blue Flared Western Dress from bag' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Your bag is empty' })).toBeInTheDocument();
-    expect(within(main()).getByRole('link', { name: /Shop Dresses/ })).toHaveAttribute('href', '/shop');
+    expect(within(main()).getByRole('link', { name: /Shop Now/ })).toHaveAttribute('href', '/shop');
   });
 
   it('checks out, lands on the order page, and lists it under Account → My orders → Shop', async () => {

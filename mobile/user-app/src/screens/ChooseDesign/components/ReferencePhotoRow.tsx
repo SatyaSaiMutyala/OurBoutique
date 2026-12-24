@@ -1,11 +1,10 @@
-import { Image, ScrollView } from 'react-native';
+import { Image, ScrollView, type ImageSourcePropType } from 'react-native';
 import { PressableScale } from '../../../components/common';
 import { DashedTile } from '../../../components/booking';
-import { colors, createStyles } from '../../../theme';
-import type { ReferencePhoto } from '../../../data/booking';
+import { brand, colors, createStyles } from '../../../theme';
 
 type Props = {
-  photos: ReferencePhoto[];
+  photos: { id: string; image: ImageSourcePropType; label: string }[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onUpload: () => void;
@@ -24,20 +23,21 @@ export function ReferencePhotoRow({ photos, selectedId, onSelect, onUpload }: Pr
       <DashedTile
         icon="uploadCloud"
         label="Upload"
+        accessibilityLabel="Upload a reference photo"
         iconSize={28}
         strokeWidth={1.8}
         animateIcon
         onPress={onUpload}
         style={[styles.tile, styles.upload]}
       />
-      {photos.map((photo, i) => {
+      {photos.map(photo => {
         const selected = photo.id === selectedId;
         return (
           <PressableScale
             key={photo.id}
             onPress={() => onSelect(photo.id)}
             accessibilityRole="radio"
-            accessibilityLabel={`Reference photo ${i + 1}`}
+            accessibilityLabel={photo.label}
             accessibilityState={{ selected }}
             style={[styles.tile, styles.photo, selected && styles.selected]}
           >
@@ -50,11 +50,11 @@ export function ReferencePhotoRow({ photos, selectedId, onSelect, onUpload }: Pr
 }
 
 const useStyles = createStyles(({ s }) => ({
-  scroll: { marginHorizontal: -s(16) },
-  content: { gap: s(10), paddingHorizontal: s(16) },
+  scroll: { marginHorizontal: -s(14) },
+  content: { gap: s(10), paddingHorizontal: s(14) },
   tile: { width: s(86), height: s(96), borderRadius: s(12) },
   upload: { borderRadius: s(12) },
-  photo: { overflow: 'hidden', borderWidth: 2, borderColor: colors.transparent },
-  selected: { borderColor: colors.accent },
+  photo: { overflow: 'hidden', borderWidth: 2.5, borderColor: colors.transparent, backgroundColor: brand.chipTile },
+  selected: { borderColor: brand.magenta },
   image: { width: '100%', height: '100%' },
 }));

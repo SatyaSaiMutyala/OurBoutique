@@ -1,8 +1,9 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, createStyles } from '../../theme';
-import { AppText, Button, IconTile, type IconName } from '../common';
-import { ResponsiveContainer } from '../layout';
+import { brand, colors, createStyles } from '../../theme';
+import { PillButton } from '../brand/PillButton';
+import { AppText, IconTile, type IconName } from '../common';
+import { ResponsiveContainer } from '../layout/ResponsiveContainer';
 
 export type ConfirmSheetProps = {
   visible: boolean;
@@ -30,19 +31,19 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabe
           <ResponsiveContainer>
             <View style={styles.handle} />
             <View style={styles.head}>
-              <IconTile icon={icon} tint="tintPink" iconColor="primary" />
+              <IconTile icon={icon} radius={15} iconSize={24} tint={brand.chipTile} iconColor={brand.plum} />
               <View style={styles.text}>
-                <AppText size={17} weight="bold">
+                <AppText family="serif" size={21} weight="bold" color={brand.heading}>
                   {title}
                 </AppText>
-                <AppText size={14} color="textMuted" style={styles.message}>
+                <AppText size={14} lineHeight={20} color={brand.textMuted} style={styles.message}>
                   {message}
                 </AppText>
               </View>
             </View>
             <View style={styles.actions}>
-              <Button title={cancelLabel} variant="outline" onPress={onCancel} shine={false} style={styles.action} />
-              <Button title={confirmLabel} onPress={onConfirm} style={styles.action} />
+              <PillButton title={cancelLabel} variant="outline" icon={null} size="lg" paddingHorizontal={10} onPress={onCancel} style={styles.action} />
+              <PillButton title={confirmLabel} icon={null} size="lg" paddingHorizontal={10} onPress={onConfirm} style={styles.action} />
             </View>
           </ResponsiveContainer>
         </View>
@@ -55,16 +56,16 @@ const useStyles = createStyles(({ s }) => ({
   root: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: s(20),
-    borderTopRightRadius: s(20),
+    borderTopLeftRadius: s(24),
+    borderTopRightRadius: s(24),
     paddingTop: s(10),
     paddingHorizontal: s(16),
   },
   minBottom: { height: s(16) },
-  handle: { alignSelf: 'center', width: s(40), height: s(4), borderRadius: s(2), backgroundColor: colors.borderStrong },
-  head: { flexDirection: 'row', gap: s(12), marginTop: s(16) },
+  handle: { alignSelf: 'center', width: s(40), height: s(4), borderRadius: s(2), backgroundColor: brand.stepLine },
+  head: { flexDirection: 'row', gap: s(14), marginTop: s(18) },
   text: { flex: 1 },
   message: { marginTop: s(4) },
-  actions: { flexDirection: 'row', gap: s(10), marginTop: s(20) },
+  actions: { flexDirection: 'row', gap: s(10), marginTop: s(22) },
   action: { flex: 1 },
 }));

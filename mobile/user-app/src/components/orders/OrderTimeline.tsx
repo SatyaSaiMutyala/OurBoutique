@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, createStyles } from '../../theme';
+import { brand, colors, createStyles } from '../../theme';
 import { useResponsive } from '../../hooks/useResponsive';
 import { AppText, Icon } from '../common';
 import { FadeInUp } from '../animations';
 import { PingRing, PopIn } from '../animations';
 
-/** Grey connector below the in-progress step (design #E6D6DE). */
-const TRACK_GREY = colors.timelineTrack;
+/** Grey connector below the in-progress step. */
+const TRACK_GREY = brand.stepLine;
 /** Accent ring pulse (rgba(228,90,132,0.45)). */
 const ACCENT_RING = colors.accentRing;
 
@@ -24,7 +24,7 @@ export type OrderTimelineProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Vertical order journey: green done dots, pulsing current dot, hollow pending dot; the line fills top → bottom. */
+/** Vertical order journey: plum done dots, pulsing current dot, hollow pending dot; the line fills top → bottom. */
 export function OrderTimeline({ events, style }: OrderTimelineProps) {
   const styles = useStyles();
   const { s } = useResponsive();
@@ -47,12 +47,12 @@ export function OrderTimeline({ events, style }: OrderTimelineProps) {
           extrapolate: 'clamp',
         });
         return (
-          <FadeInUp key={event.title} index={i + 1} style={styles.row}>
+          <FadeInUp key={event.title} index={i + 1} style={[styles.row, last && styles.last]}>
             {!last ? (
               <Animated.View
                 style={[
                   styles.line,
-                  { backgroundColor: event.state === 'done' ? colors.success : TRACK_GREY, transform: [{ scaleY }] },
+                  { backgroundColor: event.state === 'done' ? brand.plum : TRACK_GREY, transform: [{ scaleY }] },
                 ]}
               />
             ) : null}
@@ -72,11 +72,11 @@ export function OrderTimeline({ events, style }: OrderTimelineProps) {
               <AppText
                 size={14.5}
                 weight={event.state === 'pending' ? 'medium' : 'bold'}
-                color={event.state === 'pending' ? 'textMuted' : 'text'}
+                color={event.state === 'pending' ? brand.textMuted : event.state === 'current' ? brand.magenta : brand.text}
               >
                 {event.title}
               </AppText>
-              <AppText size={12} color="textMuted">
+              <AppText size={12.5} color={brand.textMuted}>
                 {event.subtitle}
               </AppText>
             </View>
@@ -91,11 +91,12 @@ const useStyles = createStyles(({ s }) => {
   const dot = { width: s(22), height: s(22), borderRadius: s(11) };
   return {
     row: { flexDirection: 'row', gap: s(14), paddingBottom: s(16) },
+    last: { paddingBottom: 0 },
     line: { position: 'absolute', left: s(10), top: s(24), bottom: -2, width: 2, transformOrigin: 'top' },
     dotBox: dot,
-    doneDot: { ...dot, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center' },
-    currentDot: { ...dot, backgroundColor: colors.white, borderWidth: s(5), borderColor: colors.accent },
-    pendingDot: { ...dot, borderWidth: 2, borderColor: colors.borderMuted, backgroundColor: colors.white },
+    doneDot: { ...dot, backgroundColor: brand.plum, alignItems: 'center', justifyContent: 'center' },
+    currentDot: { ...dot, backgroundColor: colors.white, borderWidth: s(6), borderColor: brand.magenta },
+    pendingDot: { ...dot, borderWidth: 2, borderColor: brand.stepIdle, backgroundColor: colors.white },
     text: { flex: 1 },
   };
 });

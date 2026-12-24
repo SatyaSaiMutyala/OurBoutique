@@ -23,6 +23,12 @@ export const images = {
     pink: require('./fabrics/pink.jpg'),
     blue: require('./fabrics/blue.jpg'),
   },
+  /** Ready-made dresses — same photos the customers see in "Shop Now". */
+  products: {
+    pinkKurti: require('./products/p-pink-kurti.jpg'),
+    catKurtis: require('./products/cat-kurtis.jpg'),
+    catBlouses: require('./products/cat-blouses.jpg'),
+  },
   progress: {
     blouse1: require('./progress/blouse-1.jpg'),
     blouse2: require('./progress/blouse-2.jpg'),

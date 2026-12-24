@@ -9,6 +9,7 @@
 import {
   CUSTOMER_MEASUREMENTS,
   DEMO_PARTNER_ACCEPTS_AFTER_MS,
+  DEMO_SHOP_STEP_MS,
   WORK_STATUSES,
   type OrderEvent,
   type OrderMeasurements,
@@ -29,6 +30,8 @@ export const demoTimeline = {
   acceptMs: DEMO_PARTNER_ACCEPTS_AFTER_MS,
   visitDoneMs: DEMO_VISIT_DONE_AFTER_MS,
   workStepMs: DEMO_WORK_STEP_MS,
+  /** Dress orders: packed → shipped → delivered. */
+  shopStepMs: DEMO_SHOP_STEP_MS,
 };
 
 export const DEFAULT_DEMO_TIMELINE = { ...demoTimeline };
