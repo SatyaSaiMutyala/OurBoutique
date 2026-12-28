@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
-import { PAYMENT_NOTE, UPI_PATTERN } from '../../../data/account';
+import { paymentNote, UPI_PATTERN } from '../../../data/account';
 import type { SavedPaymentMethod } from '../../../data/user';
 import { brand, colors } from '../../../theme/tokens';
 import { newId } from './accountUtils';
@@ -80,7 +80,7 @@ export function PaymentMethodsSection({ methods, onChange }: Props) {
         }}
       >
         <Icon name="shieldCheck" size={19} color={colors.success} />
-        {PAYMENT_NOTE}
+        {paymentNote()}
       </Box>
       <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0 }}>
         {methods.map((m, i) => (

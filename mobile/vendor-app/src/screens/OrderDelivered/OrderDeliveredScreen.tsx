@@ -2,23 +2,24 @@ import { AppText, Button } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
 import { ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
 import { KeyValueRow, SuccessHero } from '../../components/work';
-import { partner } from '../../data/partner';
 import { COMMISSION_RATE } from '../../data/money';
+import { bankLine } from '../../utils/walletView';
 import { Routes } from '../../navigation/routes';
+import { withOrder } from '../../components/orders';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import type { VendorOrder } from '../../types/models';
+import { useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
 import { balanceOf, commissionOf, earningOf, orderValue, walletCreditOf } from '../../utils/orders';
 import { ReviewCard } from './components/ReviewCard';
 
 /** Order delivered (design 16): celebration hero, earning → wallet breakdown (minus a cash balance) and the customer's review. */
-export default function OrderDeliveredScreen({ navigation, route }: RootStackScreenProps<'OrderDelivered'>) {
+function OrderDeliveredContent({ navigation, order }: RootStackScreenProps<'OrderDelivered'> & { order: VendorOrder }) {
   const styles = useStyles();
   const { wallet } = useOrders();
-  const order = useOrder(route.params.orderId);
   const firstName = order.customer.firstName;
-  const bank = `${partner.bank.name.split(' ')[0]} ··${partner.bank.last4}`;
+  const bank = bankLine(wallet.bank);
   const cash = order.balance?.method === 'cash';
 
   const goHome = () =>
@@ -43,7 +44,7 @@ export default function OrderDeliveredScreen({ navigation, route }: RootStackScr
         <FadeInUp index={4} style={styles.breakdown}>
           <KeyValueRow label="Order value" value={formatINR(orderValue(order))} />
           <KeyValueRow
-            label={`Platform commission (${Math.round(COMMISSION_RATE * 100)}%)`}
+            label={`Platform commission (${order.commissionPct ?? Math.round(COMMISSION_RATE * 100)}%${order.freeBooking ? ' · free booking' : ''})`}
             value={`− ${formatINR(commissionOf(order))}`}
             valueColor="accentDark"
           />
@@ -52,7 +53,7 @@ export default function OrderDeliveredScreen({ navigation, route }: RootStackScr
           <KeyValueRow label="Added to your wallet" value={formatINR(walletCreditOf(order))} valueColor="success" valueWeight="bold" />
           <KeyValueRow
             label="Withdraw"
-            value={`${Math.max(0, wallet.withdrawalsPerWeek - wallet.withdrawalsThisWeek)} of ${wallet.withdrawalsPerWeek} left this week · ${bank}`}
+            value={wallet.bank ? `${Math.max(0, wallet.withdrawalsPerWeek - wallet.withdrawalsThisWeek)} of ${wallet.withdrawalsPerWeek} left this week · ${bank}` : 'Add your bank account in Money'}
           />
         </FadeInUp>
         {order.review ? (
@@ -73,3 +74,6 @@ const useStyles = createStyles(({ s }) => ({
   breakdown: { paddingVertical: s(6), paddingHorizontal: s(16), backgroundColor: colors.surface },
   noReview: { marginTop: s(8), paddingVertical: s(14), paddingHorizontal: s(16), backgroundColor: colors.surface },
 }));
+
+/** Waits for the order (the boutique's list loads after login) before showing it. */
+export default withOrder(OrderDeliveredContent);

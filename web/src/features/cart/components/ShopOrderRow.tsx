@@ -2,17 +2,15 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../../components/common';
 import { rs } from '../../../components/brand';
 import { paths } from '../../../constants/routes';
-import { findProduct, type ShopOrder } from '../../../data/shop';
+import type { ShopOrder } from '../../../data/shop';
 import { brand, colors } from '../../../theme/tokens';
 import { plural } from '../shopUi';
 import { ShopStatusPill } from './ShopStatusPill';
 
 /** Account → My orders → Shop: one placed shop order, links to its order page. */
 export function ShopOrderRow({ order, className }: { order: ShopOrder; className?: string }) {
-  const products = order.lines.flatMap(l => {
-    const p = findProduct(l.productId);
-    return p ? [p] : [];
-  });
+  // Each line keeps what was bought (the dress may have changed or gone since).
+  const products = order.lines.map((l, i) => ({ id: `${l.productId ?? 'gone'}-${l.size}-${i}`, name: l.name, image: l.image }));
   const pieces = order.lines.reduce((s, l) => s + l.qty, 0);
   const more = products.length - 1;
   return (

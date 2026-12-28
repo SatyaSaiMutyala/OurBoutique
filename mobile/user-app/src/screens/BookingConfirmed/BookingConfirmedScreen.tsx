@@ -5,22 +5,21 @@ import { PillButton } from '../../components/brand';
 import { InfoBanner } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
-import { KeyValueRow, SuccessHero, VisitCodeCard } from '../../components/orders';
+import { KeyValueRow, SuccessHero, VisitCodeCard, withOrder } from '../../components/orders';
 import { bookingSummaryRows } from '../../data/payments';
 import { ADVANCE_PCT } from '../../contract';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder } from '../../store';
+import type { Order } from '../../types/models';
 import { brand, createStyles } from '../../theme';
 import { openLink, orderChatUrl } from '../../utils/contact';
 import { orderStage } from '../../utils/orders';
 import { BookingActions, type BookingAction } from './components/BookingActions';
 
 /** Booking is free — nothing is charged here. The tailor measures everyone at the home visit; payment happens after that. */
-export default function BookingConfirmedScreen({ navigation, route }: RootStackScreenProps<'BookingConfirmed'>) {
+function BookingConfirmedContent({ navigation, order }: RootStackScreenProps<'BookingConfirmed'> & { order: Order }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const order = useOrder(route.params.orderId);
   const visit = `${order.visit.date}, ${order.visit.time}`;
   // Free booking starts as a request; the hero switches to "Booking confirmed" once the boutique accepts.
   const awaiting = orderStage(order) === 'requested';
@@ -128,3 +127,6 @@ const useStyles = createStyles(({ s }) => ({
     backgroundColor: brand.lavenderCard,
   },
 }));
+
+/** Waits for the order (her list loads after login) before showing it. */
+export default withOrder(BookingConfirmedContent);

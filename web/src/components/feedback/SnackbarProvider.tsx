@@ -19,9 +19,15 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const seq = useRef(0);
 
+  const showing = useRef<Message | null>(null);
+
   const show = useCallback((text: string, tone: SnackbarTone = 'info') => {
+    // The same message twice in a row (e.g. two calls failing for one reason) stays one snackbar.
+    if (showing.current && showing.current.text === text && showing.current.tone === tone) return;
     seq.current += 1;
-    setCurrent({ key: seq.current, text, tone });
+    const next = { key: seq.current, text, tone };
+    showing.current = next;
+    setCurrent(next);
     setOpen(true);
   }, []);
 
@@ -39,7 +45,11 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
         key={current?.key}
         open={open}
         autoHideDuration={4000}
-        onClose={(_, reason) => reason !== 'clickaway' && setOpen(false)}
+        onClose={(_, reason) => {
+          if (reason === 'clickaway') return;
+          showing.current = null;
+          setOpen(false);
+        }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         // Clear the fixed bottom CTA bars used on phones.
         sx={{ bottom: { xs: 96, sm: 24 } }}

@@ -13,7 +13,8 @@ jest.useFakeTimers();
 type Case = { name: string; state?: Parameters<typeof renderApp>[0]; expectText: RegExp };
 
 const CASES: Case[] = [
-  { name: 'Splash', expectText: /Get Started/ },
+  // Logged out: the app opens on the splash (logged in it opens on Home).
+  { name: 'Splash', state: { routes: [{ name: 'Splash' }] }, expectText: /Get Started/ },
   { name: 'Login', state: stackState('Login'), expectText: /Welcome back/ },
   { name: 'VerifyOtp', state: stackState('VerifyOtp', { phone: '9876543210' }), expectText: /Enter 4-digit OTP/ },
   { name: 'SetLocation', state: stackState('SetLocation'), expectText: /Confirm Location/ },

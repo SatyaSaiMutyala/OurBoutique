@@ -18,14 +18,15 @@ export default function HelpScreen({ route }: RootStackScreenProps<'Help'>) {
   const [open, setOpen] = useState<number | null>(0);
   const go = (url: string, app: string) => () => openLink(url, () => showSnackbar({ message: `Could not open ${app}`, type: 'error' }));
 
+  const contact = support();
   const contacts: MenuRowProps[] = [
-    { icon: 'messageCircle', title: 'Chat on WhatsApp', subtitle: 'Replies in about 2 mins', onPress: go(support.whatsapp, 'WhatsApp'), tint: colors.successTint, iconColor: colors.success },
-    { icon: 'phone', title: 'Call us', subtitle: support.phoneLabel, onPress: go(`tel:${support.phone}`, 'the dialer') },
+    { icon: 'messageCircle', title: 'Chat on WhatsApp', subtitle: 'Replies in about 2 mins', onPress: go(contact.whatsapp, 'WhatsApp'), tint: colors.successTint, iconColor: colors.success },
+    { icon: 'phone', title: 'Call us', subtitle: contact.phoneLabel, onPress: go(`tel:${contact.phone}`, 'the dialer') },
     {
       icon: 'send',
       title: 'Email',
-      subtitle: support.email,
-      onPress: go(`mailto:${support.email}${orderId ? `?subject=Order%20${orderId}` : ''}`, 'your email app'),
+      subtitle: contact.email,
+      onPress: go(`mailto:${contact.email}${orderId ? `?subject=Order%20${orderId}` : ''}`, 'your email app'),
       tint: colors.tintLavender,
       iconColor: colors.violet,
     },
@@ -44,7 +45,7 @@ export default function HelpScreen({ route }: RootStackScreenProps<'Help'>) {
         ))}
       </Section>
       <Section title="Frequently asked questions" variant="page" padded={false} animateIndex={2}>
-        {helpFaqs.map((faq, i) => {
+        {helpFaqs().map((faq, i) => {
           const expanded = open === i;
           return (
             <View key={faq.q} style={[i > 0 && styles.divider, expanded && styles.open]}>

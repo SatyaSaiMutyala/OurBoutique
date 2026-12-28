@@ -1,4 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { api } from '../../api';
+import { loadSession } from '../../api/session';
 
 /** success = done (green) · info = done, but something was turned off/removed (blue) · warning = check this (amber) · error = not done (red). */
 export type Severity = 'success' | 'info' | 'warning' | 'error';
@@ -9,7 +11,8 @@ type UiState = {
   snackbar: { key: number; message: string; severity: Severity } | null;
 };
 
-const initialState: UiState = { signedIn: true, adminName: 'Admin', snackbar: null };
+/** Signed in when this browser still holds a login (the API checks it on the first call). */
+const initialState = (): UiState => ({ signedIn: !!loadSession(), adminName: 'Admin', snackbar: null });
 
 const ui = createSlice({
   name: 'ui',
@@ -22,13 +25,18 @@ const ui = createSlice({
     signOut: s => {
       s.signedIn = false;
     },
-    /** Bottom-centre snackbar. Everything that was done (not warnings or errors) is also written to the activity log. */
+    /** Bottom-centre snackbar: results of admin actions and friendly API errors. */
     notify: (s, a: PayloadAction<{ message: string; severity?: Severity }>) => {
       s.snackbar = { key: (s.snackbar?.key ?? 0) + 1, message: a.payload.message, severity: a.payload.severity ?? 'success' };
     },
     closeSnackbar: s => {
       s.snackbar = null;
     },
+  },
+  extraReducers: b => {
+    b.addMatcher(api.endpoints.me.matchFulfilled, (s, a) => {
+      s.adminName = a.payload.name;
+    });
   },
 });
 

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { Platform, StatusBar, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Platform, RefreshControl, StatusBar, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, colors, createStyles } from '../../theme';
 import type { TabName } from '../../navigation/goToTab';
+import { useAppRefresh } from '../../services/config/ConfigSync';
 import { AppTabBar } from './AppTabBar';
 import { ResponsiveContainer } from './ResponsiveContainer';
 
@@ -26,6 +27,8 @@ export type ScreenProps = {
   /** Side gutter of the redesign (14px) + a small top gap — pages made of cards. */
   gutter?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Pull-to-refresh (scrolling screens): this screen's own data, loaded again along with the admin's settings. */
+  onRefresh?: () => Promise<unknown> | void;
 };
 
 /** Drag-to-dismiss: iOS follows the finger, Android dismisses on drag. */
@@ -40,6 +43,9 @@ const KEYBOARD_DISMISS_MODE = Platform.OS === 'ios' ? 'interactive' : 'on-drag';
  *   keyboard *and* the footer, and the whole form stays reachable while the keyboard is up;
  * - the footer (primary CTA) sticks to the top of the keyboard;
  * - tapping outside an input or dragging the content dismisses the keyboard.
+ *
+ * Pull-to-refresh is built in too: pulling a scrolling screen down loads the admin's latest
+ * settings and services (and the screen's own data, via `onRefresh`). The spinner shows only for a pull.
  */
 export function Screen({
   children,
@@ -53,8 +59,19 @@ export function Screen({
   statusBar = 'dark-content',
   gutter,
   contentStyle,
+  onRefresh,
 }: ScreenProps) {
   const styles = useStyles();
+  const { refresh } = useAppRefresh();
+  const [pulling, setPulling] = useState(false);
+  const pull = useCallback(async () => {
+    setPulling(true);
+    try {
+      await Promise.all([refresh(), onRefresh?.()]);
+    } finally {
+      setPulling(false);
+    }
+  }, [refresh, onRefresh]);
   const insets = useSafeAreaInsets();
   const [footerHeight, setFooterHeight] = useState(0);
   const body = constrain ? <ResponsiveContainer style={styles.grow}>{children}</ResponsiveContainer> : children;
@@ -90,6 +107,7 @@ export function Screen({
         keyboardDismissMode={KEYBOARD_DISMISS_MODE}
         // Keep the caret clear of the sticky footer that sits on the keyboard.
         bottomOffset={(footer ? footerHeight - footerSlack : 0) + styles.footerGap.height}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor={colors.primary} colors={[colors.primary]} />}
       >
         {scrollHeader ? <View style={styles.scrollHeader}>{header}</View> : null}
         {body}

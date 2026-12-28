@@ -4,7 +4,7 @@ import { Button, Card, Icon } from '../../components/common';
 import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
 import { SORT_OPTIONS, STYLE_FILTERS } from '../../data/boutiqueFilters';
-import { BOUTIQUES_NEARBY } from '../../data/boutiques';
+import { boutiquesNearby } from '../../data/boutiques';
 import { BoutiqueFilterPanel } from '../../features/boutiques/components/BoutiqueFilterPanel';
 import { BoutiqueFiltersDrawer } from '../../features/boutiques/components/BoutiqueFiltersDrawer';
 import { BoutiqueListCard } from '../../features/boutiques/components/BoutiqueListCard';
@@ -50,7 +50,7 @@ export function Boutiques() {
   const n = results.length;
   const title = isFiltered
     ? `${n} ${n === 1 ? 'boutique matches' : 'boutiques match'} your filters`
-    : `${BOUTIQUES_NEARBY} boutiques near you`;
+    : `${boutiquesNearby()} boutiques near you`;
 
   return (
     <>

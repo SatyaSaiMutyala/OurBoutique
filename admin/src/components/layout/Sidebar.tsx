@@ -4,6 +4,7 @@ import logo from '../../assets/images/logo.png';
 import { useAppSelector } from '../../store/hooks';
 import { colors, fonts, gradients } from '../../theme';
 import { initials } from '../../utils/format';
+import { useAccess } from '../../access/access';
 import { NAV_GROUPS } from './nav';
 
 const isActive = (path: string, to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`));
@@ -15,6 +16,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const state = useAppSelector(s => s);
   const adminName = state.ui.adminName;
+  const { can } = useAccess();
   return (
     <Box
       component="nav"
@@ -43,7 +45,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           pb: 1,
         }}
       >
-        {NAV_GROUPS.map(group => (
+        {NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(i => (!i.show || i.show(state)) && (!i.module || can(i.module))) })).filter(g => g.items.length).map(group => (
           <List
             key={group.title}
             dense

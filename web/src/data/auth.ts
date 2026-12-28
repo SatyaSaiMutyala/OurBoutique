@@ -1,11 +1,7 @@
 import type { IconName } from '../components/common/iconPaths';
 
-/** Demo only — any real OTP comes from the backend. */
-export const DEMO_OTP = '1234';
+/** The API sends the code (and, on test servers only, tells the site the test code to show). */
 export const OTP_LENGTH = 4;
-export const OTP_RESEND_SECONDS = 30;
-/** Simulated network delay for "Get OTP" / "Verify". */
-export const OTP_SEND_DELAY_MS = 700;
 
 /** Indian mobile: 10 digits starting 6–9. */
 export const PHONE_PATTERN = /^[6-9]\d{9}$/;
@@ -18,7 +14,9 @@ export const LOGIN_COPY = {
   otpTitle: 'Enter the OTP',
   terms: 'By continuing you agree to our Terms & Privacy policy.',
   phoneError: 'Enter a valid 10-digit mobile number',
-  otpError: 'Incorrect OTP. Please try again.',
+  nameTitle: 'What should we call you?',
+  nameSub: 'Your tailor and boutique will see this name on your bookings.',
+  nameError: 'Enter your name (at least 2 letters)',
 } as const;
 
 export type TrustBullet = { icon: IconName; title: string; sub: string };

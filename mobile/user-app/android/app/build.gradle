@@ -84,6 +84,11 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // Google Maps SDK key for the map tiles (react-native-maps). Build-time only: Android reads it
+        // from the manifest at launch. Pass it as -POB_MAPS_KEY=… or the OB_MAPS_KEY environment
+        // variable (never committed). Address search and the route line use the key the admin sets in
+        // Settings instead.
+        manifestPlaceholders += [mapsKey: (findProperty("OB_MAPS_KEY") ?: System.getenv("OB_MAPS_KEY") ?: "")]
     }
     signingConfigs {
         debug {
@@ -116,4 +121,10 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+}
+
+// Firebase push (Phase 8): only once android/app/google-services.json is added (from the Firebase
+// console); without it the app builds and runs without push.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
 }

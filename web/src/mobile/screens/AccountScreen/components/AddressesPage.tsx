@@ -22,25 +22,23 @@ const blank = (): Address => ({ id: newId('addr'), label: 'Home', line1: '', are
 /** /account/addresses — saved addresses with Add / Edit / Set default / Delete. */
 export function AddressesPage() {
   const { showSuccess } = useSnackbar();
-  const { addresses: list, setAddresses: setList } = useAddresses();
+  const { addresses: list, save: saveAddress, setDefault: makeDefault, remove: removeAddress } = useAddresses();
   const [editing, setEditing] = useState<Editing>(null);
 
-  const save = (a: Address) => {
-    const exists = list.some(x => x.id === a.id);
-    // The first address ever saved becomes the default.
-    setList(exists ? list.map(x => (x.id === a.id ? a : x)) : [...list, { ...a, isDefault: list.length === 0 }]);
-    showSuccess(exists ? 'Address updated' : 'Address added');
+  // Saved to the account; the first address ever saved becomes the default (the API decides).
+  const save = async (a: Address) => {
+    const isNew = !list.some(x => x.id === a.id);
+    if (!(await saveAddress(a, isNew))) return;
+    showSuccess(isNew ? 'Address added' : 'Address updated');
     setEditing(null);
   };
 
-  const setDefault = (id: string) => {
-    setList(list.map(a => ({ ...a, isDefault: a.id === id })));
-    showSuccess('Default address updated');
+  const setDefault = async (id: string) => {
+    if (await makeDefault(id)) showSuccess('Default address updated');
   };
 
-  const remove = (id: string) => {
-    setList(list.filter(a => a.id !== id));
-    showSuccess('Address deleted');
+  const remove = async (id: string) => {
+    if (await removeAddress(id)) showSuccess('Address deleted');
   };
 
   return (

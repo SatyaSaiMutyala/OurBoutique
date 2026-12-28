@@ -38,7 +38,9 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos of your dresses and shop to show customers.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>While you are on a trip to a customer (the home visit or a delivery), your location is shared with her so she can follow you on the map. It stops when you tap Reached or end the trip.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>While you are on a trip to a customer (the home visit or a delivery), your location is shared with her so she can follow you on the map. It stops when you tap Reached or end the trip.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>
@@ -88,5 +90,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>location</string>
+	</array>
 </dict>
 </plist>

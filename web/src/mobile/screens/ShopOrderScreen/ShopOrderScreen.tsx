@@ -2,12 +2,14 @@ import type { CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Icon } from '../../../components/common';
 import { paths } from '../../../constants/routes';
+import { useState } from 'react';
 import { findProduct, SHOP_DELIVERY_NOTE, SHOP_ORDER_STEPS, type ShopOrder } from '../../../data/shop';
 import { useShopOrders } from '../../../store';
 import { AppHeader, AppScreen } from '../../components';
-import { inr, PillButton, rs, SectionTitle } from '../../components/brand';
+import { PillButton, rs, SectionTitle } from '../../components/brand';
 import { app } from '../../theme';
 import { PriceDetails, SavingsBanner } from '../CartScreen/components/PriceDetails';
+import { ConfirmSheet } from '../TrackOrderScreen/components/ConfirmSheet';
 
 const card: CSSProperties = {
   background: app.brand.lavenderCard,
@@ -18,9 +20,10 @@ const card: CSSProperties = {
 
 /** Pink confirmation hero with a popping check. */
 function Hero({ order }: { order: ShopOrder }) {
+  const cancelled = order.status === 'cancelled';
   return (
     <section
-      aria-label={order.status === 'delivered' ? 'Order delivered' : 'Order confirmation'}
+      aria-label={order.status === 'delivered' ? 'Order delivered' : cancelled ? 'Order cancelled' : 'Order confirmation'}
       className="fu"
       style={{
         borderRadius: 18,
@@ -46,12 +49,18 @@ function Hero({ order }: { order: ShopOrder }) {
           justifyContent: 'center',
         }}
       >
-        <Icon name="check" size={36} color="#fff" strokeWidth={2.8} />
+        <Icon name={cancelled ? 'close' : 'check'} size={36} color="#fff" strokeWidth={2.8} />
       </span>
-      <h2 style={{ margin: '14px 0 4px', fontFamily: app.fonts.serif, fontWeight: 700, fontSize: 24, color: app.brand.heading }}>{order.status === 'delivered' ? 'Order delivered' : 'Order placed!'}</h2>
+      <h2 style={{ margin: '14px 0 4px', fontFamily: app.fonts.serif, fontWeight: 700, fontSize: 24, color: app.brand.heading }}>
+        {order.status === 'delivered' ? 'Order delivered' : cancelled ? 'Order cancelled' : 'Order placed!'}
+      </h2>
       <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: app.brand.plum, letterSpacing: 0.3 }}>#{order.id}</p>
       <p style={{ margin: '6px 0 0', fontSize: 14, color: app.brand.textMuted }}>
-        Paid {rs(order.total)} with {order.paidWith}
+        {cancelled
+          ? order.refunded > 0
+            ? `${rs(order.refunded)} refunded to your ${order.paidWith} · it reaches you in 5–7 days`
+            : (order.cancelReason ?? 'This order was cancelled')
+          : `Paid ${rs(order.total)} with ${order.paidWith}`}
       </p>
       <p
         style={{
@@ -78,8 +87,11 @@ function Hero({ order }: { order: ShopOrder }) {
 function Timeline({ order }: { order: ShopOrder }) {
   const at = SHOP_ORDER_STEPS.findIndex(s => s.status === order.status);
   const sub = (i: number) => {
+    const on = order.stepOn[SHOP_ORDER_STEPS[i]!.status];
+    if (i <= at && on) return on;
     if (i === 0) return order.placedOn;
     if (i <= at) return 'Done';
+    if (order.status === 'cancelled') return 'Cancelled';
     if (i === SHOP_ORDER_STEPS.length - 1) return 'Expected in 3–5 days';
     return 'Pending';
   };
@@ -150,7 +162,8 @@ function NotFound() {
 export function ShopOrderScreen() {
   const navigate = useNavigate();
   const { orderId } = useParams();
-  const { getOrder } = useShopOrders();
+  const { getOrder, cancelOrder } = useShopOrders();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const order = getOrder(orderId);
   if (!order) return <NotFound />;
 
@@ -179,12 +192,12 @@ export function ShopOrderScreen() {
         <SectionTitle id="so-items">{`Items (${pieces})`}</SectionTitle>
         <ul style={{ ...card, listStyle: 'none', margin: 0, padding: '4px 14px' }}>
           {order.lines.map((l, idx) => {
-            const p = findProduct(l.productId);
-            if (!p) return null;
+            // What was bought; it links to the dress while it is still in the shop.
+            const p = { id: l.productId && findProduct(l.productId) ? l.productId : null, name: l.name, image: l.image, price: l.price };
             return (
-              <li key={`${l.productId}-${l.size}`} style={{ borderTop: idx ? `1px solid ${app.brand.divider}` : 'none' }}>
+              <li key={`${l.productId ?? 'gone'}-${l.size}-${idx}`} style={{ borderTop: idx ? `1px solid ${app.brand.divider}` : 'none' }}>
                 <Link
-                  to={paths.product(p.id)}
+                  to={p.id ? paths.product(p.id) : paths.shop}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', textDecoration: 'none', color: app.brand.text, fontFamily: app.fonts.sans }}
                 >
                   <img
@@ -201,7 +214,6 @@ export function ShopOrderScreen() {
                   </span>
                   <span style={{ textAlign: 'right' }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{rs(p.price * l.qty)}</span>
-                    <s style={{ display: 'block', fontSize: 12, color: app.brand.textMuted }}>{inr(p.mrp * l.qty)}</s>
                   </span>
                 </Link>
               </li>
@@ -228,6 +240,12 @@ export function ShopOrderScreen() {
         <SavingsBanner savings={order.mrpTotal - order.total} past />
       </div>
 
+      {order.canCancel && (
+        <PillButton variant="outline" icon={null} onClick={() => setConfirmCancel(true)}>
+          Cancel order
+        </PillButton>
+      )}
+
       <div className="fu d5" style={{ display: 'flex', gap: 10 }}>
         <PillButton to={`${paths.account('orders')}?tab=shop`} variant="outline" icon={null} style={{ flex: 1 }}>
           My Orders
@@ -236,6 +254,19 @@ export function ShopOrderScreen() {
           Continue Shopping
         </PillButton>
       </div>
+      <ConfirmSheet
+        open={confirmCancel}
+        icon="bag"
+        title="Cancel this order?"
+        message={`The boutique hasn’t packed it yet. Your ${rs(order.total)} is refunded in full.`}
+        cancelLabel="Keep order"
+        confirmLabel="Yes, cancel"
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={() => {
+          setConfirmCancel(false);
+          void cancelOrder(order.id);
+        }}
+      />
     </AppScreen>
   );
 }

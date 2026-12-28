@@ -1,15 +1,16 @@
 import { Button, IconButton, InfoBanner, Section } from '../../components/common';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
-import { KeyValueRow, OrderStatusStepper } from '../../components/orders';
-import { useOrder, useOrders } from '../../store';
+import { KeyValueRow, OrderStatusStepper, withOrder } from '../../components/orders';
+import { useOrders } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { ADVANCE_PCT } from '../../contract';
 import { ORDER_STEPS, STAGE_LABELS, advanceOf, balanceOf, formatINR, orderStepIndex } from '../../utils';
-import { PARTNER_SUPPORT_PHONE } from '../../data/store';
+import { partnerSupportPhone } from '../../data/store';
 import type { VendorOrder } from '../../types/models';
-import { AddressCard, CustomerCard, ItemsCard } from './components';
+import { useTripActions } from '../../services/trip/useTripActions';
+import { AddressCard, CustomerCard, ItemsCard, TripCard } from './components';
 
 /** Header status line for each stage ("Accepted · home visit today 4:00 PM"). */
 function statusLine(o: VendorOrder): string {
@@ -39,13 +40,17 @@ function statusLine(o: VendorOrder): string {
 }
 
 /** Order details (design 10): stepper, customer contact, address, items and a stage-driven CTA. */
-export default function OrderDetailsScreen({ navigation, route }: RootStackScreenProps<'OrderDetails'>) {
+function OrderDetailsContent({ navigation, order }: RootStackScreenProps<'OrderDetails'> & { order: VendorOrder }) {
   const { showSnackbar } = useSnackbar();
   const { remindPayment } = useOrders();
-  const order = useOrder(route.params?.orderId);
   const orderId = order.id;
   const firstName = order.customer.firstName;
   const stepIndex = order.stage === 'delivered' ? ORDER_STEPS.length : orderStepIndex(order.stage);
+  const { startTrip, busy: tripBusy } = useTripActions();
+  const openTrip = () => navigation.navigate(Routes.Trip, { orderId });
+  const startAndOpen = async () => {
+    if (await startTrip(orderId)) openTrip();
+  };
 
   const cta = (() => {
     switch (order.stage) {
@@ -96,7 +101,7 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
               icon="moreHorizontal"
               accessibilityLabel="More"
               onPress={() =>
-                showSnackbar({ message: `Help with #${orderId}? Call partner support ${PARTNER_SUPPORT_PHONE} (24×7)`, type: 'info' })
+                showSnackbar({ message: `Help with #${orderId}? Call partner support ${partnerSupportPhone()} (24×7)`, type: 'info' })
               }
             />
           }
@@ -116,6 +121,7 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
         />
       ) : null}
       <CustomerCard order={order} />
+      <TripCard order={order} busy={tripBusy} onStart={startAndOpen} onOpen={openTrip} />
       <AddressCard
         address={order.address}
         onCopy={() => showSnackbar({ message: 'Address copy comes with the live app · tap Navigate to open it in Maps', type: 'info' })}
@@ -127,7 +133,7 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
           <KeyValueRow label="Colour" value={order.fabric.colour} />
           <KeyValueRow label="Quantity" value={order.fabric.quantity} />
           <KeyValueRow label="Lining" value={order.fabric.lining} />
-          {order.paidAt ? <KeyValueRow label={`Advance ${formatINR(advanceOf(order))} paid`} value={order.paidAt} valueColor="success" /> : null}
+          {order.paidAt ? <KeyValueRow label={`Advance ${formatINR(advanceOf(order))} paid${order.paidVia ? ` · ${order.paidVia}` : ''}`} value={order.paidAt} valueColor="success" /> : null}
           {order.balance?.paidAt ? (
             <KeyValueRow
               label={`Balance ${formatINR(balanceOf(order))} ${order.balance.method === 'cash' ? 'in cash' : 'paid online'}`}
@@ -142,3 +148,6 @@ export default function OrderDetailsScreen({ navigation, route }: RootStackScree
     </Screen>
   );
 }
+
+/** Waits for the order (the boutique's list loads after login) before showing it. */
+export default withOrder(OrderDetailsContent);

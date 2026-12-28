@@ -56,8 +56,8 @@ describe('website · My Bag, checkout, shop order and account', () => {
     expect(within(methods).getByRole('radio', { name: 'Google Pay' })).toBeChecked();
 
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 2,398/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
-    expect(await screen.findByRole('heading', { level: 1, name: '#SO2041' })).toBeInTheDocument();
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
+    expect(await screen.findByRole('heading', { level: 1, name: '#SO2043' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Order placed!' })).toBeInTheDocument();
     expect(screen.getByText('Paid Rs. 2,398 with Google Pay')).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('website · My Bag, checkout, shop order and account', () => {
     await waitFor(() => expect(location()).toBe('/account/orders?tab=shop'));
     expect(await screen.findByRole('tab', { name: /Shop \(2\)/ })).toHaveAttribute('aria-selected', 'true');
     const shopList = screen.getByRole('list', { name: 'Shop orders' });
-    expect(within(shopList).getByRole('link', { name: /Order #SO2041, 2 items, Rs\. 2,398/ })).toHaveAttribute('href', '/shop/orders/SO2041');
+    expect(within(shopList).getByRole('link', { name: /Order #SO2043, 2 items, Rs\. 2,398/ })).toHaveAttribute('href', '/shop/orders/SO2043');
 
     // Back to Tailoring orders.
     await user.click(screen.getByRole('tab', { name: /Tailoring/ }));

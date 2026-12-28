@@ -132,7 +132,7 @@ describe('desktop · shop dresses (redesign v2)', () => {
     // Bag untouched.
     expect(screen.getByTestId('site-bag-badge')).toHaveTextContent('2');
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 4,998/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
     expect(await screen.findByText('Paid Rs. 4,998 with PhonePe UPI')).toBeInTheDocument();
     expect(screen.getByTestId('site-bag-badge')).toHaveTextContent('2');
   });

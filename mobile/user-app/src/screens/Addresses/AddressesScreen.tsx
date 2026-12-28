@@ -63,9 +63,8 @@ export default function AddressesScreen({ navigation }: RootStackScreenProps<'Ad
                         label="Delete"
                         muted
                         accessibilityLabel={`Delete ${a.label} address`}
-                        onPress={() => {
-                          deleteAddress(a.id);
-                          done('Address deleted');
+                        onPress={async () => {
+                          if (await deleteAddress(a.id)) done('Address deleted');
                         }}
                       />
                     </>

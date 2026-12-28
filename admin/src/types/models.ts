@@ -3,14 +3,13 @@
  * Every shape mirrors what the backend API will return later.
  */
 import type {
+  AdminAccess,
   BalanceMethod,
   OrderMeasurements,
   OrderStatus,
   PlatformSettings,
   RateCard,
   ServiceDef,
-  ShopCategoryId,
-  Size,
 } from '../contract';
 
 export type AccountStatus = 'active' | 'blocked';
@@ -96,116 +95,11 @@ export type TailoringOrder = {
   refunded?: number;
 };
 
-export type DressStatus = 'live' | 'hidden' | 'pending' | 'rejected';
-
-export type Dress = {
-  id: string;
-  name: string;
-  boutiqueId: string;
-  categoryId: ShopCategoryId;
-  vendorPrice: number;
-  mrp: number;
-  stock: number;
-  sizes: Size[];
-  fabric: string;
-  description: string;
-  photo: string;
-  status: DressStatus;
-  addedOn: string;
-};
-
-export type DressOrderStatus = 'placed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
-
-export type DressOrderLine = {
-  dressId: string;
-  name: string;
-  boutiqueId: string;
-  size: Size;
-  qty: number;
-  /** Customer price per piece. */
-  price: number;
-  /** Boutique's price per piece. */
-  vendorPrice: number;
-};
-
-export type DressOrder = {
-  id: string;
-  customerId: string;
-  customerName: string;
-  address: string;
-  lines: DressOrderLine[];
-  paidWith: string;
-  placedOn: string;
-  status: DressOrderStatus;
-  agentId?: string;
-  deliveredOn?: string;
-  refunded?: number;
-};
-
 export type DeliveryAgent = { id: string; name: string; phone: string; area: string; vehicle: string; active: boolean };
 
-export type PaymentKind = 'advance' | 'balance' | 'dress' | 'refund';
-export type Payment = {
-  id: string;
-  orderId: string;
-  customerName: string;
-  kind: PaymentKind;
-  method: string;
-  amount: number;
-  on: string;
-  /** Cash is collected by the boutique / delivery partner, not by us. */
-  cash: boolean;
-};
-
-export type WithdrawalStatus = 'requested' | 'paid' | 'rejected';
-export type Withdrawal = { id: string; boutiqueId: string; amount: number; requestedOn: string; status: WithdrawalStatus; reference?: string };
-
-export type Coupon = {
-  code: string;
-  title: string;
-  description: string;
-  flat?: number;
-  percent?: number;
-  maxOff?: number;
-  minOrder?: number;
-  firstOrderOnly: boolean;
-  active: boolean;
-  uses: number;
-  validTill?: string;
-};
-
-export type Banner = { id: string; title: string; subtitle: string; image: string; link: string; active: boolean };
-export type ShopCategory = { id: ShopCategoryId; name: string; image: string; active: boolean };
-export type Look = { id: string; title: string; boutiqueId: string; itemId: string; price: number; image: string; active: boolean };
-export type Faq = { id: string; app: 'customer' | 'partner'; q: string; a: string };
-
-export type Content = {
-  banners: Banner[];
-  shopCategories: ShopCategory[];
-  looks: Look[];
-  popularSearches: string[];
-  faqs: Faq[];
-  support: { phone: string; email: string; whatsapp: string; partnerPhone: string };
-  policies: { terms: string; privacy: string; refunds: string };
-};
-
-export type Review = {
-  id: string;
-  boutiqueId: string;
-  orderId: string;
-  customerName: string;
-  rating: number;
-  text: string;
-  on: string;
-  hidden: boolean;
-};
-
-export type Audience = 'customers' | 'boutiques' | 'everyone';
-export type SentNotification = { id: string; audience: Audience; title: string; body: string; sentOn: string; sentBy: string };
-
 export type AdminRole = 'superAdmin' | 'manager' | 'support';
-export type AdminUser = { id: string; name: string; email: string; role: AdminRole; active: boolean; lastActive: string };
-export type Activity = { id: string; who: string; what: string; on: string };
+/** `access`: what they have now, per module; `customAccess`: set by hand (differs from the role's template). */
+export type AdminUser = { id: string; name: string; email: string; role: AdminRole; active: boolean; lastActive: string; access: AdminAccess; customAccess: boolean };
 
 export type Rewards = { referralReward: number; scratchMin: number; scratchMax: number };
 

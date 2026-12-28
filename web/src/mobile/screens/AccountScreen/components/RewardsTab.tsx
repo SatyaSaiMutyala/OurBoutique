@@ -1,43 +1,47 @@
-import { useState } from 'react';
 import { useMediaQuery } from '@mui/material';
 import { useSnackbar } from '../../../../components/feedback';
 import { useAuth } from '../../../../store';
 import { paths } from '../../../../constants/routes';
+import { referralAmount, referralShareText, wonMessage } from '../../../../data/rewards';
+import { failureMessage } from '../../../../services/api/baseQuery';
+import { useGetRewardsQuery, useScratchCardMutation } from '../../../../services/api/api';
 import { formatINR } from '../../../../utils/format';
-import { AppHeader, AppScreen } from '../../../components';
+import { AppHeader, AppScreen, AppText } from '../../../components';
 import { app } from '../../../theme';
-import { referralOffer, scratchCards as initialCards } from './accountScreenData';
 import { AppSection } from './AppSection';
 import { ReferralBanner } from './ReferralBanner';
 import { ScratchCard } from './ScratchCard';
 import { StatCard } from './StatCard';
 import { fadeInUp } from './tokens';
 
-const shareText = (code: string) => `Get ₹100 off your first stitching order on My Style Boutique with my code ${code}.`;
-
 /** /account/rewards: stat tiles · scratch cards · referral strip. */
 export function RewardsTab() {
   const { user } = useAuth();
-  const { showSuccess, showInfo } = useSnackbar();
-  const [cards, setCards] = useState(initialCards);
+  const { showSuccess, showInfo, showError } = useSnackbar();
+  const rewards = useGetRewardsQuery();
+  const [scratchCard] = useScratchCardMutation();
+  const cards = rewards.data?.cards ?? [];
   const isTablet = useMediaQuery('(min-width:600px)', { noSsr: true });
   const columns = isTablet ? 3 : 2;
 
-  const totalWon = cards.reduce((sum, c) => (c.revealed ? sum + c.amount : sum), 0);
-  const toScratch = cards.filter(c => !c.revealed).length;
+  const totalWon = rewards.data?.totalWon ?? 0;
+  const toScratch = cards.filter(c => !c.scratched).length;
   const code = user.referralCode;
 
-  const reveal = (id: string) => {
-    const card = cards.find(c => c.id === id);
-    setCards(prev => prev.map(c => (c.id === id ? { ...c, revealed: true } : c)));
-    if (card) showSuccess(`You won ${card.value} ${card.label.toLowerCase()}! Added to your rewards`);
+  const reveal = async (id: string) => {
+    try {
+      const next = await scratchCard({ id }).unwrap();
+      showSuccess(wonMessage(next.cards.find(c => c.id === id)?.amount ?? 0));
+    } catch (e) {
+      showError(failureMessage(e));
+    }
   };
 
   const share = async () => {
     const shared = () => showInfo(`Referral code ${code} shared`);
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'My Style Boutique', text: shareText(code) });
+        await navigator.share({ title: 'My Style Boutique', text: referralShareText(code) });
         shared();
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(code);
@@ -72,22 +76,27 @@ export function RewardsTab() {
           {cards.map((card, i) => (
             <li key={card.id} className={fadeInUp(i + 2)}>
               <ScratchCard
-                value={card.value}
-                label={card.label}
-                revealed={card.revealed}
+                value={formatINR(card.amount)}
+                label="Off next booking"
+                revealed={card.scratched}
                 orderId={card.orderId}
-                onReveal={() => reveal(card.id)}
+                onReveal={() => void reveal(card.id)}
               />
             </li>
           ))}
         </ul>
+        {!cards.length && (
+          <AppText size={13} color={app.brand.textMuted} style={{ padding: `0 ${app.brand.gutter}px` }}>
+            {rewards.isLoading ? 'Loading…' : 'Rate a delivered order to get a scratch card.'}
+          </AppText>
+        )}
       </AppSection>
       <div className={fadeInUp(3)} style={{ margin: `20px ${app.brand.gutter}px 0` }}>
         <ReferralBanner
-          title={referralOffer.title}
-          subtitle={referralOffer.subtitle}
-          icon={referralOffer.icon}
-          actionLabel={referralOffer.actionLabel}
+          title={`Refer a friend, get ${referralAmount()}`}
+          subtitle={`They get ${referralAmount()} off too`}
+          icon="send"
+          actionLabel="Share"
           onClick={share}
         />
       </div>

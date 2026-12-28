@@ -8,7 +8,8 @@ import { brand, colors, fonts } from '../../../theme/tokens';
 
 const FADE = 'linear-gradient(90deg, transparent, #000 25%)';
 
-const POINTS = ['Share a photo, sketch or reference', 'Tailor measures you at home — free', `Pay ${ADVANCE_PCT}% after measuring, rest at delivery`];
+/** Read at render: the advance % is the admin's current setting. */
+const points = () => ['Share a photo, sketch or reference', 'Tailor measures you at home — free', `Pay ${ADVANCE_PCT}% after measuring, rest at delivery`];
 
 /** Lavender "Want a Custom Dress or Blouse?" banner with the mannequin (design 01), website scale. */
 export function CustomDesignPromo() {
@@ -84,7 +85,7 @@ export function CustomDesignPromo() {
           Share your design or style, and get it stitched by our boutique partners.
         </p>
         <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0, display: 'flex', flexWrap: 'wrap', gap: '8px 20px' }}>
-          {POINTS.map(p => (
+          {points().map(p => (
             <li key={p} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14.5, color: colors.textBody }}>
               <Icon name="check" size={16} color={brand.magenta} strokeWidth={2.4} />
               {p}

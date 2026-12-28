@@ -7,7 +7,8 @@ import { formatINR } from '../../../utils/format';
 import { brand, colors } from '../../../theme/tokens';
 
 /** Our 3 best-rated partner boutiques (same pick as the phone home). */
-const TOP = [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
+/** Read at render: the boutiques come from the API. */
+const topBoutiques = () => [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
 /** "Top Boutiques" + View All: cover photo · crest · name · rating · area · tags · "Explore Store →". */
 export function HomeTopBoutiques() {
@@ -17,7 +18,7 @@ export function HomeTopBoutiques() {
         Top Boutiques
       </SectionTitle>
       <GridContainer component="ul" aria-label="Top boutiques" spacing={2.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-        {TOP.map((b, i) => (
+        {topBoutiques().map((b, i) => (
           <GridItem key={b.id} component="li" size={{ xs: 12, sm: 4 }}>
             <article
               aria-labelledby={`top-boutique-${b.id}`}

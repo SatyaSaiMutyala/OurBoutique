@@ -1,19 +1,26 @@
 import { Link } from 'react-router-dom';
 import { inr, rs } from '../../../components/brand';
 import { paths } from '../../../constants/routes';
-import { findProduct, type CartLine } from '../../../data/shop';
+import { findProduct, type CartLine, type ShopOrderLine } from '../../../data/shop';
 import { brand, colors } from '../../../theme/tokens';
 
 /** Compact item rows (checkout summary, order page): thumb · name · Size/Qty · price + struck MRP. */
-export function ShopItemsList({ lines, label, thumb = 56 }: { lines: CartLine[]; label?: string; thumb?: number }) {
+/** A bag line shows the dress as it is now; an order line shows what was bought (no MRP kept per piece). */
+const shown = (l: CartLine | ShopOrderLine) => {
+  const p = l.productId ? findProduct(l.productId) : undefined;
+  if ('name' in l) return { id: p?.id, name: l.name, image: l.image, price: l.price, mrp: null };
+  return p ? { id: p.id, name: p.name, image: p.image, price: p.price, mrp: p.mrp } : null;
+};
+
+export function ShopItemsList({ lines, label, thumb = 56 }: { lines: (CartLine | ShopOrderLine)[]; label?: string; thumb?: number }) {
   return (
     <ul aria-label={label} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {lines.map((l, idx) => {
-        const p = findProduct(l.productId);
+        const p = shown(l);
         if (!p) return null;
-        return (
-          <li key={`${l.productId}-${l.size}`} style={{ borderTop: idx ? `1px solid ${brand.divider}` : 'none' }}>
-            <Link to={paths.product(p.id)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', color: colors.text }}>
+        const rowStyle = { display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', color: colors.text } as const;
+        const inner = (
+          <>
               <img
                 src={p.image}
                 alt=""
@@ -36,9 +43,19 @@ export function ShopItemsList({ lines, label, thumb = 56 }: { lines: CartLine[];
               </span>
               <span style={{ textAlign: 'right' }}>
                 <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>{rs(p.price * l.qty)}</span>
-                <s style={{ display: 'block', fontSize: 13, color: colors.textMuted }}>{inr(p.mrp * l.qty)}</s>
+                {p.mrp !== null && <s style={{ display: 'block', fontSize: 13, color: colors.textMuted }}>{inr(p.mrp * l.qty)}</s>}
               </span>
-            </Link>
+          </>
+        );
+        return (
+          <li key={`${l.productId ?? 'gone'}-${l.size}-${idx}`} style={{ borderTop: idx ? `1px solid ${brand.divider}` : 'none' }}>
+            {p.id ? (
+              <Link to={paths.product(p.id)} style={rowStyle}>
+                {inner}
+              </Link>
+            ) : (
+              <span style={rowStyle}>{inner}</span>
+            )}
           </li>
         );
       })}

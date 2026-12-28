@@ -157,7 +157,8 @@ describe('phone UI · orders (track, pay, delivered)', () => {
     renderApp('/orders/MB1024/delivered');
     await user.click(await screen.findByRole('button', { name: 'Pay cash to delivery partner' }));
     expect(await screen.findByText('Cash chosen · give ₹900 to the delivery partner, then confirm below')).toBeInTheDocument();
-    expect(screen.getByText('Pay the balance in cash')).toBeInTheDocument();
+    // The bill card follows once the server has saved her choice.
+    expect(await screen.findByText('Pay the balance in cash')).toBeInTheDocument();
     expect(screen.getByText('Cash to partner')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Confirm Delivery' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Order delivered' })).toBeInTheDocument();

@@ -23,7 +23,7 @@ type Props = {
  */
 export function VisitAddressDialog({ open, selectedId, onClose, onSelect }: Props) {
   const titleId = useId();
-  const { addresses, setAddresses } = useAddresses();
+  const { addresses, save } = useAddresses();
   const { showSuccess } = useSnackbar();
   const [adding, setAdding] = useState<Address | null>(null);
 
@@ -33,10 +33,11 @@ export function VisitAddressDialog({ open, selectedId, onClose, onSelect }: Prop
     showSuccess(`Tailor will visit your ${a.label.toLowerCase()} address`);
   };
 
-  const saveNew = (a: Address) => {
-    setAddresses([...addresses, { ...a, isDefault: addresses.length === 0 }]);
+  const saveNew = async (a: Address) => {
+    const saved = await save(a, true);
+    if (!saved) return;
     setAdding(null);
-    choose(a);
+    choose(saved);
   };
 
   return (

@@ -23,10 +23,10 @@ afterAll(() => {
 
 describe('admin on a phone', () => {
   it('shows list rows as cards instead of a wide table, and opens a row on tap', async () => {
-    const { user } = renderAdmin('/customers');
+    const { user } = renderAdmin('/customers?search=priya');
     await screen.findByRole('heading', { name: 'Customers' });
     expect(screen.queryByRole('table')).toBeNull();
-    const card = screen.getByText('Priya Sharma').closest('[role="button"]') as HTMLElement;
+    const card = (await screen.findByText('Priya Sharma')).closest('[role="button"]') as HTMLElement;
     expect(within(card).getByText('Area')).toBeInTheDocument(); // column label shown inside the card
     expect(screen.queryByText('Rows per page')).toBeNull(); // compact pagination
     await user.click(card);

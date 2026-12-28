@@ -5,9 +5,9 @@ import { BoutiqueLogo, BrandStepper, EmptyState, LocationLine, PillButton, Ratin
 import { AppText, IconButton, Tabs } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, ResponsiveContainer, Screen, StickyFooter } from '../../components/layout';
-import { findBoutique } from '../../data';
 import { FIRST_ORDER_COUPON, servicesFor, type BoutiqueTab } from '../../data/booking';
-import { getBoutiqueGallery } from '../../data/boutiqueGallery';
+import type { GalleryPhoto } from '../../data/boutiqueGallery';
+import { useBoutiquePage } from '../../hooks/useBoutiquePage';
 import { products as allProducts } from '../../data/shop';
 import { useGoToTab } from '../../navigation/goToTab';
 import { Routes } from '../../navigation/routes';
@@ -28,7 +28,8 @@ type Props = RootStackScreenProps<'BoutiqueDetail'>;
 /** Boutique & services — step 1 of the tailoring flow (Photos → Services → Shop → Reviews → About). */
 export default function BoutiqueDetailScreen(props: Props) {
   const goToTab = useGoToTab();
-  const boutique = findBoutique(props.route.params.boutiqueId);
+  const { boutique, photos, loading } = useBoutiquePage(props.route.params.boutiqueId);
+  if (loading) return <Screen header={<AppHeader title="" />} />;
   if (!boutique) {
     return (
       <Screen header={<AppHeader title="Boutique not found" />}>
@@ -38,10 +39,10 @@ export default function BoutiqueDetailScreen(props: Props) {
       </Screen>
     );
   }
-  return <BoutiqueView key={boutique.id} {...props} boutique={boutique} />;
+  return <BoutiqueView key={boutique.id} {...props} boutique={boutique} photos={photos} />;
 }
 
-function BoutiqueView({ navigation, route, boutique }: Props & { boutique: Boutique }) {
+function BoutiqueView({ navigation, route, boutique, photos }: Props & { boutique: Boutique; photos: GalleryPhoto[] }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { serviceId, tab: requestedTab } = route.params;
@@ -50,9 +51,9 @@ function BoutiqueView({ navigation, route, boutique }: Props & { boutique: Bouti
   const tabs: BoutiqueTab[] = products.length ? ['Photos', 'Services', 'Shop', 'Reviews', 'About'] : ['Photos', 'Services', 'Reviews', 'About'];
   const [tab, setTab] = useState<BoutiqueTab>(requestedTab ?? (serviceId ? 'Services' : 'Photos'));
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const photos = useMemo(() => getBoutiqueGallery(boutique.id), [boutique.id]);
-  const services = useMemo(() => servicesFor(boutique.id), [boutique.id]);
-  const { isSaved, toggleSavedBoutique } = useAccount();
+  // The boutique changes when its latest prices arrive.
+  const services = useMemo(() => servicesFor(boutique.id), [boutique]);
+  const { isSaved, toggleSavedBoutique, profile } = useAccount();
   const saved = isSaved(boutique.id);
   const booking = useBooking();
   const { selectBoutique, setQuantity, applyCoupon } = booking;
@@ -64,7 +65,7 @@ function BoutiqueView({ navigation, route, boutique }: Props & { boutique: Bouti
     () => (isCurrent ? booking.draft : createBookingDraft(boutique.id, serviceId)),
     [isCurrent, booking.draft, boutique.id, serviceId],
   );
-  const summary = useMemo(() => (isCurrent ? booking.summary : summarizeBooking(draft)), [isCurrent, booking.summary, draft]);
+  const summary = useMemo(() => (isCurrent ? booking.summary : summarizeBooking(draft, profile.rewardsBalance)), [isCurrent, booking.summary, draft, profile.rewardsBalance]);
   const { count } = summary;
 
   const stats: StatItem[] = [
@@ -84,8 +85,8 @@ function BoutiqueView({ navigation, route, boutique }: Props & { boutique: Bouti
     navigation.navigate(Routes.ChooseDesign);
   };
 
-  const saveCoupon = () => {
-    const error = applyCoupon(FIRST_ORDER_COUPON);
+  const saveCoupon = async () => {
+    const error = await applyCoupon(FIRST_ORDER_COUPON);
     showSnackbar(error ? { message: error, type: 'error' } : { message: `${FIRST_ORDER_COUPON} saved — ₹100 off at checkout`, type: 'success' });
   };
 

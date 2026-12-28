@@ -2,17 +2,16 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { Button, FormControlLabel, Grid, InputAdornment, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { ActiveChip, ConfirmDialog, DataTable, FormDialog, ListToolbar, PageHeader, SectionCard, type Column } from '../../components/common';
-import { useList } from '../../hooks/useList';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { removeCoupon, saveCoupon, toggleCoupon } from '../../store/slices/offers';
-import { saveSettings } from '../../store/slices/settings';
-import { notify } from '../../store/slices/ui';
-import type { Coupon } from '../../types/models';
-import { DEMO_TODAY, dateLabel, inr } from '../../utils/format';
+import { useAddCouponMutation, useDeleteCouponMutation, useListCouponsQuery, useSaveSettingsMutation, useUpdateCouponMutation } from '../../api';
+import type { ApiFailure } from '../../api/baseQuery';
+import { COUPON_LIMITS, type CouponBody, type CouponView } from '../../contract';
+import { useListParams } from '../../hooks/useListParams';
+import { useAppSelector } from '../../store/hooks';
+import { dateLabel, inr, isoDay } from '../../utils/format';
 
 type Form = { original?: string; code: string; title: string; description: string; type: 'flat' | 'percent'; value: string; maxOff: string; minOrder: string; firstOrderOnly: boolean; validTill: string };
 
-const toForm = (c?: Coupon): Form => ({
+const toForm = (c?: CouponView): Form => ({
   original: c?.code,
   code: c?.code ?? '',
   title: c?.title ?? '',
@@ -27,51 +26,104 @@ const toForm = (c?: Coupon): Form => ({
 const num = (v: string) => v.replace(/\D/g, '').slice(0, 5);
 
 export default function OffersPage() {
-  const dispatch = useAppDispatch();
-  const coupons = useAppSelector(s => s.offers);
   const settings = useAppSelector(s => s.settings);
+  const list = useListParams(['active']);
+  const { params } = list;
+  const coupons = useListCouponsQuery({ search: params.search, active: params.filters.active === 'yes' ? 'true' : params.filters.active === 'no' ? 'false' : undefined, page: params.page, limit: params.limit }, { refetchOnMountOrArgChange: true });
+  const [addCoupon, adding] = useAddCouponMutation();
+  const [updateCoupon, updating] = useUpdateCouponMutation();
+  const [deleteCoupon] = useDeleteCouponMutation();
+  const rows = coupons.data?.items ?? [];
   const [form, setForm] = useState<Form | null>(null);
-  const [deleting, setDeleting] = useState<Coupon | null>(null);
-  const [rewards, setRewards] = useState({ referralReward: String(settings.referralReward), scratchMin: String(settings.scratchMin), scratchMax: String(settings.scratchMax) });
-  const list = useList(coupons, { search: c => [c.code, c.title, c.description], filters: { active: (c, v) => (v === 'yes' ? c.active : !c.active) } }, ['active']);
+  const [deleting, setDeleting] = useState<CouponView | null>(null);
+  // A code the server said is taken (another coupon, or a customer's referral code).
+  const [takenCode, setTakenCode] = useState('');
+  // "Expired" is checked against the day the page opened.
+  const [today] = useState(() => isoDay(new Date()));
+  const [saveSettings, saving] = useSaveSettingsMutation();
+  const savedRewards = { referralReward: String(settings.referralReward), scratchMin: String(settings.scratchMin), scratchMax: String(settings.scratchMax) };
+  const [rewards, setRewards] = useState(savedRewards);
+  // When the saved values arrive from the API (or change), show them.
+  const [syncedRewards, setSyncedRewards] = useState(JSON.stringify(savedRewards));
+  if (syncedRewards !== JSON.stringify(savedRewards)) {
+    setSyncedRewards(JSON.stringify(savedRewards));
+    setRewards(savedRewards);
+  }
+  const rewardsDirty = JSON.stringify(rewards) !== JSON.stringify(savedRewards);
 
-  const codeTaken = !!form && coupons.some(c => c.code === form.code && c.code !== form.original);
+  const codeTaken = !!form && !form.original && (form.code === takenCode || rows.some(c => c.code === form.code));
   const v = Number(form?.value);
   const formError = !form
     ? ''
-    : !/^[A-Z0-9]{4,15}$/.test(form.code)
+    : !COUPON_LIMITS.code.test(form.code)
       ? 'Code: 4–15 capital letters or digits'
       : codeTaken
         ? 'This code already exists'
         : form.title.trim().length < 3
           ? 'Enter a short title'
-          : !v || (form.type === 'percent' && v > 90)
-            ? form.type === 'percent' ? 'Percent between 1 and 90' : 'Enter the ₹ off'
+          : !v || (form.type === 'percent' && v > COUPON_LIMITS.percentMax) || (form.type === 'flat' && v > COUPON_LIMITS.flatMax)
+            ? form.type === 'percent' ? 'Percent between 1 and 90' : `Enter the ₹ off (at most ₹${COUPON_LIMITS.flatMax.toLocaleString('en-IN')})`
             : '';
+  const save = async () => {
+    if (!form) return;
+    const body: CouponBody = {
+      code: form.code,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      flat: form.type === 'flat' ? v : null,
+      percent: form.type === 'percent' ? v : null,
+      maxOff: form.type === 'percent' && form.maxOff ? Number(form.maxOff) : null,
+      minOrder: form.minOrder ? Number(form.minOrder) : null,
+      firstOrderOnly: form.firstOrderOnly,
+      validTill: form.validTill || null,
+    };
+    try {
+      if (form.original) {
+        const { code: _code, ...patch } = body;
+        await updateCoupon({ code: form.original, ...patch }).unwrap();
+      } else await addCoupon(body).unwrap();
+      setForm(null);
+    } catch (e) {
+      const code = (e as ApiFailure).code;
+      if (code === 'coupon_exists' || code === 'coupon_is_referral') setTakenCode(form.code);
+    }
+  };
   const r = { a: Number(rewards.referralReward), min: Number(rewards.scratchMin), max: Number(rewards.scratchMax) };
   const rewardsError = r.min > r.max ? 'Scratch card minimum can’t be more than the maximum' : '';
 
-  const columns: Column<Coupon>[] = [
+  const columns: Column<CouponView>[] = [
     { key: 'code', label: 'Code', render: c => <b>{c.code}</b> },
     { key: 'offer', label: 'Offer', render: c => <div><Typography variant="body2" sx={{ fontWeight: 700 }}>{c.title}</Typography><Typography variant="caption" color="text.secondary">{c.description}</Typography></div> },
     { key: 'rules', label: 'Rules', render: c => [c.minOrder ? `Min ${inr(c.minOrder)}` : '', c.maxOff ? `Max ${inr(c.maxOff)} off` : '', c.firstOrderOnly ? 'First order only' : '', c.validTill ? `Till ${dateLabel(c.validTill)}` : ''].filter(Boolean).join(' · ') || '–' },
     { key: 'uses', label: 'Used', align: 'right', render: c => c.uses },
-    { key: 'status', label: 'Status', render: c => <ActiveChip active={c.active && (!c.validTill || c.validTill >= DEMO_TODAY)} off={c.validTill && c.validTill < DEMO_TODAY ? 'Expired' : 'Off'} /> },
+    { key: 'status', label: 'Status', render: c => <ActiveChip active={c.active && (!c.validTill || c.validTill >= today)} off={c.validTill && c.validTill < today ? 'Expired' : 'Off'} /> },
     {
       key: 'on',
       label: 'On',
       align: 'right',
-      render: c => <Switch checked={c.active} onClick={e => e.stopPropagation()} onChange={() => { dispatch(toggleCoupon(c.code)); dispatch(notify({ message: c.active ? `Coupon ${c.code} turned off · customers can’t use it now` : `Coupon ${c.code} turned on · customers can use it now`, severity: c.active ? 'info' : 'success' })); }} slotProps={{ input: { 'aria-label': `${c.code} on` } }} />,
+      render: c => <Switch checked={c.active} disabled={updating.isLoading} onClick={e => e.stopPropagation()} onChange={() => void updateCoupon({ code: c.code, active: !c.active }).unwrap().catch(() => undefined)} slotProps={{ input: { 'aria-label': `${c.code} on` } }} />,
     },
   ];
 
   return (
     <>
-      <PageHeader title="Offers & rewards" subtitle="Coupon codes customers apply while booking, and the referral and scratch-card rewards." actions={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setForm(toForm())}>Add coupon</Button>} />
+      <PageHeader title="Offers & rewards" subtitle="Coupon codes customers apply while booking, and the referral and scratch-card rewards." actions={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => { setTakenCode(''); setForm(toForm()); }}>Add coupon</Button>} />
       <Stack spacing={3}>
         <div>
-          <ListToolbar {...list} noun="coupons" searchPlaceholder="Search code or offer…" filters={[{ name: 'active', label: 'Status', options: [{ value: 'yes', label: 'On' }, { value: 'no', label: 'Off' }] }]} />
-          <DataTable columns={columns} rows={list.rows} rowKey={c => c.code} total={list.total} page={list.params.page} limit={list.params.limit} onPage={page => list.set({ page })} onLimit={limit => list.set({ limit })} onRowClick={c => setForm(toForm(c))} />
+          <ListToolbar {...list} total={coupons.data?.meta.total ?? 0} noun="coupons" searchPlaceholder="Search code or offer…" filters={[{ name: 'active', label: 'Status', options: [{ value: 'yes', label: 'On' }, { value: 'no', label: 'Off' }] }]} />
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={c => c.code}
+            total={coupons.data?.meta.total ?? 0}
+            page={params.page}
+            limit={params.limit}
+            onPage={page => list.set({ page })}
+            onLimit={limit => list.set({ limit })}
+            onRowClick={c => { setTakenCode(''); setForm(toForm(c)); }}
+            empty={list.active ? 'No coupons match.' : 'No coupons yet. Add the first one.'}
+            loading={coupons.isFetching && !coupons.data}
+          />
         </div>
         <SectionCard
           title="Rewards"
@@ -79,8 +131,9 @@ export default function OffersPage() {
           action={
             <Button
               variant="contained"
-              disabled={!!rewardsError}
-              onClick={() => { dispatch(saveSettings({ referralReward: r.a, scratchMin: r.min, scratchMax: r.max })); dispatch(notify({ message: 'Rewards saved · new referrals and scratch cards use them' })); }}
+              disabled={!!rewardsError || !rewardsDirty}
+              loading={saving.isLoading}
+              onClick={() => void saveSettings({ referralReward: r.a, scratchMin: r.min, scratchMax: r.max })}
             >
               Save rewards
             </Button>
@@ -104,36 +157,13 @@ export default function OffersPage() {
         open={!!form}
         title={form?.original ? `Edit ${form.original}` : 'Add coupon'}
         submitLabel="Save coupon"
-        submitDisabled={!!formError}
+        submitDisabled={!!formError || adding.isLoading || updating.isLoading}
         onClose={() => setForm(null)}
-        onSubmit={() => {
-          if (!form) return;
-          const existing = coupons.find(c => c.code === form.original);
-          dispatch(
-            saveCoupon({
-              original: form.original,
-              coupon: {
-                code: form.code,
-                title: form.title.trim(),
-                description: form.description.trim(),
-                flat: form.type === 'flat' ? v : undefined,
-                percent: form.type === 'percent' ? v : undefined,
-                maxOff: form.type === 'percent' && form.maxOff ? Number(form.maxOff) : undefined,
-                minOrder: form.minOrder ? Number(form.minOrder) : undefined,
-                firstOrderOnly: form.firstOrderOnly,
-                validTill: form.validTill || undefined,
-                active: existing?.active ?? true,
-                uses: existing?.uses ?? 0,
-              },
-            }),
-          );
-          dispatch(notify({ message: `Coupon ${form.code} saved` }));
-          setForm(null);
-        }}
+        onSubmit={() => void save()}
       >
         {form && (
           <>
-            <TextField label="Code" value={form.code} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, '') })} autoFocus />
+            <TextField label="Code" value={form.code} disabled={!!form.original} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, '') })} helperText={form.original ? 'A code can’t change · add a new coupon instead' : ' '} autoFocus />
             <TextField label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} helperText="e.g. ₹100 off" />
             <TextField label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
             <Stack direction="row" spacing={2}>
@@ -148,7 +178,7 @@ export default function OffersPage() {
             <TextField type="date" label="Valid till (optional)" value={form.validTill} onChange={e => setForm({ ...form, validTill: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
             <FormControlLabel control={<Switch checked={form.firstOrderOnly} onChange={(_, on) => setForm({ ...form, firstOrderOnly: on })} />} label="Only for a customer’s first order" />
             {formError && <Typography variant="body2" color="error">{formError}</Typography>}
-            {form.original && <Button color="error" sx={{ alignSelf: 'flex-start' }} onClick={() => { setDeleting(coupons.find(c => c.code === form.original) ?? null); setForm(null); }}>Delete coupon</Button>}
+            {form.original && <Button color="error" sx={{ alignSelf: 'flex-start' }} onClick={() => { setDeleting(rows.find(c => c.code === form.original) ?? null); setForm(null); }}>Delete coupon</Button>}
           </>
         )}
       </FormDialog>
@@ -159,7 +189,7 @@ export default function OffersPage() {
         confirmLabel="Delete"
         danger
         onClose={() => setDeleting(null)}
-        onConfirm={() => { if (deleting) { dispatch(removeCoupon(deleting.code)); dispatch(notify({ message: `Coupon ${deleting.code} deleted`, severity: 'info' })); } }}
+        onConfirm={() => { if (deleting) void deleteCoupon({ code: deleting.code }).unwrap().catch(() => undefined); }}
       />
     </>
   );

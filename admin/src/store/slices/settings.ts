@@ -1,16 +1,22 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { PLATFORM_SETTINGS } from '../../contract';
+import { createSlice } from '@reduxjs/toolkit';
+import { api } from '../../api';
+import { APP_SETTINGS } from '../../contract';
 import type { Settings } from '../../types/models';
 
-const initialState: Settings = { ...PLATFORM_SETTINGS, referralReward: 100, scratchMin: 25, scratchMax: 150 };
+/**
+ * The platform settings every page reads (prices, split, limits). Filled from the API when the panel
+ * opens and after every save; the contract defaults are only the starting point before that.
+ */
+const initialState: Settings = { ...APP_SETTINGS };
 
 const settings = createSlice({
   name: 'settings',
   initialState,
-  reducers: {
-    saveSettings: (s, a: PayloadAction<Partial<Settings>>) => ({ ...s, ...a.payload }),
+  reducers: {},
+  extraReducers: b => {
+    b.addMatcher(api.endpoints.getSettings.matchFulfilled, (_s, a) => a.payload);
+    b.addMatcher(api.endpoints.saveSettings.matchFulfilled, (_s, a) => a.payload);
   },
 });
 
-export const { saveSettings } = settings.actions;
 export default settings.reducer;

@@ -18,7 +18,8 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
-  VerifyOtp: { phone: string };
+  /** What the API said when it sent the code: the resend wait, and the test code on test servers. */
+  VerifyOtp: { phone: string; resendInSeconds?: number; testOtp?: string };
   /**
    * onboarding (default): after OTP → confirm resets to Home.
    * add / edit: from Saved addresses / booking → saves the address and goes back.

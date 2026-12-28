@@ -74,7 +74,7 @@ describe('website · shop dresses end to end', () => {
     expect(within(addresses).getByRole('radio', { name: 'Home: Villa 7, Road No. 12, Banjara Hills' })).toBeChecked();
 
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 8,597/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
     expect(await screen.findByRole('heading', { name: 'Order placed!' })).toBeInTheDocument();
     expect(screen.getByText(/Villa 7, Road No\. 12, Banjara Hills/)).toBeInTheDocument();
     expect(badge()).toBeNull();
@@ -83,8 +83,8 @@ describe('website · shop dresses end to end', () => {
     await user.click(main().getByRole('link', { name: 'My Orders' }));
     await waitFor(() => expect(location()).toBe('/account/orders?tab=shop'));
     expect(await screen.findByRole('tab', { name: /Shop \(2\)/ })).toHaveAttribute('aria-selected', 'true');
-    await user.click(within(screen.getByRole('list', { name: 'Shop orders' })).getByRole('link', { name: /Order #SO2041/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
+    await user.click(within(screen.getByRole('list', { name: 'Shop orders' })).getByRole('link', { name: /Order #SO2043/ }));
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
 
     // Account → Addresses shows the new address; Saved shows the hearted dress.
     await user.click(header().getByRole('link', { name: /My account, Priya/ }));

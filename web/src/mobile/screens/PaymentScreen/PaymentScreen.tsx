@@ -24,6 +24,7 @@ function billLines(order: Order, due: PaymentDue): BillLine[] {
   const { advance, balance } = orderSplit(order);
   const lines: BillLine[] = order.bill.map(l => ({ label: l.label, amount: l.amount }));
   if (order.discount?.amount) lines.push({ label: `Coupon ${order.discount.code}`, amount: order.discount.amount, emphasis: 'discount' });
+  if (order.rewards) lines.push({ label: 'Rewards', amount: order.rewards, emphasis: 'discount' });
   lines.push({ label: 'Order total', amount: orderTotal(order), dividerBefore: true });
   if (due.kind === 'advance') {
     lines.push({ label: `Pay now · ${due.label}`, amount: advance, emphasis: 'total' });
@@ -37,7 +38,7 @@ function billLines(order: Order, due: PaymentDue): BillLine[] {
 
 function PaymentView({ order, due }: { order: Order; due: PaymentDue }) {
   const navigate = useNavigate();
-  const { showError, showSuccess } = useSnackbar();
+  const { showSuccess } = useSnackbar();
   const { payOrder, payBalance } = useOrders();
   const [methodIndex, setMethodIndex] = useState(0);
   const headingId = useId();
@@ -45,10 +46,14 @@ function PaymentView({ order, due }: { order: Order; due: PaymentDue }) {
   const amount = formatINR(due.amount);
   const boutique = findBoutique(order.boutiqueId);
 
-  const pay = () => {
-    const ok = due.kind === 'advance' ? payOrder(order.id, method.label) : payBalance(order.id, method.label);
+  const [paying, setPaying] = useState(false);
+  const pay = async () => {
+    if (paying) return;
+    setPaying(true);
+    const ok = due.kind === 'advance' ? await payOrder(order.id, method.label) : await payBalance(order.id, method.label);
     if (!ok) {
-      showError(`#${order.id} has nothing to pay right now. Please check the order and try again.`);
+      // The server's sentence is already shown.
+      setPaying(false);
       return;
     }
     if (due.kind === 'advance') {
@@ -66,7 +71,7 @@ function PaymentView({ order, due }: { order: Order; due: PaymentDue }) {
       header={<AppHeader title={due.kind === 'advance' ? 'Pay advance' : 'Pay balance'} subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter>
-          <PayButton title={`Pay ${amount} with ${method.shortName}`} onClick={pay} />
+          <PayButton title={`Pay ${amount} with ${method.shortName}`} onClick={() => void pay()} />
         </StickyFooter>
       }
     >

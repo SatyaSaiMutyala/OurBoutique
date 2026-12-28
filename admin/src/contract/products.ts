@@ -106,7 +106,7 @@ export function shopOrderUpdate(id: string, status: ShopOrderStatus): string {
     case 'placed':
       return `Order #${id} placed`;
     case 'packed':
-      return `Order #${id} is packed — our delivery partner is picking it up`;
+      return `Order #${id} is packed — it will be on its way soon`;
     case 'shipped':
       return `Order #${id} is on the way to you`;
     case 'delivered':

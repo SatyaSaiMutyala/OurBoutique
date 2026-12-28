@@ -2,15 +2,16 @@ import type { ShopOrderStatus } from '../../../data/shop';
 import { brand, colors } from '../../../theme/tokens';
 import { shopStatusLabel } from '../shopUi';
 
-const TONE: Record<ShopOrderStatus, { bg: string; fg: string }> = {
+const TONE: Record<ShopOrderStatus | 'cancelled', { bg: string; fg: string }> = {
   placed: { bg: brand.tagBg, fg: brand.tagText },
   packed: { bg: colors.amberTint, fg: colors.amberText },
   shipped: { bg: colors.violetTint, fg: colors.violet },
   delivered: { bg: colors.successTint, fg: colors.success },
+  cancelled: { bg: colors.tintDisabled, fg: colors.textMuted },
 };
 
 /** Status pill of a shop order ("Placed", "Shipped"…). */
-export function ShopStatusPill({ status }: { status: ShopOrderStatus }) {
+export function ShopStatusPill({ status }: { status: ShopOrderStatus | 'cancelled' }) {
   const t = TONE[status];
   return (
     <span

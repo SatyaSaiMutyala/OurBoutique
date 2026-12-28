@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Box } from '@mui/material';
 import { Card, Icon, type IconName } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
-import { HELP_FAQS, SUPPORT, type Faq } from '../../../data/account';
+import { helpFaqs, SUPPORT, type Faq } from '../../../data/account';
 import { brand, colors } from '../../../theme/tokens';
 import { Panel } from './Panel';
 import { cardTitle } from './panelStyles';
@@ -100,7 +100,7 @@ export function HelpSection() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.75 }}>
       <Panel title="Frequently asked questions" className="fu d1">
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {HELP_FAQS.map((f, i) => (
+          {helpFaqs().map((f, i) => (
             <FaqItem key={f.q} faq={f} open={open === i} onToggle={() => setOpen(o => (o === i ? null : i))} />
           ))}
         </ul>

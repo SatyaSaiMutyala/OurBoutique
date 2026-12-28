@@ -6,8 +6,10 @@ import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import { deliveryChecklist, deliveryChecklistDefault } from '../../data/payments';
 import { Routes } from '../../navigation/routes';
+import { withOrder } from '../../components/orders';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import type { Order } from '../../types/models';
+import { useOrders } from '../../store';
 import { createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
 import { orderSplit, orderTotal } from '../../utils/orders';
@@ -15,18 +17,18 @@ import { DeliveredItemCard } from './components/DeliveredItemCard';
 import { DeliveryChecklist } from './components/DeliveryChecklist';
 
 /** Confirm receipt — once the balance is paid online, or handed over in cash to the delivery partner. */
-export default function ConfirmDeliveryScreen({ navigation, route }: RootStackScreenProps<'ConfirmDelivery'>) {
+function ConfirmDeliveryContent({ navigation, order }: RootStackScreenProps<'ConfirmDelivery'> & { order: Order }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { confirmDelivery } = useOrders();
-  const order = useOrder(route.params?.orderId);
   const [checked, setChecked] = useState(deliveryChecklistDefault);
 
   const balance = formatINR(orderSplit(order).balance);
   const cashBalance = order.balance?.method === 'cash' && !order.balance.paidOn;
   const toggle = (i: number) => setChecked(prev => prev.map((v, j) => (j === i ? !v : v)));
 
-  const confirm = () => {
+  const [sending, setSending] = useState(false);
+  const confirm = async () => {
     if (!checked[0]) {
       showSnackbar({ message: 'Please confirm you received all items', type: 'error' });
       return;
@@ -36,10 +38,12 @@ export default function ConfirmDeliveryScreen({ navigation, route }: RootStackSc
       navigation.navigate(Routes.Payment, { orderId: order.id });
       return;
     }
-    if (!confirmDelivery(order.id)) {
-      showSnackbar({ message: `#${order.id} isn’t out for delivery yet`, type: 'error' });
-      return;
-    }
+    if (sending) return;
+    setSending(true);
+    const ok = await confirmDelivery(order.id);
+    setSending(false);
+    // The server's reason shows when it can't be confirmed yet.
+    if (!ok) return;
     navigation.navigate(Routes.DeliveredRate, { orderId: order.id });
   };
 
@@ -83,3 +87,6 @@ const useStyles = createStyles(({ s }) => ({
   gap: { marginTop: s(14) },
   gapSm: { marginTop: s(10) },
 }));
+
+/** Waits for the order (her list loads after login) before showing it. */
+export default withOrder(ConfirmDeliveryContent);

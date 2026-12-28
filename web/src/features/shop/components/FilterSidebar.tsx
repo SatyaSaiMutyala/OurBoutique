@@ -4,7 +4,7 @@ import { Icon } from '../../../components/common';
 import { paths } from '../../../constants/routes';
 import { productsIn, SHOP_CATEGORIES } from '../../../data/shop';
 import { brand, colors, fonts } from '../../../theme/tokens';
-import { activeFilterCount, FILTER_SIZES, PRICE_BUCKETS, SHOP_BOUTIQUES, toggle, type ShopFilters } from '../shopFilters';
+import { activeFilterCount, FILTER_SIZES, PRICE_BUCKETS, shopBoutiques, toggle, type ShopFilters } from '../shopFilters';
 import { ALL_CATEGORY } from './CategoryPills';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -111,7 +111,7 @@ export function FilterSidebar({ category, filters, onChange, onClear }: FilterSi
       </Group>
 
       <Group title="Boutique">
-        {SHOP_BOUTIQUES.map(b => (
+        {shopBoutiques().map(b => (
           <Check key={b.id} label={b.name} checked={filters.boutiques.includes(b.id)} onChange={() => onChange({ ...filters, boutiques: toggle(filters.boutiques, b.id) })} />
         ))}
       </Group>

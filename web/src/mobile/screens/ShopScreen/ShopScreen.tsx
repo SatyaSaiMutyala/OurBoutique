@@ -10,10 +10,9 @@ import { TopBoutiques } from '../HomeScreen/components/TopBoutiques';
 import { fadeInUp } from '../HomeScreen/components/anim';
 import { visuallyHidden } from '../HomeScreen/components/visuallyHidden';
 
-const TRENDING = PRODUCTS.slice(0, 4);
-
 /** Shop Now tab (web/design/mobile-v2/03-home-shop.png) + "Trending Now" products. */
 export function ShopScreen() {
+  const TRENDING = PRODUCTS.slice(0, 4);
   return (
     <AppScreen header={<AppHeader />} stickyHeader={false} padding={`0 ${app.brand.gutter}px 24px`}>
       <h1 style={visuallyHidden}>Shop Now</h1>

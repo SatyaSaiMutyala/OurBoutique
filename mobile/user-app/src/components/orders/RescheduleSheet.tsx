@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { timeSlots, visitDates } from '../../data/booking';
 import { useOrders } from '../../store/OrdersProvider';
@@ -28,27 +28,25 @@ function PickChip({ label, selected, disabled, onPress }: ChipProps) {
   );
 }
 
-/** Days offered (same six as the booking step on phones). */
-const DAYS = visitDates.slice(0, 6);
-
 /** "Reschedule home visit" — pick another day and time slot; only offered before the tailor visits. */
 export function RescheduleSheet({ order, open, onClose }: { order: Order; open: boolean; onClose: () => void }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { rescheduleVisit } = useOrders();
+  // Days offered: the same six as the booking step on phones (from tomorrow).
+  const DAYS = useMemo(() => visitDates().slice(0, 6), []);
   const [day, setDay] = useState(() => DAYS.find(d => d.label === order.visit.date)?.id ?? DAYS[0].id);
-  const [slot, setSlot] = useState(() => timeSlots.find(t => t.label === order.visit.time)?.id ?? timeSlots.find(t => !t.booked)!.id);
+  const slots = timeSlots();
+  const [slot, setSlot] = useState(() => slots.find(t => t.label === order.visit.time)?.id ?? slots.find(t => !t.booked)?.id ?? slots[0]!.id);
 
-  const save = () => {
-    const date = DAYS.find(d => d.id === day)!.label;
-    const time = timeSlots.find(t => t.id === slot)!.label;
+  const save = async () => {
+    const picked = DAYS.find(d => d.id === day) ?? DAYS[0]!;
+    const time = (slots.find(t => t.id === slot) ?? slots[0]!).label;
     onClose();
-    if (date === order.visit.date && time === order.visit.time) return;
-    if (!rescheduleVisit(order.id, date, time)) {
-      showSnackbar({ message: 'This visit can no longer be rescheduled', type: 'error' });
-      return;
-    }
-    showSnackbar({ message: `Home visit moved to ${date} · ${time}`, type: 'success' });
+    if (picked.label === order.visit.date && time === order.visit.time) return;
+    // The server's reason shows when it can't be moved (the tailor already came, a slot closed).
+    if (!(await rescheduleVisit(order.id, picked.id, time))) return;
+    showSnackbar({ message: `Home visit moved to ${picked.label} · ${time}`, type: 'success' });
   };
 
   return (
@@ -72,7 +70,7 @@ export function RescheduleSheet({ order, open, onClose }: { order: Order; open: 
         ))}
       </View>
       <View style={styles.chips}>
-        {timeSlots.map(t => (
+        {slots.map(t => (
           <PickChip key={t.id} label={t.label} selected={t.id === slot} disabled={t.booked} onPress={() => setSlot(t.id)} />
         ))}
       </View>

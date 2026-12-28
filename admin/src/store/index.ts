@@ -1,23 +1,30 @@
 import { configureStore } from '@reduxjs/toolkit';
-import admins from './slices/admins';
-import agents from './slices/agents';
+import { api } from '../api';
+import { setSessionEndHandler } from '../api/baseQuery';
+import { clearSession } from '../api/session';
+import { apiFeedback } from './apiFeedback';
 import boutiques from './slices/boutiques';
-import content from './slices/content';
 import customers from './slices/customers';
-import dresses from './slices/dresses';
-import money from './slices/money';
-import notifications from './slices/notifications';
-import offers from './slices/offers';
 import orders from './slices/orders';
-import reviews from './slices/reviews';
 import services from './slices/services';
 import settings from './slices/settings';
-import ui from './slices/ui';
+import ui, { notify, signOut } from './slices/ui';
 
-export const makeStore = () =>
-  configureStore({
-    reducer: { ui, settings, customers, boutiques, services, orders, dresses, agents, money, offers, content, reviews, notifications, admins },
+export const makeStore = () => {
+  const store = configureStore({
+    reducer: { ui, settings, customers, boutiques, services, orders, [api.reducerPath]: api.reducer },
+    middleware: getDefault => getDefault().prepend(apiFeedback.middleware).concat(api.middleware),
   });
+  // Logged out elsewhere, turned off by a super admin, or 30 days unused: back to the login page.
+  setSessionEndHandler(message => {
+    if (!store.getState().ui.signedIn) return;
+    clearSession();
+    store.dispatch(signOut());
+    store.dispatch(api.util.resetApiState());
+    store.dispatch(notify({ message, severity: 'warning' }));
+  });
+  return store;
+};
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<AppStore['getState']>;

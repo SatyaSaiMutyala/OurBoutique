@@ -2,11 +2,9 @@ import { Box, Button, Chip, Grid, InputAdornment, Stack, TextField, Typography }
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HelpNote, SectionCard, Thumb } from '../../components/common';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { setDesignCharge, setItemPrice } from '../../store/slices/boutiques';
-import { notify } from '../../store/slices/ui';
+import { useSaveBoutiquePricesMutation, type ApiBoutique, type PricesPatch } from '../../api';
+import { useAppSelector } from '../../store/hooks';
 import { colors } from '../../theme';
-import type { Boutique } from '../../types/models';
 import { inr } from '../../utils/format';
 
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
@@ -15,8 +13,8 @@ const digits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
  * The boutique's "Pricing Details" (same layout as the partner app): starting price per service / sub-service,
  * extra charge per design level, and the platform's additional services. The admin can change any of them.
  */
-export function PricesTab({ boutique }: { boutique: Boutique }) {
-  const dispatch = useAppDispatch();
+export function PricesTab({ boutique }: { boutique: ApiBoutique }) {
+  const [savePrices, saving] = useSaveBoutiquePricesMutation();
   const services = useAppSelector(s => s.services);
   const settings = useAppSelector(s => s.settings);
   const card = boutique.rateCard;
@@ -31,22 +29,30 @@ export function PricesTab({ boutique }: { boutique: Boutique }) {
     [card],
   );
   const [draft, setDraft] = useState(initial);
+  // A save brings a new card from the API: start again from it.
+  const [base, setBase] = useState(initial);
+  if (base !== initial) {
+    setBase(initial);
+    setDraft(initial);
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
+  /** Only what changed goes to the API (an emptied price takes the item off the menu). */
   const save = () => {
-    for (const s of services) {
+    const patch: Required<PricesPatch> = { prices: {}, designCharges: {} };
+    for (const s of services.filter(x => x.active)) {
       const items = s.subServices.length ? s.subServices : [{ id: s.id, name: s.name }];
       for (const it of items) {
         const v = draft.prices[it.id];
-        const next = v ? Number(v) : null;
-        if ((card.prices[it.id] ?? null) !== next) dispatch(setItemPrice({ id: boutique.id, itemId: it.id, price: next }));
+        const next = v && Number(v) > 0 ? Number(v) : null;
+        if ((card.prices[it.id] ?? null) !== next) patch.prices[it.id] = next;
       }
       for (const l of s.designLevels.filter(x => x.kind === 'extra')) {
         const v = Number(draft.designs[`${s.id}:${l.id}`] || 0);
-        if ((card.designCharges[s.id]?.[l.id] ?? 0) !== v) dispatch(setDesignCharge({ id: boutique.id, serviceId: s.id, levelId: l.id, amount: v }));
+        if ((card.designCharges[s.id]?.[l.id] ?? 0) !== v) (patch.designCharges[s.id] ??= {})[l.id] = v;
       }
     }
-    dispatch(notify({ message: `${boutique.name}: prices saved` }));
+    void savePrices({ id: boutique.id, ...patch });
   };
 
   return (
@@ -56,7 +62,7 @@ export function PricesTab({ boutique }: { boutique: Boutique }) {
         Leave a price empty to stop offering that item. Services and design levels themselves are managed in <Link to="/services">Services &amp; designs</Link>.
       </HelpNote>
 
-      <SectionCard title="Stitching prices" subtitle="Minimum (starting from) price for each service" action={<Button variant="contained" disabled={!dirty} onClick={save}>Save prices</Button>}>
+      <SectionCard title="Stitching prices" subtitle="Minimum (starting from) price for each service" action={<Button variant="contained" disabled={!dirty || saving.isLoading} onClick={save}>Save prices</Button>}>
         <Stack spacing={2.5}>
           {services.filter(s => s.active).map(s => {
             const items = s.subServices.length ? s.subServices : [{ id: s.id, name: s.name }];
@@ -119,7 +125,7 @@ export function PricesTab({ boutique }: { boutique: Boutique }) {
           {services.every(s => !s.designLevels.length) && <Typography color="text.secondary">No service has design levels.</Typography>}
         </Stack>
         <Stack direction="row" sx={{ mt: 2, justifyContent: 'flex-end' }}>
-          <Button variant="contained" disabled={!dirty} onClick={save}>Save prices</Button>
+          <Button variant="contained" disabled={!dirty || saving.isLoading} onClick={save}>Save prices</Button>
         </Stack>
       </SectionCard>
 

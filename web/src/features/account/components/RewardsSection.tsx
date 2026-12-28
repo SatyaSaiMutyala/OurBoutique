@@ -2,10 +2,8 @@ import { Box } from '@mui/material';
 import { Button, Card, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
 import { GridContainer, GridItem } from '../../../components/layout';
-import { paths } from '../../../constants/routes';
-import { SCRATCH_CARD } from '../../../data/account';
-import { rewardHistory } from '../../../data/user';
-import { useOrders } from '../../../store';
+import { referralAmount, referralShareText, rewardDate, rewardTitle } from '../../../data/rewards';
+import { useGetRewardsQuery } from '../../../services/api/api';
 import { brand, colors, fonts, gradients, shadows } from '../../../theme/tokens';
 import type { User } from '../../../types/models';
 import { formatINR } from '../../../utils/format';
@@ -13,13 +11,11 @@ import { Panel } from './Panel';
 import { cardTitle } from './panelStyles';
 import { ScratchCard } from './ScratchCard';
 
-const shareText = (code: string) => `Get ₹100 off your first stitching order on My Style Boutique with my code ${code}.`;
-
 /** /account/rewards — balance, referral code (copy / share), scratch card and history. */
 export function RewardsSection({ user }: { user: User }) {
   const { showSuccess, showError } = useSnackbar();
-  const { getOrder } = useOrders();
-  const scratchPending = getOrder(SCRATCH_CARD.orderId)?.status === 'outForDelivery';
+  const rewards = useGetRewardsQuery();
+  const history = rewards.data?.entries ?? [];
   const code = user.referralCode;
 
   const copy = async () => {
@@ -37,7 +33,7 @@ export function RewardsSection({ user }: { user: User }) {
       return;
     }
     try {
-      await navigator.share({ title: 'My Style Boutique', text: shareText(code) });
+      await navigator.share({ title: 'My Style Boutique', text: referralShareText(code) });
     } catch (e) {
       // Closing the share sheet is not an error.
       if (!(e instanceof DOMException && e.name === 'AbortError')) await copy();
@@ -65,16 +61,16 @@ export function RewardsSection({ user }: { user: User }) {
             <Icon name="gift" size={26} color={colors.gold} />
             <div style={{ fontSize: 14, opacity: 0.85, marginTop: 12 }}>Rewards balance</div>
             <div style={{ fontFamily: fonts.heading, fontSize: 40, fontWeight: 700, lineHeight: 1.15 }}>
-              {formatINR(user.rewardsBalance)}
+              {formatINR(rewards.data?.balance ?? user.rewardsBalance)}
             </div>
-            <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>Applied automatically on your next bill.</div>
+            <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>Comes off your next booking by itself.</div>
           </Box>
         </GridItem>
         <GridItem size={{ xs: 12, sm: 7 }}>
           <Card tint className="fu d2" sx={{ p: 2.75, height: '100%' }}>
-            <h2 style={cardTitle(20)}>Refer a friend, both get ₹100</h2>
+            <h2 style={cardTitle(20)}>Refer a friend, both get {referralAmount()}</h2>
             <p style={{ margin: '4px 0 14px', fontSize: 14, color: colors.textMuted }}>
-              Your friend gets ₹100 off their first order; you get ₹100 once it’s delivered.
+              Your friend types your code on their first booking and gets {referralAmount()} off; you get {referralAmount()} once it’s delivered.
             </p>
             <Box
               sx={{
@@ -111,17 +107,17 @@ export function RewardsSection({ user }: { user: User }) {
             <Box sx={{ flex: 1 }}>
               <ScratchCard className="fu d3" />
             </Box>
-            {scratchPending && (
-              <Button to={paths.delivered(SCRATCH_CARD.orderId)} size="sm" variant="purple" endIcon="chevronRight" fullWidth>
-                Rate order #{SCRATCH_CARD.orderId}
-              </Button>
-            )}
           </Box>
         </GridItem>
         <GridItem size={{ xs: 12, md: 6 }}>
           <Panel title="Reward history" className="fu d4">
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {rewardHistory.map(r => (
+              {!history.length && (
+                <li style={{ padding: '18px 22px', fontSize: 14, color: colors.textMuted }}>
+                  {rewards.isLoading ? 'Loading…' : 'Nothing yet — rate a delivered order or refer a friend.'}
+                </li>
+              )}
+              {history.map(r => (
                 <Box
                   component="li"
                   key={r.id}
@@ -142,10 +138,12 @@ export function RewardsSection({ user }: { user: User }) {
                     <Icon name="gift" size={18} color={colors.success} />
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <b style={{ fontSize: 14.5 }}>{r.title}</b>
-                    <div style={{ fontSize: 13, color: colors.textMuted }}>{r.date}</div>
+                    <b style={{ fontSize: 14.5 }}>{rewardTitle(r)}</b>
+                    <div style={{ fontSize: 13, color: colors.textMuted }}>{rewardDate(r.createdAt)}</div>
                   </div>
-                  <b style={{ color: colors.success, whiteSpace: 'nowrap' }}>+{formatINR(r.amount)}</b>
+                  <b style={{ color: r.amount < 0 ? colors.textMuted : colors.success, whiteSpace: 'nowrap' }}>
+                    {r.amount < 0 ? `−${formatINR(-r.amount)}` : `+${formatINR(r.amount)}`}
+                  </b>
                 </Box>
               ))}
             </ul>

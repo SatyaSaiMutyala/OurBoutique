@@ -1,4 +1,4 @@
-import { ADVANCE_PCT } from '../../../../contract';
+import { APP_CONTENT } from '../../../../contract';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
@@ -26,9 +26,10 @@ export function PhoneStep({ initialPhone, onSubmit, onBack }: Props) {
     onSubmit(phone);
   };
 
+  // The admin's policies (App content → Support & policies).
   const POLICY: Record<string, string> = {
-    Terms: `Terms: booking is free — you pay ${ADVANCE_PCT}% after the tailor measures you and the rest at delivery, and can cancel any time before the visit.`,
-    'Privacy Policy': 'Privacy: your number is never shared — tailors only see your visit code and address.',
+    Terms: `Terms: ${APP_CONTENT.policies.terms}`,
+    'Privacy Policy': `Privacy: ${APP_CONTENT.policies.privacy}`,
   };
   const showPolicy = (name: string) => showInfo(POLICY[name] ?? name);
 

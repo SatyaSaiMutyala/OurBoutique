@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FadeInUp } from '../../components/animations';
 import { Button, InfoBanner, Tabs, type TabItem } from '../../components/common';
-import { useSnackbar } from '../../components/feedback';
 import { GradientHeader, ResponsiveGrid, Screen, StickyFooter } from '../../components/layout';
 import { ProductOrderRow, ProductRow } from '../../components/products';
 import { Routes } from '../../navigation/routes';
@@ -17,8 +16,7 @@ const COLUMNS = { phone: 1, tablet: 2 } as const;
 /** The partner's own ready-made dresses, and customers' orders for them. */
 export default function MyProductsScreen({ navigation, route }: RootStackScreenProps<'MyProducts'>) {
   const styles = useStyles();
-  const { showSnackbar } = useSnackbar();
-  const { products, productOrders, liveCount, toPackCount, setProductLive } = useProducts();
+  const { products, productOrders, loading, liveCount, toPackCount, setProductLive } = useProducts();
   const [tab, setTab] = useState<ProductsTabKey>(route.params?.tab ?? 'products');
 
   const tabs: TabItem<ProductsTabKey>[] = [
@@ -26,15 +24,8 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
     { key: 'orders', label: `Dress orders (${productOrders.length})` },
   ];
 
-  const toggle = (product: VendorProduct, live: boolean) => {
-    setProductLive(product.id, live);
-    const message = !live
-      ? `${product.name} is hidden from customers`
-      : product.stock === 0
-        ? `${product.name} shows as sold out · add stock to sell it`
-        : `Customers can buy ${product.name} now`;
-    showSnackbar({ message, type: 'info' });
-  };
+  // The provider shows the snackbar (the server's sentence once logged in).
+  const toggle = (product: VendorProduct, live: boolean) => setProductLive(product.id, live);
 
   return (
     <Screen
@@ -77,7 +68,11 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
             </ResponsiveGrid>
           </View>
         ) : (
-          <OrdersEmpty icon="hanger" title="No products yet" message="Add your first ready-made dress to start selling" />
+          <OrdersEmpty
+            icon="hanger"
+            title={loading ? 'Loading your products…' : 'No products yet'}
+            message={loading ? 'Just a moment' : 'Add your first ready-made dress to start selling'}
+          />
         )
       ) : productOrders.length ? (
         <View style={styles.list}>
@@ -90,7 +85,11 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
           </ResponsiveGrid>
         </View>
       ) : (
-        <OrdersEmpty icon="hanger" title="No dress orders yet" message="When a customer buys your dress, the order shows up here" />
+        <OrdersEmpty
+          icon="hanger"
+          title={loading ? 'Loading dress orders…' : 'No dress orders yet'}
+          message={loading ? 'Just a moment' : 'When a customer buys your dress, the order shows up here'}
+        />
       )}
     </Screen>
   );

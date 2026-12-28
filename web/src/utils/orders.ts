@@ -7,7 +7,7 @@ import { billTotal } from './pricing';
 export const customerStage = (o: Order): CustomerStage => toCustomerStage(o.status);
 
 /** Customer total (= the contract quote's `customerTotal`). */
-export const orderTotal = (o: Order) => billTotal(o.bill, o.discount?.amount);
+export const orderTotal = (o: Order) => billTotal(o.bill, (o.discount?.amount ?? 0) + (o.rewards ?? 0));
 
 /** The advance (paid after measurements) and the balance (paid at delivery) of the order. */
 export const orderSplit = (o: Order) => splitPayment(orderTotal(o));

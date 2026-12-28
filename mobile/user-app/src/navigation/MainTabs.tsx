@@ -1,12 +1,20 @@
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import HomeScreen from '../screens/Home';
-import TailoringScreen from '../screens/Tailoring';
-import ShopScreen from '../screens/Shop';
-import BoutiquesScreen from '../screens/Boutiques';
-import AccountScreen from '../screens/Account';
+import HomeScreenBase from '../screens/Home';
+import TailoringScreenBase from '../screens/Tailoring';
+import ShopScreenBase from '../screens/Shop';
+import BoutiquesScreenBase from '../screens/Boutiques';
+import AccountScreenBase from '../screens/Account';
 import { BottomTabBar } from './BottomTabBar';
+import { live } from '../services/config/liveConfig';
 import { Routes } from './routes';
 import type { MainTabParamList } from './types';
+
+/* Every screen re-renders (keeping its state) when the admin's settings or services change. */
+const HomeScreen = live(HomeScreenBase);
+const TailoringScreen = live(TailoringScreenBase);
+const ShopScreen = live(ShopScreenBase);
+const BoutiquesScreen = live(BoutiquesScreenBase);
+const AccountScreen = live(AccountScreenBase);
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 

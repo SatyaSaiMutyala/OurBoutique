@@ -106,7 +106,7 @@ function TailorPromo() {
 export function AccountHome() {
   const { user } = useAuth();
   const { count } = useCart();
-  const { showInfo, showSuccess } = useSnackbar();
+  const { showInfo } = useSnackbar();
   const { addresses } = useAddresses();
   const { methods } = useSavedPayments();
   const notifications = useNotificationsPref();
@@ -120,13 +120,11 @@ export function AccountHome() {
         return { to: item.to, subtitle: methods.length ? methods.map(m => m.label).slice(0, 2).join(', ') : 'Add a UPI ID' };
       case 'notifications':
         return {
-          subtitle: `WhatsApp & app updates ${notifications.on ? 'on' : 'off'}`,
+          subtitle: `Order updates on your phone ${notifications.on ? 'on' : 'off'}`,
           trailing: <Switch on={notifications.on} />,
           ariaLabel: `Notifications, ${notifications.on ? 'on' : 'off'}`,
-          onClick: () => {
-            notifications.setOn(!notifications.on);
-            showSuccess(notifications.on ? 'Order updates turned off' : 'Order updates turned on');
-          },
+          // Saved on her account: the server stops or starts the pushes to her phone.
+          onClick: () => void notifications.setOn(!notifications.on),
         };
       case 'language':
         return { onClick: () => showInfo('The app is in English for now — Telugu and Hindi are coming soon') };

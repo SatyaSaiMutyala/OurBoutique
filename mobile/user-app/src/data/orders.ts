@@ -5,7 +5,7 @@ import { findBoutique, tailorFor } from './boutiques';
 import { homeVisitAddress } from './user';
 
 /** App-only details of a sample order (photo, notes, timestamps) — identity comes from the contract. */
-type SeedExtras = Pick<Order, 'details' | 'image' | 'bookedOn'> &
+export type SeedExtras = Pick<Order, 'details' | 'image' | 'bookedOn'> &
   Partial<
     Pick<
       Order,
@@ -21,7 +21,8 @@ type SeedExtras = Pick<Order, 'details' | 'image' | 'bookedOn'> &
     >
   >;
 
-const SEED_EXTRAS: Record<string, SeedExtras> = {
+/** Also laid over the same orders when they come from the API (their pictures and notes aren’t stored there yet). */
+export const SAMPLE_ORDER_EXTRAS: Record<string, SeedExtras> = {
   MB1024: {
     details: 'Priya · Amma · Pink & Blue',
     image: images.orders.blouse,
@@ -66,7 +67,7 @@ const SEED_EXTRAS: Record<string, SeedExtras> = {
 
 function seedOrder(fixture: OrderFixture): Order {
   const boutique = findBoutique(fixture.boutiqueId);
-  const extras = SEED_EXTRAS[fixture.id];
+  const extras = SAMPLE_ORDER_EXTRAS[fixture.id];
   const status = CUSTOMER_SNAPSHOT[fixture.id];
   if (!boutique || !extras || !status) {
     throw new Error(`Sample order ${fixture.id} is out of sync with shared/contract/fixtures.ts`);

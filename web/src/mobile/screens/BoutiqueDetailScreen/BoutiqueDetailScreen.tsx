@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/common';
-import { useSnackbar } from '../../../components/feedback';
+import { PageLoader, useSnackbar } from '../../../components/feedback';
 import { paths } from '../../../constants/routes';
 import { DEFAULT_QUANTITIES } from '../../../data/booking';
-import { findBoutique } from '../../../data/boutiques';
 import { PRODUCTS } from '../../../data/shop';
+import { useBoutiquePage } from '../../../features/boutiques/hooks/useBoutiquePage';
 import { useBooking, useSavedBoutiques } from '../../../store';
 import type { Boutique } from '../../../types/models';
 import { shareOrCopy } from '../../../utils/contact';
@@ -33,7 +33,8 @@ const COUPON = 'FIRST100';
  */
 export function BoutiqueDetailScreen() {
   const { boutiqueId } = useParams();
-  const boutique = findBoutique(boutiqueId);
+  const { boutique, loading } = useBoutiquePage(boutiqueId);
+  if (loading) return <PageLoader />;
   return boutique ? <BoutiqueView key={boutique.id} boutique={boutique} /> : <BoutiqueNotFound />;
 }
 
@@ -149,8 +150,8 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
   );
 
   const toggleSave = () => {
-    savedBoutiques.toggle(b.id);
-    showSuccess(saved ? 'Removed from saved' : 'Saved to your boutiques');
+    // Saved to the account (the heart turns at once); logged out → asks to log in.
+    if (savedBoutiques.toggle(b.id)) showSuccess(saved ? 'Removed from saved' : 'Saved to your boutiques');
   };
 
   const header = (

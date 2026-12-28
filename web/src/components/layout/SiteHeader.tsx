@@ -5,6 +5,7 @@ import { mainNav, type NavItem } from '../../data/site';
 import { paths } from '../../constants/routes';
 import { useAuth, useCart } from '../../store';
 import { brand, colors, fonts } from '../../theme/tokens';
+import { BellLink } from '../../features/notifications/BellLink';
 import { Icon } from '../common/Icon';
 import { BrandLogo } from './BrandLogo';
 
@@ -183,6 +184,7 @@ export function SiteHeader() {
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, lg: 1.25 } }}>
           <HeaderSearch />
+          <BellLink />
           <BagLink />
           {profile}
           <Link

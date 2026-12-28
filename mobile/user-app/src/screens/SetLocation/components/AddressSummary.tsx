@@ -5,11 +5,13 @@ import type { Address } from '../../../types/models';
 
 export type AddressSummaryProps = {
   address: Address;
+  /** Reading the address under the pin. */
+  resolving?: boolean;
   onChange?: () => void;
 };
 
 /** Pinned address: area in bold, full line below, "Change" pill on the right. */
-export function AddressSummary({ address, onChange }: AddressSummaryProps) {
+export function AddressSummary({ address, resolving, onChange }: AddressSummaryProps) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
@@ -19,7 +21,7 @@ export function AddressSummary({ address, onChange }: AddressSummaryProps) {
           {address.area}
         </AppText>
         <AppText size={13.5} color="textMuted" style={styles.line}>
-          {`${address.line1}, ${address.city} ${address.pincode}`}
+          {resolving ? 'Finding the address under the pin…' : `${address.line1}, ${address.city} ${address.pincode}`}
         </AppText>
       </View>
       <PressableScale onPress={onChange} accessibilityLabel="Change address" style={styles.change}>

@@ -6,14 +6,15 @@ import StorefrontRoundedIcon from '@mui/icons-material/StorefrontRounded';
 import WalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
 import { Box, Grid, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import bannerImage from '../../assets/images/banners/tailor-banner.jpg';
 import { OrderStatusChip, SectionCard, StatCard } from '../../components/common';
 import { useAppSelector } from '../../store/hooks';
 import { colors, gradients } from '../../theme';
 import { DEMO_TODAY, dateTimeLabel, inr } from '../../utils/format';
-import { moneySummary } from '../../utils/money';
+import { useDressCountsQuery, useListDressOrdersQuery, useMoneySummaryQuery, usePaymentSummaryQuery } from '../../api';
+import { useAccess } from '../../access/access';
 import { itemsLabel, quoteOf } from '../../utils/orders';
 
 const greeting = () => {
@@ -33,8 +34,17 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const phone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const state = useAppSelector(s => s);
-  const money = useMemo(() => moneySummary(state), [state]);
-  const { orders, boutiques, dresses, customers } = state;
+  // Each figure only from a module this admin may open.
+  const { can } = useAccess();
+  const dressCounts = useDressCountsQuery(undefined, { skip: !can('dresses') && !can('dressOrders') }).data;
+  const [todayIst] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
+  const dressToday = useListDressOrdersQuery({ from: todayIst, to: todayIst, limit: 1 }, { skip: !can('dressOrders') }).data?.meta.total ?? 0;
+  // Live money (one call each when the dashboard opens; the menu badge shares the summary).
+  const pay = usePaymentSummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') }).data;
+  const wallet = useMoneySummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') }).data;
+  const show = (n: number | undefined) => (n === undefined ? '…' : inr(n));
+  const toPayCount = wallet?.withdrawalsToPayCount ?? 0;
+  const { orders, boutiques, customers } = state;
   const firstName = state.ui.adminName.split(' ')[0];
   const name = (id: string) => boutiques.find(b => b.id === id)?.name ?? id;
 
@@ -43,15 +53,15 @@ export default function DashboardPage() {
     { count: orders.filter(o => o.status === 'request').length, label: 'new tailoring requests (boutique hasn’t replied)', to: '/orders?status=new' },
     { count: orders.filter(o => o.status === 'awaitingPayment').length, label: 'orders waiting for the customer’s advance', to: '/orders?status=advance' },
     { count: orders.filter(o => o.status === 'outForDelivery' && !o.balance?.paidOn).length, label: 'deliveries with the balance still to collect', to: '/orders?status=delivery' },
-    { count: dresses.orders.filter(o => o.status === 'placed').length, label: 'dress orders the boutique must pack', to: '/dress-orders?status=placed' },
-    { count: dresses.orders.filter(o => o.status === 'packed').length, label: 'dress parcels waiting for pickup', to: '/dress-orders?status=packed' },
-    { count: money.withdrawalsToPayCount, label: `withdrawal requests to pay (${inr(money.withdrawalsToPay)})`, to: '/money?tab=withdrawals' },
-    { count: dresses.items.filter(d => d.status === 'pending').length, label: 'new dresses waiting for approval', to: '/dresses?status=pending' },
+    { count: dressCounts?.toPack ?? 0, label: 'dress orders the boutiques must pack', to: '/dress-orders?status=placed' },
+    { count: dressCounts?.toPickUp ?? 0, label: 'dress parcels waiting for pickup', to: '/dress-orders?status=packed' },
+    { count: toPayCount, label: `withdrawal requests to pay (${inr(wallet?.withdrawalsToPay ?? 0)})`, to: '/money?tab=withdrawals' },
+    { count: dressCounts?.pending ?? 0, label: 'new dresses waiting for approval', to: '/dresses?status=pending' },
   ].filter(t => t.count > 0);
 
   const today = {
     bookings: orders.filter(o => o.createdOn.startsWith(DEMO_TODAY)).length,
-    dressOrders: dresses.orders.filter(o => o.placedOn.startsWith(DEMO_TODAY)).length,
+    dressOrders: dressToday,
     visits: orders.filter(o => o.visit.date === DEMO_TODAY && (o.status === 'accepted' || o.status === 'awaitingPayment')).length,
     newCustomers: customers.filter(c => c.joinedOn >= '2026-12-18').length,
   };
@@ -115,11 +125,11 @@ export default function DashboardPage() {
       <SectionTitle>Money</SectionTitle>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {[
-          { label: 'Collected online', value: inr(money.online), hint: 'Advances, balances and dress orders paid in the app', icon: <PaymentsRoundedIcon fontSize="small" />, accent: colors.info, to: '/money?tab=payments' },
-          { label: 'Cash collected', value: inr(money.cash), hint: 'Balances customers paid in cash at delivery (kept by the boutique)', icon: <SavingsRoundedIcon fontSize="small" />, accent: colors.orange, to: '/money?tab=payments&method=cash' },
-          { label: 'Our commission', value: inr(money.commission), hint: `Tailoring ${inr(money.tailoringCommission)} · Dresses ${inr(money.dressCommission)}`, icon: <AccountBalanceRoundedIcon fontSize="small" />, accent: colors.success, to: '/money' },
-          { label: 'In boutique wallets', value: inr(money.wallets), hint: 'We owe this to boutiques; they withdraw it', icon: <WalletRoundedIcon fontSize="small" />, accent: colors.plum, to: '/money?tab=wallets' },
-          { label: 'Withdrawals to pay', value: inr(money.withdrawalsToPay), hint: `${money.withdrawalsToPayCount} request${money.withdrawalsToPayCount === 1 ? '' : 's'} waiting`, icon: <StorefrontRoundedIcon fontSize="small" />, accent: colors.magenta, to: '/money?tab=withdrawals' },
+          { label: 'Collected online', value: show(pay?.online), hint: 'Advances and balances paid in the app', icon: <PaymentsRoundedIcon fontSize="small" />, accent: colors.info, to: '/money?tab=payments' },
+          { label: 'Cash collected', value: show(pay?.cash), hint: 'Balances customers paid in cash at delivery (kept by the boutique)', icon: <SavingsRoundedIcon fontSize="small" />, accent: colors.orange, to: '/money?tab=payments&method=cash' },
+          { label: 'Our commission', value: show(wallet && wallet.commission + wallet.dressCommission), hint: `Tailoring ${inr(wallet?.commission ?? 0)} · Dresses ${inr(wallet?.dressCommission ?? 0)}`, icon: <AccountBalanceRoundedIcon fontSize="small" />, accent: colors.success, to: '/money' },
+          { label: 'In boutique wallets', value: show(wallet?.wallets), hint: wallet?.owedByBoutiques ? `We owe this to boutiques · they owe us ${inr(wallet.owedByBoutiques)}` : 'We owe this to boutiques; they withdraw it', icon: <WalletRoundedIcon fontSize="small" />, accent: colors.plum, to: '/money?tab=wallets' },
+          { label: 'Withdrawals to pay', value: show(wallet?.withdrawalsToPay), hint: `${toPayCount} request${toPayCount === 1 ? '' : 's'} waiting`, icon: <StorefrontRoundedIcon fontSize="small" />, accent: colors.magenta, to: '/money?tab=withdrawals' },
         ].map(c => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, lg: 2.4 }}>
             <StatCard label={c.label} value={c.value} hint={c.hint} icon={c.icon} accent={c.accent} onClick={() => navigate(c.to)} />

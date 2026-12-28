@@ -1,6 +1,6 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { Icon, type IconName } from '../../../../components/common';
-import { HELP_FAQS, SUPPORT, type Faq } from '../../../../data/account';
+import { helpFaqs, SUPPORT, type Faq } from '../../../../data/account';
 import { AppText } from '../../../components';
 import { app } from '../../../theme';
 import { AppSection } from './AppSection';
@@ -126,7 +126,7 @@ export function HelpPage() {
       </AppSection>
       <AppSection title="Frequently asked questions" padded={false} animateIndex={2}>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {HELP_FAQS.map((f, i) => (
+          {helpFaqs().map((f, i) => (
             <FaqItem key={f.q} faq={f} divider={i > 0} open={open === i} onToggle={() => setOpen(o => (o === i ? null : i))} />
           ))}
         </ul>

@@ -43,15 +43,8 @@ const boutiques = createSlice({
         designCharges: { ...b.rateCard.designCharges, [serviceId]: { ...b.rateCard.designCharges[serviceId], [levelId]: amount } },
       };
     },
-    /** + credit (delivered order) / − debit (withdrawal). */
-    adjustWallet: (s, a: PayloadAction<{ id: string; amount: number; withdrawal?: boolean }>) => {
-      const b = find(s, a.payload.id);
-      if (!b) return;
-      b.wallet += a.payload.amount;
-      if (a.payload.withdrawal) b.withdrawalsThisWeek += 1;
-    },
   },
 });
 
-export const { addBoutique, updateBoutique, setBoutiqueStatus, setKycStatus, setItemPrice, setDesignCharge, adjustWallet } = boutiques.actions;
+export const { addBoutique, updateBoutique, setBoutiqueStatus, setKycStatus, setItemPrice, setDesignCharge } = boutiques.actions;
 export default boutiques.reducer;

@@ -84,6 +84,11 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // Google Maps SDK key for the map tiles on the live trip screen (react-native-maps). Build-time
+        // only: Android reads it from the manifest at launch. Pass it as -POB_MAPS_KEY=… or the
+        // OB_MAPS_KEY environment variable (never committed). The route line and address search use
+        // the key the admin sets in Settings instead.
+        manifestPlaceholders += [mapsKey: (findProperty("OB_MAPS_KEY") ?: System.getenv("OB_MAPS_KEY") ?: "")]
     }
     signingConfigs {
         debug {
@@ -110,10 +115,18 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // TripTrackingService (live trip location). Same version react-native-maps brings.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
     }
+}
+
+// Firebase push (Phase 8): only once android/app/google-services.json is added (from the Firebase
+// console); without it the app builds and runs without push.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
 }

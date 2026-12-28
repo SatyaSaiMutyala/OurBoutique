@@ -4,23 +4,17 @@
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import { setDevice } from './helpers/device';
+import { customerStep } from './helpers/fakeOrders';
 import { renderApp, settle, tabState } from './helpers/renderApp';
-
-jest.mock('../src/data/orders', () => {
-  const actual = jest.requireActual('../src/data/orders');
-  // Anitha cancels her free booking MB1035 before the visit.
-  return {
-    ...actual,
-    seedOrders: actual.seedOrders.map((o: { id: string }) =>
-      o.id === 'MB1035' ? { ...o, stage: 'cancelled', respondMins: undefined } : o,
-    ),
-  };
-});
 
 jest.useFakeTimers();
 
 describe('cancelled order', () => {
-  beforeEach(() => setDevice('phone'));
+  beforeEach(() => {
+    setDevice('phone');
+    // Anitha cancels her free booking MB1035 in her app before the visit.
+    customerStep('MB1035', { type: 'customerCancel' });
+  });
 
   it('is listed with the closed orders, not as new or active', async () => {
     const view = await renderApp(tabState('Orders'));

@@ -71,4 +71,3 @@ export const footerColumns: FooterColumn[] = [
 ];
 
 export const LOCATION_LABEL = 'Jubilee Hills, Hyderabad';
-export const SUPPORT_PHONE = '+91 40 4567 8900';

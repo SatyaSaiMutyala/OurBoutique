@@ -1,31 +1,30 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { colors, createStyles } from '../../theme';
 import { useResponsive } from '../../hooks/useResponsive';
-import { AppText } from '../../components/common';
+import { AppText, Button } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
 import { ResponsiveGrid, Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { EarningsChart, SummaryStrip, TransactionRow, type SummaryItem } from '../../components/money';
-import { useOrders, useProducts } from '../../store';
-import { COMMISSION_RATE, monthlyEarnings } from '../../data/money';
-import { partner } from '../../data/partner';
+import { OrderCardShimmer } from '../../components/orders';
+import { useOrders, useProducts, useWalletHistory } from '../../store';
 import { formatINR } from '../../utils/format';
+import { bankLine } from '../../utils/walletView';
 import type { MainTabScreenProps } from '../../navigation/types';
 import { Routes } from '../../navigation/routes';
 import type { Transaction } from '../../types/models';
 import { BalanceHeader } from './components/BalanceHeader';
 
-/** The month the live wallet figures belong to (last bar of the chart). */
-const CURRENT_MONTH = monthlyEarnings[monthlyEarnings.length - 1].month;
-
-const bankShort = `${partner.bank.name.split(' ')[0]} ··${partner.bank.last4}`;
+const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
 
 /** Design 17 · Money — balance, monthly earnings chart, summary and transactions. */
 export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>) {
   const styles = useStyles();
   const { select } = useResponsive();
   const { showSnackbar } = useSnackbar();
-  const { wallet, transactions, withdraw, getOrder } = useOrders();
+  const { wallet, withdraw, getOrder } = useOrders();
+  const history = useWalletHistory();
+  const { transactions } = history;
 
   const { getProductOrder } = useProducts();
 
@@ -37,49 +36,41 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
     if (getProductOrder(orderId)) return () => navigation.navigate(Routes.ProductOrder, { orderId });
     return undefined;
   };
-  const [selected, setSelected] = useState(CURRENT_MONTH);
 
-  // The current month follows the live wallet so delivered orders show up immediately.
-  const chartData = useMemo(
-    () => monthlyEarnings.map(m => (m.month === CURRENT_MONTH ? { ...m, amount: wallet.monthEarnings } : m)),
-    [wallet.monthEarnings],
-  );
+  // The chart follows the wallet: the last bar is this month.
+  const chartData = useMemo(() => wallet.months.map(m => ({ month: m.month, amount: m.amount })), [wallet.months]);
+  const currentMonth = wallet.months[wallet.months.length - 1]?.month ?? '';
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked && wallet.months.some(m => m.month === picked) ? picked : currentMonth;
+  useEffect(() => setPicked(null), [currentMonth]);
 
   const summary = useMemo<SummaryItem[]>(() => {
-    const isCurrent = selected === CURRENT_MONTH;
-    const earnings = chartData.find(m => m.month === selected)?.amount ?? 0;
-    // Past months: commission is the platform cut of the order value (earning = 85% of it);
-    // order count is estimated from the current month's average earning per order.
-    const avgPerOrder = wallet.monthOrders > 0 ? wallet.monthEarnings / wallet.monthOrders : 0;
-    const commission = isCurrent ? wallet.monthCommission : Math.round((earnings * COMMISSION_RATE) / (1 - COMMISSION_RATE));
-    const orders = isCurrent ? wallet.monthOrders : avgPerOrder ? Math.round(earnings / avgPerOrder) : 0;
+    const m = wallet.months.find(x => x.month === selected);
     return [
-      { label: `${selected} earnings`, value: formatINR(earnings) },
-      { label: 'Commission', value: formatINR(commission), color: 'accentDark' },
-      { label: 'Orders', value: String(orders) },
+      { label: `${selected} earnings`, value: formatINR(m?.amount ?? 0) },
+      { label: 'Commission', value: formatINR(m?.commission ?? 0), color: 'accentDark' },
+      { label: 'Orders', value: String(m?.orders ?? 0) },
     ];
-  }, [selected, chartData, wallet]);
+  }, [selected, wallet.months]);
 
   const left = Math.max(0, wallet.withdrawalsPerWeek - wallet.withdrawalsThisWeek);
-  const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+  const bank = bankLine(wallet.bank);
 
-  const onWithdraw = useCallback(() => {
-    const result = withdraw();
-    if (!result.ok) {
-      showSnackbar({
-        message:
-          result.reason === 'empty'
-            ? 'No balance to withdraw yet'
-            : `You can withdraw ${times(wallet.withdrawalsPerWeek)} a week · next from ${wallet.resetsOn}`,
-        type: 'error',
-      });
-      return;
-    }
-    showSnackbar({
-      message: `Withdrawal of ${formatINR(result.amount)} requested · reaches ${bankShort} in 1 day`,
-      type: 'success',
-    });
-  }, [withdraw, showSnackbar, wallet.withdrawalsPerWeek, wallet.resetsOn]);
+  const { reload } = history;
+  const onWithdraw = useCallback(async () => {
+    const result = await withdraw();
+    showSnackbar({ message: result.message, type: result.ok ? 'success' : 'error' });
+    if (!result.ok && result.reason === 'noBank') navigation.navigate(Routes.BankAccount);
+    if (result.ok) reload();
+  }, [withdraw, showSnackbar, navigation, reload]);
+
+  const payoutLine = !wallet.bank
+    ? 'Add your bank account to withdraw'
+    : wallet.processing > 0
+      ? `${formatINR(wallet.processing)} on its way to ${bank} · ${left > 0 ? `${times(left)} left this week` : 'weekly limit used'}`
+      : left > 0
+        ? `${times(left)} left this week · to ${bank}`
+        : `Weekly limit used · next from ${wallet.resetsOn}`;
 
   const columns = select({ phone: 1, largeTablet: 2 });
 
@@ -87,15 +78,11 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
     <Screen
       header={
         <BalanceHeader
-          balance={formatINR(wallet.balance)}
-          payoutLine={
-            left > 0
-              ? `${times(left)} left this week · to ${bankShort}`
-              : `Weekly limit used · next from ${wallet.resetsOn}`
-          }
+          balance={wallet.balance < 0 ? `−${formatINR(-wallet.balance)}` : formatINR(wallet.balance)}
+          payoutLine={payoutLine}
           onWithdraw={onWithdraw}
         >
-          <EarningsChart data={chartData} selected={selected} onSelect={setSelected} />
+          <EarningsChart data={chartData} selected={selected} onSelect={setPicked} />
         </BalanceHeader>
       }
     >
@@ -107,9 +94,11 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
         <AppText size={16} weight="bold" style={styles.sectionTitle}>
           Transactions
         </AppText>
-        {transactions.length === 0 ? (
+        {history.loading ? (
+          <OrderCardShimmer count={3} label="Loading transactions" />
+        ) : transactions.length === 0 ? (
           <AppText size={13} color="textMuted" style={styles.empty}>
-            No transactions yet
+            No transactions yet · your earnings show here once an order is delivered
           </AppText>
         ) : (
           <ResponsiveGrid columns={{ phone: 1, largeTablet: 2 }}>
@@ -120,6 +109,7 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
             ))}
           </ResponsiveGrid>
         )}
+        {history.hasMore ? <Button title="Show more" variant="ghost" size="sm" loading={history.loadingMore} onPress={history.loadMore} style={styles.more} /> : null}
       </FadeInUp>
     </Screen>
   );
@@ -129,4 +119,5 @@ const useStyles = createStyles(({ s }) => ({
   section: { marginTop: s(8), backgroundColor: colors.surface },
   sectionTitle: { paddingTop: s(14), paddingHorizontal: s(16), paddingBottom: s(4) },
   empty: { paddingHorizontal: s(16), paddingVertical: s(14) },
+  more: { marginVertical: s(8), alignSelf: 'center' },
 }));

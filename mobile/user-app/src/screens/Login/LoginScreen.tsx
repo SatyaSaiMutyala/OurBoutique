@@ -6,25 +6,33 @@ import { PillButton } from '../../components/brand';
 import { AppText, Icon } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { authConfig } from '../../data/auth';
+import { useRequestOtpMutation } from '../../services/api/api';
+import { APP_CONTENT } from '../../contract';
+import { failureMessage } from '../../services/api/baseQuery';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { brand, createStyles } from '../../theme';
 
-const TERMS = 'Terms: booking is free — you pay only after the tailor measures you, and can cancel any time before pickup.';
-const PRIVACY = 'Privacy: your number is never shared — tailors only see your visit code and address.';
 
 /** Step 1: "Welcome back" · mobile number → Continue. */
 export default function LoginScreen({ navigation }: RootStackScreenProps<'Login'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const [phone, setPhone] = useState('');
+  const [requestOtp, sending] = useRequestOtpMutation();
 
-  const submit = () => {
+  const submit = async () => {
+    if (sending.isLoading) return;
     if (!authConfig.phonePattern.test(phone)) {
       showSnackbar({ message: 'Enter a valid 10-digit mobile number', type: 'error' });
       return;
     }
-    navigation.navigate(Routes.VerifyOtp, { phone });
+    try {
+      const sent = await requestOtp({ phone }).unwrap();
+      navigation.navigate(Routes.VerifyOtp, { phone, resendInSeconds: sent.resendInSeconds, testOtp: sent.testOtp });
+    } catch (e) {
+      showSnackbar({ message: failureMessage(e), type: 'error' });
+    }
   };
 
   const link = (label: string, message: string) => (
@@ -52,7 +60,7 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<'Login'
       <View style={styles.cta}>
         <PillButton title="Continue" size="lg" fullWidth onPress={submit} />
         <AppText size={12} color={brand.textMuted} align="center" style={styles.policy}>
-          By continuing you agree to our {link('Terms', TERMS)} & {link('Privacy Policy', PRIVACY)}
+          By continuing you agree to our {link('Terms', APP_CONTENT.policies.terms)} & {link('Privacy Policy', APP_CONTENT.policies.privacy)}
         </AppText>
       </View>
     </AuthLayout>

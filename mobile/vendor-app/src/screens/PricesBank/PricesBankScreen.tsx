@@ -5,7 +5,7 @@ import { AppText, Button, Section } from '../../components/common';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { FadeInUp } from '../../components/animations';
 import { useSnackbar } from '../../components/feedback';
-import { extraCharges, linkedBank, type DesignCharge, type ServicePrice } from '../../data/onboarding';
+import { extraCharges, withSavedCharges, withSavedPrices, type DesignCharge, type ServicePrice } from '../../data/onboarding';
 import { usePartner } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -33,11 +33,20 @@ function groupByService<T extends { serviceId: string; serviceName: string }>(ro
 export default function PricesBankScreen({ navigation, route }: RootStackScreenProps<'PricesBank'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { services: savedServices, designCharges: savedCharges, saveServices } = usePartner();
+  const { services: savedServices, designCharges: savedCharges, saveServices, status, bank, signedIn, hasBoutique } = usePartner();
+  const [saving, setSaving] = useState(false);
   // From Home / Store once live: edit prices and go back (not sign-up steps 4–5).
   const managing = route.params?.mode === 'manage';
   const [services, setServices] = useState<ServicePrice[]>(savedServices);
   const [charges, setCharges] = useState<DesignCharge[]>(savedCharges);
+  // The admin changed services or design levels (pull-to-refresh, back to the app): show them,
+  // keeping the prices typed here that aren't saved yet.
+  const [syncedFrom, setSyncedFrom] = useState({ savedServices, savedCharges });
+  if (syncedFrom.savedServices !== savedServices || syncedFrom.savedCharges !== savedCharges) {
+    setSyncedFrom({ savedServices, savedCharges });
+    setServices(prev => withSavedPrices(prev));
+    setCharges(prev => withSavedCharges(prev));
+  }
   // Mirrors of the lists so a price committed during submit is saved too.
   const servicesRef = useRef(services);
   servicesRef.current = services;
@@ -105,7 +114,8 @@ export default function PricesBankScreen({ navigation, route }: RootStackScreenP
     return '';
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (saving) return;
     if (editingRef.current) commit(editingRef.current);
     Keyboard.dismiss();
     const list = servicesRef.current;
@@ -115,10 +125,22 @@ export default function PricesBankScreen({ navigation, route }: RootStackScreenP
       showSnackbar({ message: problem, type: 'error' });
       return;
     }
-    saveServices(list, designList);
+    setSaving(true);
+    const saved = await saveServices(list, designList);
+    setSaving(false);
+    if (!saved.ok) {
+      showSnackbar({ message: saved.message, type: 'error' });
+      return;
+    }
     if (managing) {
       showSnackbar({ message: 'Prices saved · customers see them now', type: 'success' });
       navigation.goBack();
+      return;
+    }
+    // Still waiting for the admin: back to the checklist (the approval screen shows once approved).
+    if (status === 'pending') {
+      showSnackbar({ message: 'Prices saved · customers see them once you’re approved', type: 'success' });
+      navigation.reset({ index: 0, routes: [{ name: Routes.Onboarding }] });
       return;
     }
     navigation.navigate(Routes.Approved);
@@ -137,7 +159,7 @@ export default function PricesBankScreen({ navigation, route }: RootStackScreenP
       }
       footer={
         <StickyFooter>
-          <Button title={managing ? 'Save prices' : 'Submit for Approval'} onPress={handleSubmit} />
+          <Button title={managing ? 'Save prices' : 'Submit for Approval'} onPress={handleSubmit} loading={saving} />
         </StickyFooter>
       }
     >
@@ -230,7 +252,7 @@ export default function PricesBankScreen({ navigation, route }: RootStackScreenP
         <AppText size={12} color="textMuted" style={styles.help}>
           Same for every boutique · set by the My Boutique team
         </AppText>
-        {extraCharges.map(charge => (
+        {extraCharges().map(charge => (
           <View key={charge.id} style={styles.chargeRow}>
             <View style={styles.chargeName}>
               <AppText size={15}>{charge.label}</AppText>
@@ -246,7 +268,12 @@ export default function PricesBankScreen({ navigation, route }: RootStackScreenP
       </Section>
 
       <FadeInUp index={4}>
-        <BankAccountRow name={linkedBank.name} detail={linkedBank.detail} />
+        <BankAccountRow
+          name={bank ? bank.name : 'Add your bank account'}
+          detail={bank ? `Account ending ${bank.account.slice(-4)} · ${bank.ifsc}` : 'Your withdrawals are paid here'}
+          linked={!!bank}
+          onPress={signedIn && hasBoutique ? () => navigation.navigate(Routes.BankAccount) : undefined}
+        />
       </FadeInUp>
     </Screen>
   );

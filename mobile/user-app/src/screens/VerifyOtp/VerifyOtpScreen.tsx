@@ -5,7 +5,10 @@ import { AuthLayout, OtpInput } from '../../components/auth';
 import { PillButton } from '../../components/brand';
 import { AppText, Icon, PressableScale } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
-import { authConfig, DEMO_OTP } from '../../data/auth';
+import { authConfig } from '../../data/auth';
+import { useRequestOtpMutation, useVerifyOtpMutation } from '../../services/api/api';
+import { failureMessage } from '../../services/api/baseQuery';
+import { useAccount } from '../../store';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { brand, createStyles } from '../../theme';
@@ -13,12 +16,17 @@ import { formatPhone } from '../../utils/format';
 
 const formatSeconds = (sec: number) => `00:${String(sec).padStart(2, '0')}`;
 
-/** Step 2: "Verify OTP" · 4 OTP boxes, auto-read countdown, Resend, demo hint, Verify → Set location. */
+/** Step 2: "Verify OTP" · 4 OTP boxes, auto-read countdown, Resend, test-code hint (test servers), Verify → Set location. */
 export default function VerifyOtpScreen({ navigation, route }: RootStackScreenProps<'VerifyOtp'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
+  const { signIn } = useAccount();
+  const [requestOtp] = useRequestOtpMutation();
+  const [verifyOtp] = useVerifyOtpMutation();
   const [otp, setOtp] = useState('');
-  const [secondsLeft, setSecondsLeft] = useState<number>(authConfig.otpResendSeconds);
+  const [verifying, setVerifying] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState<number>(route.params.resendInSeconds ?? authConfig.otpResendSeconds);
+  const [testOtp, setTestOtp] = useState(route.params.testOtp);
   const number = `${authConfig.countryCode} ${formatPhone(route.params.phone)}`;
 
   useEffect(() => {
@@ -27,23 +35,37 @@ export default function VerifyOtpScreen({ navigation, route }: RootStackScreenPr
     return () => clearTimeout(t);
   }, [secondsLeft]);
 
-  const resend = () => {
-    setSecondsLeft(authConfig.otpResendSeconds);
-    setOtp('');
-    showSnackbar({ message: `OTP resent to ${number}`, type: 'success' });
+  const resend = async () => {
+    try {
+      const sent = await requestOtp({ phone: route.params.phone }).unwrap();
+      setSecondsLeft(sent.resendInSeconds);
+      setTestOtp(sent.testOtp);
+      setOtp('');
+      showSnackbar({ message: `OTP resent to ${number}`, type: 'success' });
+    } catch (e) {
+      showSnackbar({ message: failureMessage(e), type: 'error' });
+    }
   };
 
-  const verify = () => {
+  const verify = async () => {
+    if (verifying) return;
     if (otp.length < authConfig.otpLength) {
       showSnackbar({ message: `Enter the ${authConfig.otpLength}-digit OTP`, type: 'error' });
       return;
     }
-    if (otp !== DEMO_OTP) {
-      showSnackbar({ message: 'Incorrect OTP. Please try again.', type: 'error' });
+    setVerifying(true);
+    try {
+      const result = await verifyOtp({ phone: route.params.phone, code: otp }).unwrap();
+      // Her name and saved address are loaded before Set location shows them.
+      await signIn(result);
+      navigation.navigate(Routes.SetLocation);
+    } catch (e) {
+      // The server says why: "That code isn’t right. 2 tries left."
+      showSnackbar({ message: failureMessage(e), type: 'error' });
       setOtp('');
-      return;
+    } finally {
+      setVerifying(false);
     }
-    navigation.navigate(Routes.SetLocation);
   };
 
   return (
@@ -71,15 +93,17 @@ export default function VerifyOtpScreen({ navigation, route }: RootStackScreenPr
           </AppText>
         </PressableScale>
       </FadeInUp>
-      <FadeInUp index={3} style={styles.demo}>
-        <Icon name="info" size={15} color={brand.plum} />
-        <AppText size={12.5} color={brand.textMuted}>
-          Demo OTP:{' '}
-          <AppText size={12.5} weight="bold" color={brand.plum}>
-            {DEMO_OTP}
+      {testOtp ? (
+        <FadeInUp index={3} style={styles.demo}>
+          <Icon name="info" size={15} color={brand.plum} />
+          <AppText size={12.5} color={brand.textMuted}>
+            Demo OTP:{' '}
+            <AppText size={12.5} weight="bold" color={brand.plum}>
+              {testOtp}
+            </AppText>
           </AppText>
-        </AppText>
-      </FadeInUp>
+        </FadeInUp>
+      ) : null}
       <PillButton title="Verify" size="lg" icon="check" fullWidth onPress={verify} style={styles.cta} />
     </AuthLayout>
   );

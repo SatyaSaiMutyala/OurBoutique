@@ -1,9 +1,15 @@
 import { CssBaseline, ThemeProvider } from '@mui/material';
+import { ApiProvider } from '@reduxjs/toolkit/query/react';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LocationProbe } from './LocationProbe';
 import { SnackbarProvider } from '../components/feedback';
 import AppRoutes from '../routes/AppRoutes';
+import { api } from '../services/api/api';
+import { AccountSync } from '../services/account/AccountSync';
+import { BoutiqueSync } from '../services/boutiques/BoutiqueSync';
+import { ConfigSync } from '../services/config/ConfigSync';
+import { SeoHead } from '../services/seo/SeoHead';
 import { AppStoreProvider } from '../store';
 import theme from '../theme';
 
@@ -29,19 +35,28 @@ export function setViewport(width: number) {
   window.dispatchEvent(new Event('resize'));
 }
 
-/** Full app (layout + routes + store) at a given URL. */
+/** Full app (config from the API, layout, routes, store) at a given URL — like AppProviders. */
 export function renderApp(path = '/') {
   return render(
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <SnackbarProvider>
-        <AppStoreProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <AppRoutes />
-            <LocationProbe />
-          </MemoryRouter>
-        </AppStoreProvider>
-      </SnackbarProvider>
-    </ThemeProvider>,
+    <ApiProvider api={api}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <SnackbarProvider>
+          <AppStoreProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <ConfigSync>
+                <BoutiqueSync>
+                  <AccountSync>
+                    <SeoHead />
+                    <AppRoutes />
+                  </AccountSync>
+                </BoutiqueSync>
+              </ConfigSync>
+              <LocationProbe />
+            </MemoryRouter>
+          </AppStoreProvider>
+        </SnackbarProvider>
+      </ThemeProvider>
+    </ApiProvider>,
   );
 }

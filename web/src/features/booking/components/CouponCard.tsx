@@ -24,9 +24,9 @@ export function CouponCard() {
   const [code, setCode] = useState('');
   const { coupon, quote } = summary;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const error = applyCoupon(code);
+    const error = await applyCoupon(code);
     if (error) return showError(error);
     showSuccess(`${code.trim().toUpperCase()} applied`);
     setCode('');

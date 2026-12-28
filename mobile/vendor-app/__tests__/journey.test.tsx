@@ -2,14 +2,16 @@
  * Client-demo navigation audit: every tap lands on a sensible screen.
  *  - the full order lifecycle, one work stage at a time: request → accepted → visit code →
  *    measurements & fabric → awaiting payment → (customer pays) → cutting → stitching →
- *    quality check → ready → out for delivery → delivered → wallet, Orders, Reviews
+ *    quality check → ready → out for delivery → delivered → Orders, Reviews (the customer's steps
+ *    are made in the fake API, as her app would; the partner pulls to refresh to see them)
  *  - an existing partner logs in straight to Home (no onboarding again)
  *  - Home shortcuts, Work board rows, Money transactions and the Store menu
  */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { setDevice } from './helpers/device';
-import { renderApp, settle, tabState } from './helpers/renderApp';
-import { DEMO_CUSTOMER_CONFIRMS_AFTER_MS, DEMO_CUSTOMER_PAYS_AFTER_MS, MEASUREMENT_FIELDS } from '../src/contract';
+import { customerStep } from './helpers/fakeOrders';
+import { pullToRefresh, renderApp, settle, tabState } from './helpers/renderApp';
+import { MEASUREMENT_FIELDS } from '../src/contract';
 
 jest.useFakeTimers();
 
@@ -25,11 +27,6 @@ async function tap(matcher: string | RegExp) {
 
 const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
 const count = (matcher: string | RegExp) => screen.queryAllByText(matcher).length;
-
-const wait = (ms: number) =>
-  act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
 
 async function fillMeasurements(person: string, values: string[]) {
   for (const [i, field] of MEASUREMENT_FIELDS.entries()) {
@@ -82,12 +79,12 @@ describe('order lifecycle, stage by stage', () => {
     await tap('Order MB1024, Priya Sharma');
     seen(/^#MB1024$/);
 
-    // Customer pays in her app (simulated) → the order screen switches to "Update Stage"
-    await wait(DEMO_CUSTOMER_PAYS_AFTER_MS);
-    await settle();
+    // Customer pays in her app → the partner pulls to refresh → the order screen switches to "Update Stage"
+    customerStep('MB1024', { type: 'customerPay' }, { advancePayment: { paidAt: new Date().toISOString(), method: 'PhonePe UPI' } });
+    await pullToRefresh();
     expect(count('Update Stage')).toBe(1);
     seen('Fabric collected');
-    seen('Advance ₹600 paid');
+    seen(/^Advance ₹600 paid( · .+)?$/);
     seen('Balance at delivery');
 
     // Work stages, one at a time
@@ -106,20 +103,12 @@ describe('order lifecycle, stage by stage', () => {
     await tap('Invoice printed');
     await tap('Request Customer Confirmation');
     seen('Waiting for Priya to pay ₹900 & confirm…');
-    await wait(DEMO_CUSTOMER_CONFIRMS_AFTER_MS);
+    const at = new Date().toISOString();
+    customerStep('MB1024', { type: 'customerConfirmDelivery' }, { deliveredAt: at, balancePayment: { method: 'online', paidAt: at }, rating: 5, review: 'Excellent stitching, perfect fitting!' });
+    await pullToRefresh();
     await settle();
     seen('Order delivered!');
-    seen('+₹1,275'); // paid online: the whole earning goes to the wallet
-    seen('+₹1,275');
-    await tap('Back to Home');
-
-    // Wallet: +₹1,275 and the earning opens the order
-    await tap('Money');
-    seen('₹13,675');
-    await tap(/^#MB1024 · Priya Sharma/);
-    seen('View summary');
-    await tap('View summary');
-    seen('Order delivered!');
+    seen('+₹1,500'); // a free booking paid online: the whole order value goes to the wallet
     await tap('Back to Home');
 
     // Orders → Completed lists it; Reviews shows Priya's rating
@@ -139,12 +128,22 @@ describe('sign-in', () => {
     await tap('Already a partner? Login');
     seen('Partner login');
     await tap('Continue');
-    await tap('2');
-    await tap('7');
+    for (const d of '1234') await tap(d);
     await tap('Verify');
     seen('Welcome back! You’re logged in');
     seen('Today’s schedule');
     expect(count('Set up your boutique')).toBe(0);
+    await view.unmount();
+  });
+
+  it('a wrong code shows the server’s message and keeps the partner on the screen', async () => {
+    const view = await renderApp();
+    await tap('Already a partner? Login');
+    await tap('Continue');
+    for (const d of '9999') await tap(d);
+    await tap('Verify');
+    seen('That code isn’t right. 2 tries left.');
+    seen('Verify number');
     await view.unmount();
   });
 });
@@ -164,7 +163,7 @@ describe('navigation from lists and shortcuts', () => {
     await tap('Back');
     await tap('Reviews');
     seen('“Beautiful gown, loved the finishing!”');
-    await tap(/^Sneha Reddy rated 5 out of 5, open order MB1011/);
+    await tap(/^Sneha R. rated 5 out of 5, open order MB1011/);
     seen('View summary');
     await view.unmount();
   });
@@ -200,11 +199,11 @@ describe('navigation from lists and shortcuts', () => {
     seen('8 items · 10 design charges');
 
     await tap('Shop gallery');
-    seen('12 photos · visible to customers');
+    seen('2 photos · visible to customers'); // Sri Vani's gallery on the server
     launchImageLibrary.mockResolvedValueOnce({ assets: [{ uri: 'file:///trial-room.jpg' }] });
     await tap('Add photos');
     seen('Photo added to your gallery');
-    seen('13 photos · visible to customers');
+    seen('3 photos · visible to customers');
     await tap('Back');
 
     await tap('KYC & documents');

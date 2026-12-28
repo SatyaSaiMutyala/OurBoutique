@@ -1,134 +1,121 @@
 import { useCallback, useMemo } from 'react';
-import {
-  PLATFORM_SETTINGS,
-  canConfirmDelivery,
-  canPayBalance,
-  defaultDesignLevel,
-  designLevelsOfItem,
-  nextStatus,
-  orderIdFor,
-  piecePrice,
-  profileMeasurements,
-  rateCardOf,
-  visitCodeFor,
-  type CustomerStage,
-  type OrderEvent,
-} from '../contract';
+import { defaultDesignLevel, designLevelsOfItem, piecePrice, profileMeasurements, rateCardOf, type CustomerStage } from '../contract';
+import { useSnackbar } from '../components/feedback';
+import { assetRefOf } from '../data/boutiqueAssets';
+import { failureMessage } from '../services/api/baseQuery';
+import { skipToken } from '@reduxjs/toolkit/query/react';
+import { api, useBookOrderMutation, useCheckCouponMutation, useOrderActionMutation, useStartCheckoutMutation, useUploadReferenceMutation } from '../services/api/api';
+import { CheckoutUnavailable, openCheckout } from '../services/payments/checkout';
+import { toOrder } from '../utils/orderView';
 import { FULL_SLOTS, REFERENCE_PHOTOS, VISIT_DAYS, VISIT_SLOTS } from '../data/booking';
 import { findBoutique } from '../data/boutiques';
-import { findCoupon } from '../data/coupons';
+import { findCoupon, referralCoupon } from '../data/coupons';
 import { findLook } from '../data/looks';
 import { visitAddressText } from '../data/user';
 import type { Address, Boutique, Coupon, Order } from '../types/models';
 import { customerStage } from '../utils/orders';
-import { couponDiscount, designsLabel, hasQuoteAtVisit, quote, type CartLine, type Quote } from '../utils/pricing';
+import { designsLabel, hasQuoteAtVisit, quote, type CartLine, type Quote } from '../utils/pricing';
 import { useStore } from './context';
-import { useAddresses } from './shopHooks';
+import { useAddresses, useAuth } from './account';
 import type { BookingDraft } from './state';
-
-/* ─── Auth ───────────────────────────────────────────────────── */
-
-export function useAuth() {
-  const { state, dispatch } = useStore();
-  return {
-    signedIn: state.signedIn,
-    user: state.user,
-    signIn: useCallback(() => dispatch({ type: 'signIn' }), [dispatch]),
-    signOut: useCallback(() => dispatch({ type: 'signOut' }), [dispatch]),
-  };
-}
 
 /* ─── Orders ─────────────────────────────────────────────────── */
 
-const nowLabel = () => {
-  const d = new Date();
-  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
-  return `Today · ${time}`;
-};
-
 /** Which order the "Track Order" nav opens: payment due → out for delivery → requested → visit → stitching. */
 const SPOTLIGHT: CustomerStage[] = ['paymentDue', 'outForDelivery', 'requested', 'visitScheduled', 'stitching'];
+const NO_ORDERS: Order[] = [];
 
+type OrderCall = Parameters<ReturnType<typeof useOrderActionMutation>[0]>[0];
+
+/**
+ * Her tailoring orders from the API (newest first). AccountSync loads them after login and again when
+ * she comes back to the tab or opens a page after a while — no polling; pages only read that cache.
+ * Every action is one API call:
+ * the server applies the contract's lifecycle (`nextStatus`) and sends the order back, which
+ * replaces it in the list. Each resolves true when it worked; a refusal shows the server's sentence.
+ */
 export function useOrders() {
-  const { state, dispatch } = useStore();
-  const { orders } = state;
+  const { state } = useStore();
+  const { showError, showInfo } = useSnackbar();
+  const list = api.endpoints.listMyOrders.useQueryState(state.signedIn ? undefined : skipToken);
+  const orders = useMemo(() => (state.signedIn && list.data ? list.data.items.map(toOrder) : NO_ORDERS), [list.data, state.signedIn]);
+  const [act] = useOrderActionMutation();
+  const [startCheckout] = useStartCheckoutMutation();
+
+  const run = useCallback(
+    async (call: OrderCall): Promise<boolean> => {
+      try {
+        await act(call).unwrap();
+        return true;
+      } catch (e) {
+        showError(failureMessage(e));
+        return false;
+      }
+    },
+    [act, showError],
+  );
 
   /**
-   * Applies a customer lifecycle event through the contract (`nextStatus`).
-   * Returns false (and changes nothing) when the order's status does not allow it.
+   * Pays online through Razorpay: the server makes the Razorpay order, the checkout opens on her
+   * choice (UPI, card…), and the server checks Razorpay's signature before the order moves on.
+   * Closing the checkout charges nothing. (Server in test mode: no checkout, a test payment.)
    */
-  const apply = useCallback(
-    (id: string, event: OrderEvent, patch?: Partial<Omit<Order, 'status'>>): boolean => {
-      const order = orders.find(o => o.id === id);
-      if (!order || !nextStatus(order.status, event)) return false;
-      dispatch({ type: 'orders/event', id, event, patch });
-      return true;
+  const payOnline = useCallback(
+    async (id: string, part: 'advance' | 'balance', methodLabel: string): Promise<boolean> => {
+      try {
+        const checkout = await startCheckout({ id, part }).unwrap();
+        const result = await openCheckout(checkout, methodLabel);
+        if (!result) {
+          showInfo('Payment cancelled · nothing was charged.');
+          return false;
+        }
+        await act({ id, action: 'checkout/verify', ...result }).unwrap();
+        return true;
+      } catch (e) {
+        showError(e instanceof CheckoutUnavailable ? e.message : failureMessage(e));
+        return false;
+      }
     },
-    [dispatch, orders],
+    [act, startCheckout, showError, showInfo],
   );
 
   /** Customer pays the advance of the final bill (after the tailor measured at home) → fabric collected. */
-  const payOrder = useCallback(
-    (id: string, methodLabel: string) =>
-      apply(id, { type: 'customerPay' }, { paidOn: nowLabel(), paidWith: methodLabel, transactionId: `T${Date.now()}` }),
-    [apply],
-  );
+  const payOrder = useCallback((id: string, methodLabel: string) => payOnline(id, 'advance', methodLabel), [payOnline]);
 
   /**
    * The balance, while the order is out for delivery: paid online now, or cash to the delivery
-   * partner (only when the admin allows cash). Returns false when not allowed.
+   * partner (only when the admin allows cash — the server says so otherwise).
    */
   const payBalance = useCallback(
-    (id: string, methodLabel: string, method: 'online' | 'cash' = 'online') => {
-      const order = orders.find(o => o.id === id);
-      if (!order || !canPayBalance(order.status) || order.balance?.paidOn) return false;
-      if (method === 'cash' && !PLATFORM_SETTINGS.cashOnDelivery) return false;
-      dispatch({
-        type: 'orders/patch',
-        id,
-        patch: { balance: method === 'cash' ? { method } : { method, paidOn: nowLabel(), paidWith: methodLabel } },
-      });
-      return true;
-    },
-    [dispatch, orders],
+    (id: string, methodLabel: string, method: 'online' | 'cash' = 'online') =>
+      method === 'cash' ? run({ id, action: 'pay', part: 'balance', method: 'cash' }) : payOnline(id, 'balance', methodLabel),
+    [run, payOnline],
   );
 
   /**
    * Customer received the outfit — confirm delivery and rate. Needs the balance settled first
-   * (paid online, or cash chosen — then it is marked paid as she hands it over).
-   * Rating an order that is already delivered only updates the rating/review.
+   * (paid online, or cash chosen). Rating an order that is already delivered only updates the rating/review.
    */
   const confirmDelivery = useCallback(
     (id: string, rating: number, review?: string) => {
-      const order = orders.find(o => o.id === id);
-      if (order?.status === 'delivered') {
-        dispatch({ type: 'orders/patch', id, patch: { rating, review } });
-        return true;
-      }
-      if (!order || !canConfirmDelivery(order.status, !!order.balance)) return false;
-      const balance = order.balance?.method === 'cash' ? { ...order.balance, paidOn: nowLabel(), paidWith: 'Cash' } : order.balance;
-      return apply(id, { type: 'customerConfirmDelivery' }, { deliveredOn: 'Today', rating, review, balance });
+      const delivered = orders.find(o => o.id === id)?.status === 'delivered';
+      return run(delivered ? { id, action: 'rate', rating, review } : { id, action: 'confirm-delivery', rating, review });
     },
-    [apply, dispatch, orders],
+    [orders, run],
   );
 
   /** Free cancellation while the booking is requested or accepted (nothing was charged). */
-  const cancelOrder = useCallback((id: string) => apply(id, { type: 'customerCancel' }), [apply]);
+  const cancelOrder = useCallback((id: string) => run({ id, action: 'cancel' }), [run]);
 
-  /**
-   * Moves the home visit to another day / slot (`VISIT_DAYS` / `VISIT_SLOTS`) while the visit hasn't
-   * happened yet (requested or accepted). Returns false when not allowed or the slot is full.
-   */
+  /** Moves the home visit to another day / slot (`VISIT_DAYS` / `VISIT_SLOTS`) before the tailor has visited. */
   const rescheduleVisit = useCallback(
-    (id: string, dayIndex: number, slotIndex: number) => {
-      const order = orders.find(o => o.id === id);
+    async (id: string, dayIndex: number, slotIndex: number) => {
       const day = VISIT_DAYS[dayIndex];
       const time = VISIT_SLOTS[slotIndex];
-      if (!order || !canReschedule(order) || !day || !time || FULL_SLOTS.includes(slotIndex)) return false;
-      dispatch({ type: 'orders/patch', id, patch: { visit: { ...order.visit, date: day.label, time } } });
-      return true;
+      if (!day || !time || FULL_SLOTS.includes(slotIndex)) return false;
+      return run({ id, action: 'reschedule', date: day.iso, time });
     },
-    [dispatch, orders],
+    [run],
   );
 
   const getOrder = useCallback((id: string | undefined) => orders.find(o => o.id === id), [orders]);
@@ -141,7 +128,7 @@ export function useOrders() {
     return orders[0];
   }, [orders]);
 
-  return { orders, getOrder, spotlight, payOrder, payBalance, confirmDelivery, cancelOrder, rescheduleVisit };
+  return { orders, loading: list.isLoading, getOrder, spotlight, payOrder, payBalance, confirmDelivery, cancelOrder, rescheduleVisit };
 }
 
 /** The home visit can be moved until the tailor has visited (booking requested or accepted). */
@@ -153,11 +140,11 @@ export type ProfileMeasurement = ReturnType<typeof profileMeasurements>[number];
 
 /**
  * Account → My measurements: the latest values per person that tailors took at home visits
- * (contract `profileMeasurements` over the orders, newest first). Read-only for the customer.
+ * (contract `profileMeasurements` over her orders, newest first). Read-only for the customer.
  */
 export function useProfileMeasurements(): ProfileMeasurement[] {
-  const { state } = useStore();
-  return useMemo(() => profileMeasurements(state.orders), [state.orders]);
+  const { orders } = useOrders();
+  return useMemo(() => profileMeasurements(orders), [orders]);
 }
 
 /* ─── Booking ────────────────────────────────────────────────── */
@@ -194,6 +181,11 @@ export function useBooking() {
   const { state, dispatch } = useStore();
   const draft = state.booking;
   const { addresses } = useAddresses();
+  const { user } = useAuth();
+  const { showError } = useSnackbar();
+  const [checkCoupon] = useCheckCouponMutation();
+  const [uploadReference] = useUploadReferenceMutation();
+  const [book] = useBookOrderMutation();
 
   const summary = useMemo<BookingSummary>(() => {
     const boutique = findBoutique(draft.boutiqueId) ?? findBoutique('sri-vani')!;
@@ -205,7 +197,7 @@ export function useBooking() {
         return { service, qty: draft.quantities[service.id] ?? 0, design, unit: piecePrice(card, service.id, design?.id) };
       })
       .filter(l => l.qty > 0);
-    const coupon = draft.couponCode ? findCoupon(draft.couponCode) : undefined;
+    const coupon = draft.couponCode ? (findCoupon(draft.couponCode) ?? referralCoupon(draft.couponCode)) : undefined;
     const look = findLook(draft.referenceLookId);
     const address = addresses.find(a => a.id === draft.addressId) ?? addresses.find(a => a.isDefault) ?? addresses[0];
     const referenceImage =
@@ -217,9 +209,9 @@ export function useBooking() {
       cart,
       itemCount: cart.reduce((s, l) => s + l.qty, 0),
       coupon,
-      quote: quote(cart, draft.speed, coupon),
+      quote: quote(cart, draft.speed, coupon, user.rewardsBalance),
       visitLabel: `${VISIT_DAYS[draft.dayIndex].label} · ${VISIT_SLOTS[draft.slotIndex]}`,
-      peopleLabel: state.user.name,
+      peopleLabel: user.name,
       designLabel: designLabelFor(referenceImage),
       designLevelsLabel: designsLabel(cart),
       quoteAtVisit: hasQuoteAtVisit(cart),
@@ -227,55 +219,68 @@ export function useBooking() {
       address,
       visitAddress: address ? visitAddressText(address) : '',
     };
-  }, [addresses, draft, state.user.name]);
+  }, [addresses, draft, user.name, user.rewardsBalance]);
 
   const patch = useCallback((p: Partial<BookingDraft>) => dispatch({ type: 'booking/patch', patch: p }), [dispatch]);
 
-  /** Returns an error message, or null when applied. */
+  /** Checks the code with the server (it knows her first booking); returns an error message, or null when applied. */
   const applyCoupon = useCallback(
-    (code: string): string | null => {
-      const coupon = findCoupon(code);
+    async (code: string): Promise<string | null> => {
       if (!code.trim()) return 'Enter a coupon code';
-      if (!coupon) return `${code.trim().toUpperCase()} is not a valid coupon`;
-      if (couponDiscount(coupon, summary.quote.stitching) === 0) {
-        return coupon.minOrder ? `${coupon.code} needs stitching above ₹${coupon.minOrder.toLocaleString('en-IN')}` : `${coupon.code} can’t be applied to this order`;
+      try {
+        const ok = await checkCoupon({ code: code.trim(), stitching: summary.quote.stitching }).unwrap();
+        dispatch({ type: 'booking/patch', patch: { couponCode: ok.code } });
+        return null;
+      } catch (e) {
+        return failureMessage(e);
       }
-      dispatch({ type: 'booking/patch', patch: { couponCode: coupon.code } });
-      return null;
     },
-    [dispatch, summary.quote.stitching],
+    [checkCoupon, dispatch, summary.quote.stitching],
   );
 
-  /** Creates the booking request (FREE — nothing is charged now) and resets the draft. The boutique accepts it next. */
-  const confirmBooking = useCallback((): Order => {
-    const { boutique, cart, quote: q, peopleLabel, designLabel, designLevelsLabel, coupon, visitAddress } = summary;
-    const id = orderIdFor(state.nextOrderNumber);
-    const first = cart[0]?.service;
-    const look = findLook(draft.referenceLookId);
-    const order: Order = {
-      id,
-      item: q.customerLines[0].label,
-      people: peopleLabel,
-      design: designLevelsLabel ? `${designLevelsLabel} · ${designLabel}` : designLabel,
-      boutiqueId: boutique.id,
-      image: draft.uploadedReference ?? look?.image ?? first?.image ?? boutique.image,
-      status: 'request',
-      bill: q.customerLines,
-      discount: coupon && q.discount ? { code: coupon.code, amount: q.discount } : undefined,
-      speed: draft.speed,
-      bookedOn: nowLabel(),
-      visit: {
-        date: VISIT_DAYS[draft.dayIndex].label,
-        time: VISIT_SLOTS[draft.slotIndex],
-        code: visitCodeFor(id),
-        address: visitAddress,
-      },
-      tailor: { name: boutique.owner, phone: '9848012345', avatar: boutique.ownerAvatar },
-    };
-    dispatch({ type: 'orders/add', order });
-    dispatch({ type: 'booking/reset' });
-    return order;
-  }, [dispatch, draft, state.nextOrderNumber, summary]);
+  /**
+   * Sends the booking (FREE — nothing is charged now). Every price is worked out again on the server
+   * from the boutique's rate card. Resets the draft and resolves the new order; null when it failed
+   * (the server's sentence is shown).
+   */
+  const confirmBooking = useCallback(async (): Promise<Order | null> => {
+    const { boutique, cart, address, referenceImage } = summary;
+    const day = VISIT_DAYS[draft.dayIndex];
+    const time = VISIT_SLOTS[draft.slotIndex];
+    if (!address) {
+      showError('Add the address for the home visit first.');
+      return null;
+    }
+    const person = user.name.trim().split(/\s+/)[0] || 'Me';
+    const items = cart.flatMap(l =>
+      Array.from({ length: l.qty }, () => ({ itemId: l.service.id, person, designLevelId: l.design?.id ?? defaultDesignLevel(l.service.id) })),
+    );
+    try {
+      let referencePhoto = assetRefOf(referenceImage);
+      if (draft.uploadedReference) {
+        const blob = await (await fetch(draft.uploadedReference)).blob();
+        const form = new FormData();
+        form.append('purpose', 'reference-photo');
+        form.append('file', blob, 'reference.jpg');
+        referencePhoto = (await uploadReference(form).unwrap()).id;
+      }
+      const view = await book({
+        boutiqueId: boutique.id,
+        items,
+        fastrack: draft.speed === 'fastrack',
+        couponCode: draft.couponCode,
+        visit: { date: day?.iso ?? '', time: time ?? '' },
+        addressId: address.id,
+        referencePhoto,
+        notes: draft.instructions.trim() || null,
+      }).unwrap();
+      dispatch({ type: 'booking/reset' });
+      return toOrder(view);
+    } catch (e) {
+      showError(failureMessage(e));
+      return null;
+    }
+  }, [book, dispatch, draft, showError, summary, uploadReference, user.name]);
 
   return {
     draft,

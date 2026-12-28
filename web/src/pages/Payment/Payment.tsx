@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Icon } from '../../components/common';
 import { SUPPORT } from '../../data/account';
@@ -25,8 +25,6 @@ import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
 import { customerStage, orderSplit, orderStatusLabel, paymentDue, type PaymentDue } from '../../utils/orders';
 
-/** Simulated gateway round-trip. */
-const PROCESSING_MS = 1200;
 const LIST_HEADING_ID = 'payment-methods-heading';
 
 function PaymentForm({ order, due }: { order: Order; due: PaymentDue }) {
@@ -39,9 +37,7 @@ function PaymentForm({ order, due }: { order: Order; due: PaymentDue }) {
   const [cvv, setCvv] = useState('');
   const [bank, setBank] = useState('');
   const [processing, setProcessing] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const method = PAYMENT_METHODS.find(m => m.id === methodId) ?? PAYMENT_METHODS[0];
   const vpaOf = (m: PaymentMethod) => vpas[m.id] ?? m.sub;
@@ -56,11 +52,11 @@ function PaymentForm({ order, due }: { order: Order; due: PaymentDue }) {
       return;
     }
     setProcessing(true);
-    timer.current = window.setTimeout(() => {
-      const ok = due.kind === 'advance' ? payOrder(order.id, method.label) : payBalance(order.id, method.label);
+    void (async () => {
+      const ok = due.kind === 'advance' ? await payOrder(order.id, method.label) : await payBalance(order.id, method.label);
       if (!ok) {
+        // The server's sentence is already shown.
         setProcessing(false);
-        showError(`Order #${order.id} has nothing to pay right now. Please check the order and try again.`);
         return;
       }
       if (due.kind === 'advance') {
@@ -70,7 +66,7 @@ function PaymentForm({ order, due }: { order: Order; due: PaymentDue }) {
         showSuccess(`Balance of ${total} paid · confirm delivery once you have your outfit`);
         navigate(paths.delivered(order.id), { replace: true });
       }
-    }, PROCESSING_MS);
+    })();
   };
 
   return (

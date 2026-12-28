@@ -4,12 +4,16 @@
  *  (design → visit → review → request → accepted / cancelled)
  *  → the tailor measures at the home visit → pay → delivery & rating.
  */
+import { screen } from '@testing-library/react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { DEMO_PARTNER_ACCEPTS_AFTER_MS, quoteOrder } from '../src/contract';
-import { buildBookingOrder, createBookingDraft, designLabel } from '../src/store/bookingDraft';
+import { quoteOrder } from '../src/contract';
+import { buildBookingRequest, createBookingDraft, designLabel, referenceAssetOf, summarizeBooking } from '../src/store/bookingDraft';
+import { clearSession } from '../src/services/api/session';
 import { formatINR } from '../src/utils/format';
+import { fakeApi } from './helpers/fakeApi';
+import { partnerStep } from './helpers/fakeOrders';
 import { setDevice } from './helpers/device';
-import { renderApp, settle, stackState, tabState } from './helpers/renderApp';
+import { pullToRefresh, renderApp, stackState, tabState } from './helpers/renderApp';
 import { labelled, seen, tap, tapTab, type, unseen } from './helpers/ui';
 
 jest.useFakeTimers();
@@ -50,15 +54,25 @@ async function reviewAndConfirm() {
 }
 
 describe('booking draft', () => {
-  it('has no measurement state and labels the new order with the customer only', () => {
+  it('has no measurement state and books each piece for the customer only', () => {
     const draft = createBookingDraft();
     expect(draft).not.toHaveProperty('measurements');
     expect(draft).not.toHaveProperty('presets');
-    const order = buildBookingOrder(draft, 1045, 'Today');
-    expect(order?.id).toBe('MB1045');
-    expect(order?.details).toBe('Priya · Basic Design · As per reference photo');
-    expect(order?.design).toBe('Basic Design · As per reference photo');
-    expect(order?.measurements).toBeUndefined(); // the tailor adds them at the visit
+    const request = buildBookingRequest(draft, { addressId: 'addr-home', customerName: 'Priya Sharma', referencePhoto: referenceAssetOf(draft.design) });
+    expect(request).toEqual({
+      boutiqueId: 'sri-vani',
+      // The tailor records everyone else at the visit.
+      items: [
+        { itemId: 'blouse', person: 'Priya', designLevelId: 'basic' },
+        { itemId: 'blouse', person: 'Priya', designLevelId: 'basic' },
+      ],
+      fastrack: false,
+      couponCode: null,
+      visit: { date: '2025-12-03', time: '4:00 PM' },
+      addressId: 'addr-home',
+      referencePhoto: 'asset:gallery/ref1',
+      notes: 'Perfect fitting please. Add latkans at the back.',
+    });
   });
 
   it('asks no neck / sleeve questions — the design is the reference photo or a chat at the visit', () => {
@@ -68,20 +82,17 @@ describe('booking draft', () => {
     expect(designLabel(draft.design)).toBe('As per reference photo');
     const noPhoto = { ...draft, design: { ...draft.design, referencePhoto: null } };
     expect(designLabel(noPhoto.design)).toBe('Design discussed at home visit');
-    expect(buildBookingOrder(noPhoto, 1045, 'Today')?.details).toBe('Priya · Basic Design · Design discussed at home visit');
+    expect(referenceAssetOf(noPhoto.design)).toBeNull();
   });
 
   it('prices each piece with its design level (Medium adds the boutique’s charge, Custom is quoted at the visit)', () => {
     const draft = createBookingDraft();
-    const medium = buildBookingOrder({ ...draft, designLevels: { blouse: 'medium' } }, 1045, 'Today');
-    expect(medium?.design).toBe('Medium Design · As per reference photo');
-    const base = buildBookingOrder(draft, 1045, 'Today');
-    const total = (o: typeof base) => o?.bill.reduce((sum, l) => sum + l.amount, 0) ?? 0;
-    expect(total(base)).toBe(BLOUSES.customerTotal);
-    expect(total(medium)).toBe(quoteOrder({ stitching: 2 * (700 + 200) }).customerTotal); // + ₹200 a piece
-    const custom = buildBookingOrder({ ...draft, designLevels: { blouse: 'custom' } }, 1045, 'Today');
-    expect(total(custom)).toBe(total(base)); // quoted by the tailor at the visit
-    expect(custom?.design).toBe('Custom / Bridal Design · As per reference photo');
+    const total = (d: typeof draft) => summarizeBooking(d).quote.customerTotal;
+    expect(total(draft)).toBe(BLOUSES.customerTotal);
+    expect(total({ ...draft, designLevels: { blouse: 'medium' } })).toBe(quoteOrder({ stitching: 2 * (700 + 200) }).customerTotal); // + ₹200 a piece
+    expect(total({ ...draft, designLevels: { blouse: 'custom' } })).toBe(total(draft)); // quoted by the tailor at the visit
+    expect(summarizeBooking({ ...draft, designLevels: { blouse: 'custom' } }).quoteAtVisit).toBe(true);
+    expect(buildBookingRequest({ ...draft, designLevels: { blouse: 'medium' } }, { addressId: 'a' })?.items[0]?.designLevelId).toBe('medium');
   });
 });
 
@@ -89,6 +100,7 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
   beforeEach(() => setDevice(device));
 
   it('signs in: splash → login → OTP → location → home', async () => {
+    clearSession(); // a fresh app start (the login is kept only while the app is open)
     const view = await renderApp();
     await tap('Get Started');
     seen('Welcome back');
@@ -103,11 +115,47 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     seen('Enter the 4-digit OTP');
     await type('4-digit one-time password', '9999');
     await tap('Verify');
-    seen('Incorrect OTP. Please try again.');
+    seen('That code isn’t right. 2 tries left.'); // the server's message
+    await type('4-digit one-time password', '1234');
+    await tap('Verify');
+    // Her name and saved address come from her account.
+    expect(screen.getAllByDisplayValue('Priya Sharma').length).toBeGreaterThan(0);
+    await tap('Confirm Location & Continue');
+    seen('Customise by Category');
+    await view.unmount();
+  });
+
+  it('a new number signs up: OTP → name and flat saved to the account → home', async () => {
+    clearSession();
+    const view = await renderApp();
+    await tap('Get Started');
+    await type('Mobile number', '9000012345');
+    await tap('Continue');
+    seen(/Demo OTP/);
     await type('4-digit one-time password', '1234');
     await tap('Verify');
     await tap('Confirm Location & Continue');
+    seen('Please add your name and flat / floor');
+    await type('Your name', 'Kavya Nair');
+    await type('Flat / Floor', 'Flat 7B');
+    await tap('Confirm Location & Continue');
     seen('Customise by Category');
+    const kavya = fakeApi.customers.find(c => c.phone === '9000012345')!;
+    expect(kavya.name).toBe('Kavya Nair');
+    expect(kavya.addresses).toHaveLength(1);
+    expect(kavya.addresses[0]).toMatchObject({ flat: 'Flat 7B', isDefault: true });
+    await view.unmount();
+  });
+
+  it('loads the account once — moving around the app calls nothing again', async () => {
+    const view = await renderApp(tabState('Account'));
+    seen('Priya Sharma');
+    await tap('Saved addresses');
+    seen(/Pearl Plaza/);
+    await tap('Back').catch(() => undefined);
+    await tap('Saved');
+    const meCalls = fakeApi.calls.filter(c => c.startsWith('GET /me/'));
+    expect([...meCalls].sort()).toEqual(['GET /me/addresses', 'GET /me/dress-orders', 'GET /me/orders', 'GET /me/profile', 'GET /me/saved-boutiques']);
     await view.unmount();
   });
 
@@ -132,9 +180,10 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     seen('40% after measurements · rest at delivery');
     unseen(/^Pay ₹/);
 
-    await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS);
+    // The boutique accepts in the partner app; she pulls to refresh and sees it.
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    await pullToRefresh();
     seen('Booking confirmed');
-    seen('Sri Vani Boutique accepted your booking · visit Wed, 3 Dec, 6:00 PM'); // snackbar
 
     await tap('Track Order');
     seen('Order #MB1045');
@@ -188,10 +237,10 @@ describe.each(['phone', 'tablet'] as const)('user journeys on %s', device => {
     seen('Nothing was charged');
     seen('Booking #MB1045 cancelled · nothing was charged'); // snackbar
 
-    // The demo boutique never accepts a cancelled booking.
-    await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS * 2);
+    // A cancelled booking can't be accepted any more (the server refuses the step).
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    await pullToRefresh();
     seen('Booking cancelled');
-    unseen(/accepted your booking/);
 
     await tap('Book again');
     seen('Manju Fashion Hub');

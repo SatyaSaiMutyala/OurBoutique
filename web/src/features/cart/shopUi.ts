@@ -46,4 +46,4 @@ export const iconTile = (bg: string, size = 46): CSSProperties => ({
   background: bg,
 });
 
-export const shopStatusLabel = (s: ShopOrderStatus) => (s === 'placed' ? 'Placed' : (SHOP_ORDER_STEPS.find(x => x.status === s)?.label ?? s));
+export const shopStatusLabel = (s: ShopOrderStatus | 'cancelled') => (s === 'placed' ? 'Placed' : s === 'cancelled' ? 'Cancelled' : (SHOP_ORDER_STEPS.find(x => x.status === s)?.label ?? s));

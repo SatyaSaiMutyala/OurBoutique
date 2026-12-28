@@ -6,13 +6,15 @@ import { useSnackbar } from '../../components/feedback';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { partner } from '../../data/partner';
 import { Routes } from '../../navigation/routes';
+import { withOrder } from '../../components/orders';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import { useListAgentsQuery } from '../../services/api/api';
+import { useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
-import type { DeliveredBy, VendorOrder } from '../../types/models';
-import { PLATFORM_SETTINGS, type BalanceMethod } from '../../contract';
+import type { VendorOrder } from '../../types/models';
+import { PLATFORM_SETTINGS } from '../../contract';
 import { formatINR } from '../../utils/format';
-import { STAGE_LABELS, advanceOf, balanceOf } from '../../utils/orders';
+import { advanceOf, balanceOf } from '../../utils/orders';
 import { ChecklistItem } from './components/ChecklistItem';
 import { DelivererOption } from './components/DelivererOption';
 import { PaidCard } from './components/PaidCard';
@@ -26,43 +28,56 @@ function ironedItem(order: VendorOrder) {
 }
 
 /** Delivery handover (design 15): who delivers, the balance (online or cash), packing checklist, confirmation request. */
-export default function DeliveryHandoverScreen({ navigation, route }: RootStackScreenProps<'DeliveryHandover'>) {
+function DeliveryHandoverContent({ navigation, order }: RootStackScreenProps<'DeliveryHandover'> & { order: VendorOrder }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { requestDeliveryConfirmation } = useOrders();
-  const order = useOrder(route.params.orderId);
+  const { handOver } = useOrders();
+  // Our delivery partners on duty (loaded when the handover opens). Switched off by the admin:
+  // the boutique delivers every order itself, so there is nobody to choose and nothing to load.
+  const partnersOn = PLATFORM_SETTINGS.deliveryPartners;
+  const { data: agents = [] } = useListAgentsQuery(undefined, { skip: !partnersOn });
   const firstName = order.customer.firstName;
   const waiting = order.stage === 'outForDelivery';
 
-  const [by, setBy] = useState<DeliveredBy>(order.deliveredBy ?? 'partner');
-  // Cash only when the admin allows it (Settings → "Cash at delivery").
+  /** 'self' or a delivery partner's id. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const by = picked ?? (order.deliveredBy === 'self' || !agents[0] ? 'self' : agents[0].id);
+  const agent = agents.find(a => a.id === by);
+  // Cash only when the admin allows it (Settings → "Cash at delivery"); she picks online or cash in her app.
   const cashAllowed = PLATFORM_SETTINGS.cashOnDelivery;
-  const [method, setMethod] = useState<BalanceMethod>(order.balance?.method ?? 'online');
+  const method = order.balance?.method;
   const balance = formatINR(balanceOf(order));
-  const collector = by === 'self' ? 'You collect' : 'Ramesh collects';
+  const collector = by === 'self' ? 'You collect' : `${agent?.name ?? order.agentName ?? 'Our partner'} collects`;
   const checklist = useMemo(() => [ironedItem(order), 'Leftover fabric packed', 'Invoice printed'], [order]);
   const [checked, setChecked] = useState<boolean[]>(() => checklist.map(() => waiting));
+  const [sending, setSending] = useState(false);
 
-  // Customer confirmed receipt in their app → celebrate.
+  // Customer confirmed receipt in her app (seen on refresh) → celebrate.
   useEffect(() => {
     if (order.stage === 'delivered') navigation.replace(Routes.OrderDelivered, { orderId: order.id });
   }, [order.stage, order.id, navigation]);
 
-  const deliverers: { key: DeliveredBy; label: string; sub: string; emoji: string }[] = [
-    { key: 'self', label: 'Myself', sub: partner.ownerName.split(' ')[0], emoji: '👩' },
-    { key: 'partner', label: 'Ramesh', sub: 'Delivery partner', emoji: '🛵' },
-  ];
+  const deliverers: { key: string; label: string; sub: string; emoji: string }[] = waiting
+    ? [order.deliveredBy === 'self' ? { key: 'self', label: 'Myself', sub: partner.ownerName.split(' ')[0]!, emoji: '👩' } : { key: by, label: order.agentName ?? agent?.name ?? 'Delivery partner', sub: 'Delivery partner', emoji: '🛵' }]
+    : [
+        { key: 'self', label: 'Myself', sub: partner.ownerName.split(' ')[0]!, emoji: '👩' },
+        // Two delivery partners fit beside "Myself".
+        ...agents.slice(0, 2).map(a => ({ key: a.id, label: a.name, sub: 'Delivery partner', emoji: '🛵' })),
+      ];
 
   const toggle = (i: number) => setChecked(prev => prev.map((c, j) => (j === i ? !c : c)));
 
-  const onRequest = () => {
+  const onRequest = async () => {
     if (!checked.every(Boolean)) {
       showSnackbar({ message: 'Complete the packing checklist', type: 'error' });
       return;
     }
-    if (!requestDeliveryConfirmation(order.id, by, cashAllowed ? method : 'online')) {
-      showSnackbar({ message: `Mark the order ready before handover · now ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
-    }
+    if (sending) return;
+    setSending(true);
+    // The server's reason shows when it can't be handed over (not ready yet, the partner went off duty).
+    const ok = await handOver(order.id, by === 'self' ? { by: 'self' } : { by: 'agent', agentId: by });
+    setSending(false);
+    if (ok) showSnackbar({ message: `${firstName} pays ${balance} and confirms in her app`, type: 'info' });
   };
 
   return (
@@ -75,17 +90,18 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
               <View style={styles.waiting} accessibilityLiveRegion="polite">
                 <ActivityIndicator size="small" color={colors.primary} />
                 <AppText size={13.5} weight="semibold" color="textBody">
-                  {order.balance?.method === 'cash'
+                  {method === 'cash'
                     ? `Waiting for ${firstName} to confirm…`
                     : `Waiting for ${firstName} to pay ${balance} & confirm…`}
                 </AppText>
               </View>
             ) : null}
-            <Button title="Request Customer Confirmation" onPress={onRequest} disabled={waiting} />
+            <Button title="Request Customer Confirmation" onPress={onRequest} disabled={waiting || sending} />
           </View>
         </StickyFooter>
       }
     >
+      {partnersOn || order.deliveredBy === 'partner' ? (
       <FadeInUp style={styles.section}>
         <AppText size={15} weight="bold" style={styles.whoTitle} accessibilityRole="header">
           Who delivers?
@@ -99,11 +115,12 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
               emoji={d.emoji}
               selected={by === d.key}
               disabled={waiting}
-              onPress={() => setBy(d.key)}
+              onPress={() => setPicked(d.key)}
             />
           ))}
         </View>
       </FadeInUp>
+      ) : null}
 
       <PaidCard advance={advanceOf(order)} balance={balanceOf(order)} paidAt={order.paidAt} />
 
@@ -116,9 +133,9 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
             label="Online"
             sub="In her app"
             emoji="📱"
-            selected={!cashAllowed || method === 'online'}
-            disabled={waiting}
-            onPress={() => setMethod('online')}
+            selected={method === 'online'}
+            disabled
+            onPress={noop}
           />
           {cashAllowed ? (
             <DelivererOption
@@ -126,16 +143,18 @@ export default function DeliveryHandoverScreen({ navigation, route }: RootStackS
               sub={`${collector} ${balance}`}
               emoji="💵"
               selected={method === 'cash'}
-              disabled={waiting}
-              onPress={() => setMethod('cash')}
+              disabled
+              onPress={noop}
             />
           ) : null}
         </View>
-        {cashAllowed && method === 'cash' ? (
-          <AppText size={12} color="textMuted" style={styles.cashNote}>
-            The cash stays with you, so it is taken off what goes into your wallet.
-          </AppText>
-        ) : null}
+        <AppText size={12} color="textMuted" style={styles.cashNote}>
+          {method === 'cash'
+            ? 'The cash stays with you, so it is taken off what goes into your wallet.'
+            : method === 'online'
+              ? `${firstName} paid online in her app.`
+              : `${firstName} picks this in her app at delivery.`}
+        </AppText>
       </FadeInUp>
 
       <FadeInUp index={3} style={[styles.section, styles.gap]}>
@@ -160,3 +179,9 @@ const useStyles = createStyles(({ s }) => ({
   cashNote: { paddingHorizontal: s(16), paddingBottom: s(14), marginTop: -s(4) },
   waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: s(8) },
 }));
+
+/** The customer picks how she pays in her app: shown here, not chosen. */
+const noop = () => undefined;
+
+/** Waits for the order (the boutique's list loads after login) before showing it. */
+export default withOrder(DeliveryHandoverContent);

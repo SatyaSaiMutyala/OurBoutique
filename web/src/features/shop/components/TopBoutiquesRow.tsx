@@ -5,13 +5,14 @@ import { boutiques } from '../../../data/boutiques';
 import { brand } from '../../../theme/tokens';
 
 /** Our 3 best-rated partner boutiques. */
-const TOP = [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
+/** Read at render: the boutiques come from the API. */
+const topBoutiques = () => [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
 /** "Top Boutiques" cards: crest · name · rating · area · tags · Explore Store (design 03, desktop). */
 export function TopBoutiquesRow() {
   return (
     <GridContainer component="ul" aria-label="Top boutiques" spacing={3} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-      {TOP.map((b, i) => (
+      {topBoutiques().map((b, i) => (
         <GridItem key={b.id} component="li" size={{ xs: 12, md: 4 }} className={`fu d${i + 1}`}>
           <article
             className="card-h"

@@ -119,11 +119,15 @@ function ProductDetail({ product }: { product: Product }) {
     ...PRODUCTS.filter(p => p.categoryId !== product.categoryId),
   ].slice(0, 4);
 
+  /** Size chosen and the dress not sold out (the server checks the stock again at checkout). */
+  const canBuy = () => {
+    const problem = product.stock === 0 ? `${product.name} is sold out right now.` : !size ? 'Please select a size' : null;
+    if (problem) showError(problem);
+    return !problem;
+  };
+
   const addToBag = () => {
-    if (!size) {
-      showError('Please select a size');
-      return false;
-    }
+    if (!canBuy() || !size) return false;
     add(product.id, size);
     return true;
   };
@@ -146,7 +150,7 @@ function ProductDetail({ product }: { product: Product }) {
           fullWidth
           style={{ flex: 1 }}
           onClick={() => {
-            if (!size) return showError('Please select a size');
+            if (!canBuy() || !size) return;
             navigate(buyNowPath(product.id, size));
           }}
         >

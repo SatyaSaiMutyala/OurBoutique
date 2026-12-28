@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Tabs, type IconName, type TabItem } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
+import { OrderCardShimmer } from '../../components/orders';
 import { GradientHeader, ResponsiveGrid, Screen } from '../../components/layout';
 import { Pill, WorkOrderRow, shortDay, type PillTone } from '../../components/work';
 import { useResponsive } from '../../hooks/useResponsive';
@@ -48,7 +49,7 @@ const COLUMNS = { phone: 1, tablet: 2 } as const;
 function subtitleOf(order: VendorOrder) {
   switch (order.stage) {
     case 'request':
-      return `${order.title} · ${order.area} · ${order.distanceKm} km`;
+      return [order.title, order.area, order.distanceKm !== undefined ? `${order.distanceKm} km` : ''].filter(Boolean).join(' · ');
     case 'accepted':
       return `${order.title} · Visit ${order.visit.date}, ${order.visit.time}`;
     case 'delivered':
@@ -65,7 +66,7 @@ function subtitleOf(order: VendorOrder) {
 export default function OrdersScreen({ navigation, route }: MainTabScreenProps<'Orders'>) {
   const styles = useStyles();
   const { select } = useResponsive();
-  const { orders } = useOrders();
+  const { orders, loading } = useOrders();
   const counts = useMemo(
     () => ({
       new: orders.filter(IN_TAB.new).length,
@@ -112,7 +113,9 @@ export default function OrdersScreen({ navigation, route }: MainTabScreenProps<'
 
   return (
     <Screen header={header}>
-      {visible.length === 0 ? (
+      {loading ? (
+        <OrderCardShimmer />
+      ) : visible.length === 0 ? (
         <OrdersEmpty {...EMPTY[tab]} />
       ) : (
         <View style={styles.list}>

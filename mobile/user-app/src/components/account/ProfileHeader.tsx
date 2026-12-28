@@ -2,7 +2,7 @@ import { View, type ImageSourcePropType } from 'react-native';
 import { brand, brandGradients, colors, createStyles } from '../../theme';
 import { AppText, Avatar, GradientView, Icon, PressableScale } from '../common';
 
-export type ProfileHeaderProps = { name: string; phone: string; avatar: ImageSourcePropType; onEdit?: () => void };
+export type ProfileHeaderProps = { name: string; phone: string; avatar?: ImageSourcePropType; onEdit?: () => void };
 
 /** Profile card on the pink hero tint: photo · serif name / phone · round edit button. */
 export function ProfileHeader({ name, phone, avatar, onEdit }: ProfileHeaderProps) {

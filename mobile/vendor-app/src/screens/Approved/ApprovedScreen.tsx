@@ -10,6 +10,8 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { ApprovedHero, NextStepItem } from './components';
 
 export default function ApprovedScreen({ navigation }: RootStackScreenProps<'Approved'>) {
+  const steps = approvedNextSteps();
+  const promo = approvedCopy.promo();
   const styles = useStyles();
 
   const goHome = () => navigation.reset({ index: 0, routes: [{ name: Routes.MainTabs }] });
@@ -23,7 +25,7 @@ export default function ApprovedScreen({ navigation }: RootStackScreenProps<'App
         </StickyFooter>
       }
     >
-      <ApprovedHero title={approvedCopy.title} subtitle={approvedCopy.subtitle} />
+      <ApprovedHero title={approvedCopy.title} subtitle={approvedCopy.subtitle()} />
 
       <FadeInUp index={4} style={styles.section}>
         <ResponsiveContainer>
@@ -31,9 +33,9 @@ export default function ApprovedScreen({ navigation }: RootStackScreenProps<'App
             What happens next
           </AppText>
           <View>
-            {approvedNextSteps.map((step, i) => (
+            {steps.map((step, i) => (
               <FadeInUp key={step.id} index={i + 1}>
-                <NextStepItem step={step} last={i === approvedNextSteps.length - 1} />
+                <NextStepItem step={step} last={i === steps.length - 1} />
               </FadeInUp>
             ))}
           </View>
@@ -41,7 +43,7 @@ export default function ApprovedScreen({ navigation }: RootStackScreenProps<'App
       </FadeInUp>
 
       <FadeInUp index={5}>
-        <OnboardingNote tone="gold" icon="gift" message={approvedCopy.promo} style={styles.promo} />
+        {promo ? <OnboardingNote tone="gold" icon="gift" message={promo} style={styles.promo} /> : null}
       </FadeInUp>
     </Screen>
   );

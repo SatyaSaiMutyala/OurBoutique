@@ -17,6 +17,12 @@ export const ROUTE_PATHS = [
   '/content',
   '/reviews',
   '/notifications',
+  '/seo',
+  '/seo?tab=general',
+  '/seo?tab=pages',
+  '/seo?tab=boutiques',
+  '/seo?tab=dresses',
+  '/seo?tab=redirects',
   '/settings',
   '/admins',
 ] as const;

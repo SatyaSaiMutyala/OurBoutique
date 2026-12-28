@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ADVANCE_PCT } from '../../../contract';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
@@ -26,20 +27,24 @@ export function BookReviewScreen() {
   const empty = useEmptyCartGuard();
   const navigate = useNavigate();
   const { boutique, cart, quote } = summary;
+  const [sending, setSending] = useState(false);
 
   if (empty) return <Navigate to={paths.boutiqueServices(boutique.id)} replace />;
 
   const speed = SPEED_OPTIONS.find(o => o.id === draft.speed) ?? SPEED_OPTIONS[0];
 
-  const confirm = () => {
-    const order = confirmBooking();
-    navigate(paths.orderConfirmed(order.id), { replace: true });
+  const confirm = async () => {
+    if (sending) return;
+    setSending(true);
+    const order = await confirmBooking();
+    if (order) navigate(paths.orderConfirmed(order.id), { replace: true });
+    else setSending(false);
   };
 
   const footer = (
     <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · ${ADVANCE_PCT}% after measurements`} value="Free">
-      <PillButton fullWidth size="lg" icon="check" onClick={confirm} style={{ boxSizing: 'border-box' }}>
-        Confirm booking
+      <PillButton fullWidth size="lg" icon="check" onClick={() => void confirm()} disabled={sending} style={{ boxSizing: 'border-box' }}>
+        {sending ? 'Confirming…' : 'Confirm booking'}
       </PillButton>
     </StickyFooter>
   );

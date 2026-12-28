@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
-import { boutiques } from '../../data/boutiques';
+import { boutiques, useBoutiqueCatalogue } from '../../data/boutiques';
 import { useGoToTab } from '../../navigation/goToTab';
 import { Routes } from '../../navigation/routes';
 import type { RootStackParamList } from '../../navigation/types';
@@ -9,19 +9,20 @@ import { FadeInUp } from '../animations';
 import { BoutiqueLogo, LocationLine, PillButton, RatingLine, SectionTitle } from '../brand';
 import { AppText } from '../common';
 
-/** Our 3 best-rated partner boutiques. */
-const TOP = [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
+/** Our 3 best-rated partner boutiques (read at render: the boutiques come from the API). */
+const topBoutiques = () => [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
 /** "Top Boutiques" + View All: logo · name · rating · area · "Explore Store →". */
 export function TopBoutiques() {
   const styles = useStyles();
+  useBoutiqueCatalogue();
   const goToTab = useGoToTab();
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   return (
     <View style={styles.root}>
       <SectionTitle title="Top Boutiques" onViewAll={() => goToTab(Routes.Boutiques)} />
       <View style={styles.list}>
-        {TOP.map((b, i) => (
+        {topBoutiques().map((b, i) => (
           <FadeInUp key={b.id} index={i + 1}>
             <View style={styles.card}>
               <BoutiqueLogo name={b.name} size={62} />

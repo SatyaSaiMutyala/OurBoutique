@@ -1,25 +1,32 @@
-import type { TailoringOrder } from '../../types/models';
+import type { OrderView } from '../../contract';
 import { inr } from '../../utils/format';
-import { quoteOf } from '../../utils/orders';
 
 /** One plain line about where the money of an order stands. */
-export function paymentState(o: TailoringOrder): string {
-  const q = quoteOf(o);
+export function paymentState(o: OrderView): string {
+  const { advance, balance } = o.bill;
+  const bal = o.balancePayment;
   switch (o.status) {
     case 'request':
     case 'accepted':
       return 'Nothing due yet (free booking)';
     case 'awaitingPayment':
-      return `Advance ${inr(q.advance)} due`;
+      return `Advance ${inr(advance)} due`;
     case 'rejected':
     case 'cancelled':
       return o.refunded ? `Refunded ${inr(o.refunded)}` : 'Nothing paid';
     case 'delivered':
-      return o.balance?.method === 'cash' ? `Fully paid · ${inr(q.balance)} in cash` : 'Fully paid online';
+      return bal?.method === 'cash' ? `Fully paid · ${inr(balance)} in cash` : 'Fully paid online';
     case 'outForDelivery':
-      if (o.balance?.paidOn) return o.balance.method === 'cash' ? `Balance ${inr(q.balance)} collected in cash` : `Balance ${inr(q.balance)} paid online`;
-      return `Advance paid · balance ${inr(q.balance)} due now`;
+      if (bal?.paidAt) return bal.method === 'cash' ? `Balance ${inr(balance)} collected in cash` : `Balance ${inr(balance)} paid online`;
+      if (bal?.method === 'cash') return `Advance paid · ${inr(balance)} in cash at the door`;
+      return `Advance paid · balance ${inr(balance)} due now`;
     default:
-      return `Advance paid · balance ${inr(q.balance)} at delivery`;
+      return `Advance paid · balance ${inr(balance)} at delivery`;
   }
+}
+
+/** What a delivered order added to the boutique's wallet (a cash balance is already with them). */
+export function walletCreditOfView(o: OrderView): number {
+  if (o.status !== 'delivered' || !o.earning) return 0;
+  return o.balancePayment?.method === 'cash' ? o.earning.partnerEarning - o.bill.balance : o.earning.partnerEarning;
 }

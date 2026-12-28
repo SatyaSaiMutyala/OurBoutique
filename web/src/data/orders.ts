@@ -26,7 +26,8 @@ type SeedExtras = Pick<Order, 'design' | 'image' | 'bookedOn' | 'tailor'> &
     >
   >;
 
-const EXTRAS: Record<string, SeedExtras> = {
+/** Pictures and notes of the sample orders the API doesn't keep yet (utils/orderView adds them). */
+export const SAMPLE_ORDER_EXTRAS: Record<string, SeedExtras> = {
   MB1024: {
     design: 'Round neck, elbow',
     image: images.looks.redBlouse,
@@ -97,7 +98,7 @@ const EXTRAS: Record<string, SeedExtras> = {
 const peopleOf = (f: OrderFixture) => [...new Set(f.items.map(i => i.person))].join(' · ');
 
 function toOrder(f: OrderFixture): Order {
-  const extras = EXTRAS[f.id];
+  const extras = SAMPLE_ORDER_EXTRAS[f.id];
   if (!extras) throw new Error(`Missing web seed details for ${f.id}`);
   const status = CUSTOMER_SNAPSHOT[f.id];
   if (!status) throw new Error(`Missing customer status for ${f.id}`);

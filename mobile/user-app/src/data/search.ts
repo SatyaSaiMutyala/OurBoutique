@@ -1,11 +1,13 @@
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
+import { APP_CONTENT } from '../contract';
 import type { Boutique } from '../types/models';
 import { boutiques, findBoutique } from './boutiques';
 import { findShopCategory, products, type Product } from './shop';
 
 /** App search over boutiques, dresses and tailoring styles (same matching as the website). */
-export const popularSearches = ['Kurti', 'Lehenga', 'Blouse', 'Sri Vani', 'Bridal', 'Western', 'Salwar', 'Gown'];
+/** The admin's chips (App content → Popular searches). Read at render. */
+export const popularSearches = (): readonly string[] => APP_CONTENT.popularSearches;
 
 type StyleCategory = { id: string; name: string; image: ImageSourcePropType };
 

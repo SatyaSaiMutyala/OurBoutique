@@ -74,6 +74,12 @@ export function BookingSummaryCard({ cta, footnote }: Props) {
             <b style={{ color: colors.success }}>−{formatINR(quote.discount)}</b>
           </div>
         )}
+        {quote.rewards > 0 && (
+          <div style={row}>
+            <span style={{ color: colors.textBody }}>Rewards</span>
+            <b style={{ color: colors.success }}>−{formatINR(quote.rewards)}</b>
+          </div>
+        )}
 
         <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${brand.cardBorder}` }}>
           <b>Total</b>

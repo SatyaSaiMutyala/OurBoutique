@@ -62,9 +62,10 @@ describe('booking journey · desktop (end to end)', () => {
     expect(screen.getByRole('link', { name: 'Edit design' })).toHaveAttribute('href', '/book#design');
     expect(screen.getAllByText('As per reference photo').length).toBeGreaterThan(0);
     expect(screen.queryByText(/platform fee/i)).toBeNull();
-    await user.type(screen.getByRole('textbox', { name: 'Coupon code' }), 'first100');
+    // Priya has booked before, so FIRST100 isn't for her; BRIDE (₹100 off) is. Lower case works too.
+    await user.type(screen.getByRole('textbox', { name: 'Coupon code' }), 'bride');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(await screen.findByText('FIRST100 applied')).toBeInTheDocument();
+    expect(await screen.findByText('BRIDE applied')).toBeInTheDocument();
     expect(screen.getAllByText(/₹1,400/).length).toBeGreaterThan(0);
 
     await user.click(first(screen.getAllByRole('button', { name: /Confirm booking/i })));
@@ -136,9 +137,9 @@ describe('booking journey · phone (end to end)', () => {
     expect(screen.getByText('As per reference photo')).toBeInTheDocument();
     expect(screen.getByText('Thu, 4 Dec · 10:00 AM')).toBeInTheDocument();
     expect(screen.queryByText(/platform fee/i)).toBeNull();
-    await user.type(screen.getByRole('textbox', { name: 'Coupon code' }), 'FIRST100');
+    await user.type(screen.getByRole('textbox', { name: 'Coupon code' }), 'BRIDE');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(await screen.findByText('FIRST100 applied')).toBeInTheDocument();
+    expect(await screen.findByText('BRIDE applied')).toBeInTheDocument();
     await user.click(within(screen.getByTestId('sticky-footer')).getByRole('button', { name: 'Confirm booking' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Booking request sent' })).toBeInTheDocument();

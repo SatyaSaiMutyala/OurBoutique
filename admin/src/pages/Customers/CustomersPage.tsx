@@ -1,78 +1,75 @@
 import PersonAddRoundedIcon from '@mui/icons-material/PersonAddRounded';
 import { Button, Stack, Typography } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAddCustomerMutation, useListCustomersQuery, type ApiCustomer } from '../../api';
+import type { ApiFailure } from '../../api/baseQuery';
 import { ActiveChip, DataTable, ListToolbar, PageHeader, Thumb, type Column } from '../../components/common';
-import { useList } from '../../hooks/useList';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { addCustomer } from '../../store/slices/customers';
-import { notify } from '../../store/slices/ui';
-import type { Customer } from '../../types/models';
-import { dateLabel, inr, nowIso, phoneLabel } from '../../utils/format';
-import { dressOrderTotal, paidOnline } from '../../utils/orders';
+import { useListParams } from '../../hooks/useListParams';
+import { dateLabel, inr, phoneLabel } from '../../utils/format';
 import { CustomerFormDialog } from './CustomerFormDialog';
-
-type Row = Customer & { orders: number; spent: number };
+import { customerName, useSampleActivity } from './customerData';
 
 export default function CustomersPage() {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
-  const customers = useAppSelector(s => s.customers);
-  const orders = useAppSelector(s => s.orders);
-  const dressOrders = useAppSelector(s => s.dresses.orders);
-  const [adding, setAdding] = useState(false);
-
-  const rows = useMemo<Row[]>(
-    () =>
-      customers.map(c => {
-        const mine = orders.filter(o => o.customerId === c.id);
-        const dresses = dressOrders.filter(o => o.customerId === c.id && o.status !== 'cancelled');
-        return {
-          ...c,
-          orders: mine.length + dresses.length,
-          spent: mine.reduce((t, o) => t + paidOnline(o), 0) + dresses.reduce((t, o) => t + dressOrderTotal(o), 0),
-        };
-      }),
-    [customers, orders, dressOrders],
+  const list = useListParams(['status']);
+  const { params } = list;
+  const customers = useListCustomersQuery(
+    { search: params.search, status: params.filters.status, from: params.from, to: params.to, page: params.page, limit: params.limit },
+    { refetchOnMountOrArgChange: true },
   );
+  const [addCustomer, adding] = useAddCustomerMutation();
+  const [open, setOpen] = useState(false);
+  const [takenPhone, setTakenPhone] = useState('');
+  const activityOf = useSampleActivity();
 
-  const list = useList(rows, { search: c => [c.name, c.phone, c.email, c.area, c.city, c.referralCode], date: c => c.joinedOn, filters: { status: (c, v) => c.status === v } }, ['status']);
-
-  const columns: Column<Row>[] = [
+  const columns: Column<ApiCustomer>[] = [
     {
       key: 'name',
       label: 'Customer',
       render: c => (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Thumb src={c.avatar} name={c.name} round size={36} />
+          <Thumb src={activityOf(c.phone).sample?.avatar} name={customerName(c)} round size={36} />
           <div>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>{c.name}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>{customerName(c)}</Typography>
             <Typography variant="caption" color="text.secondary">{phoneLabel(c.phone)}</Typography>
           </div>
         </Stack>
       ),
     },
-    { key: 'area', label: 'Area', render: c => c.area },
+    { key: 'area', label: 'Area', render: c => c.area ?? '–' },
     { key: 'joined', label: 'Joined', render: c => dateLabel(c.joinedOn) },
-    { key: 'orders', label: 'Orders', align: 'right', render: c => c.orders },
-    { key: 'spent', label: 'Paid online', align: 'right', render: c => inr(c.spent) },
-    { key: 'rewards', label: 'Rewards', align: 'right', render: c => inr(c.rewardsBalance) },
+    {
+      key: 'orders',
+      label: 'Orders',
+      align: 'right',
+      render: c => (c.tailoringOrders ?? 0) + (c.dressOrders ?? 0),
+    },
+    {
+      key: 'spent',
+      label: 'Paid online',
+      align: 'right',
+      render: c => inr(c.paidOnline ?? 0),
+    },
+    { key: 'rewards', label: 'Rewards', align: 'right', render: c => inr(activityOf(c.phone).sample?.rewardsBalance ?? 0) },
     { key: 'status', label: 'Status', render: c => <ActiveChip active={c.status === 'active'} off="Blocked" /> },
   ];
 
+  const total = customers.data?.meta.total ?? 0;
   return (
     <>
       <PageHeader
         title="Customers"
         subtitle="Everyone who uses the customer app or website. Open a customer to edit, block, or see their orders."
         actions={
-          <Button variant="contained" startIcon={<PersonAddRoundedIcon />} onClick={() => setAdding(true)}>
+          <Button variant="contained" startIcon={<PersonAddRoundedIcon />} onClick={() => setOpen(true)}>
             Add customer
           </Button>
         }
       />
       <ListToolbar
         {...list}
+        total={total}
         noun="customers"
         searchPlaceholder="Search name, phone, email, area…"
         dates
@@ -80,27 +77,31 @@ export default function CustomersPage() {
       />
       <DataTable
         columns={columns}
-        rows={list.rows}
+        rows={customers.data?.items ?? []}
         rowKey={c => c.id}
-        total={list.total}
-        page={list.params.page}
-        limit={list.params.limit}
+        total={total}
+        page={params.page}
+        limit={params.limit}
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         onRowClick={c => navigate(`/customers/${c.id}`)}
-        empty="No customers match. Try a different search."
+        empty={list.active ? 'No customers match. Try a different search.' : 'No customers yet. They appear here when they log in to the app or website.'}
+        loading={customers.isFetching && !customers.data}
       />
-      {adding && (
+      {open && (
         <CustomerFormDialog
           open
-          takenPhones={customers.map(c => c.phone)}
-          onClose={() => setAdding(false)}
-          onSave={f => {
-            const id = `c-${f.phone}`;
-            dispatch(addCustomer({ ...f, id, joinedOn: nowIso(), status: 'active', referralCode: `${f.name.split(' ')[0]!.toUpperCase()}100`, rewardsBalance: 0, addresses: [] }));
-            dispatch(notify({ message: `Customer ${f.name} added · they can log in with ${phoneLabel(f.phone)}` }));
-            setAdding(false);
-            navigate(`/customers/${id}`);
+          takenPhone={takenPhone}
+          saving={adding.isLoading}
+          onClose={() => setOpen(false)}
+          onSave={async f => {
+            try {
+              const c = await addCustomer(f).unwrap();
+              setOpen(false);
+              navigate(`/customers/${c.id}`);
+            } catch (e) {
+              if ((e as ApiFailure).code === 'phone_taken') setTakenPhone(f.phone);
+            }
           }}
         />
       )}

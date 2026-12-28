@@ -6,7 +6,6 @@ import { PAYMENT_METHODS } from '../../data/payments';
 import { findProduct, SIZES, type CartLine, type Size } from '../../data/shop';
 import { itemsFor, useAddresses, useCart, useShopOrders } from '../../store';
 import type { Address } from '../../types/models';
-import { addressText } from './shopUi';
 
 /** `/checkout?buy=<productId>&size=M&qty=1` — "Buy Now": check out just this dress, the bag is left alone. */
 export const buyNowPath = (productId: string, size: Size, qty = 1) =>
@@ -30,9 +29,11 @@ export function useCheckout() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { showError, showSuccess } = useSnackbar();
+  /** While the payment is going on (the Pay button waits). */
+  const [paying, setPaying] = useState(false);
   const cart = useCart();
   const { placeOrder } = useShopOrders();
-  const { addresses, setAddresses } = useAddresses();
+  const { addresses, save } = useAddresses();
 
   const buyNowLines = useMemo(() => parseBuyNow(params), [params]);
   const isBuyNow = buyNowLines !== null;
@@ -47,22 +48,27 @@ export function useCheckout() {
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(false);
 
-  const saveAddress = (a: Address) => {
-    setAddresses([...addresses, { ...a, isDefault: addresses.length === 0 }]);
-    setAddressId(a.id);
+  const saveAddress = async (a: Address) => {
+    const saved = await save(a, true);
+    if (!saved) return;
+    setAddressId(saved.id);
     setAddingAddress(false);
     showSuccess('Address added');
   };
 
-  const pay = () => {
+  /** The server prices the order and opens the checkout; once the payment is checked she sees the order. */
+  const pay = async () => {
+    if (paying) return;
     const address = addresses.find(a => a.id === addressId);
     const method = PAYMENT_METHODS.find(m => m.id === methodId);
     if (!address) return showError('Select a delivery address');
     if (!method) return showError('Select a payment method');
-    const order = placeOrder(addressText(address), method.label, buyNowLines ?? undefined);
-    if (!order) return showError(isBuyNow ? 'This dress is no longer available' : 'Your bag is empty');
+    if (!items.length) return showError(isBuyNow ? 'This dress is no longer available' : 'Your bag is empty');
+    setPaying(true);
+    const order = await placeOrder(address.id, method.label, buyNowLines ?? undefined);
+    setPaying(false);
+    if (!order) return;
     setPlacedId(order.id);
-    showSuccess(`Payment successful · Order #${order.id} placed`);
     navigate(paths.shopOrder(order.id), { replace: true });
   };
 
@@ -88,5 +94,6 @@ export function useCheckout() {
     closeAddAddress: () => setAddingAddress(false),
     saveAddress,
     pay,
+    paying,
   };
 }

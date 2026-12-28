@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { BalanceMethod, DesignKind, OrderMeasurements, OrderStatus, ShopCategoryId, ShopOrderStatus, Size, WorkStatus } from '../contract';
+import type { BalanceMethod, DesignKind, MapPin, OrderMeasurements, OrderQuote, OrderStatus, ShopCategoryId, ShopOrderStatus, Size, TripKind, TripView, WorkStatus } from '../contract';
 
 /** The logged-in partner (boutique owner / tailor). */
 export type Partner = {
@@ -13,7 +13,8 @@ export type Partner = {
   address: string;
   rating: number;
   reviewsLabel: string;
-  bank: { name: string; last4: string };
+  /** Where withdrawals go (null until added). */
+  bank: { name: string; last4: string } | null;
 };
 
 export type Customer = {
@@ -44,6 +45,10 @@ export type WorkStage = WorkStatus;
 export type { OrderStatus, WorkStatus };
 
 export type OrderItem = {
+  /** The API's item id (custom-design prices are sent per item). */
+  id?: string;
+  /** A custom design still waiting for the tailor's price. */
+  awaitingQuote?: boolean;
   name: string;
   /** Who it is for ("Priya", "Amma"). */
   person: string;
@@ -71,7 +76,8 @@ export type VendorOrder = {
   customer: Customer;
   address: string;
   area: string;
-  distanceKm: number;
+  /** Distance from the boutique, when known (sample orders). */
+  distanceKm?: number;
   /** "Blouse × 2" */
   title: string;
   items: OrderItem[];
@@ -103,11 +109,26 @@ export type VendorOrder = {
   measurements?: OrderMeasurements;
   /** When the customer paid the advance (after measurements). */
   paidAt?: string;
+  /** How she paid it: "UPI", "Card", "PhonePe UPI"… (Razorpay tells the server). */
+  paidVia?: string;
   /** How the rest is paid at delivery: chosen at handover (cash = the partner collects it). */
   balance?: { method: BalanceMethod; paidAt?: string };
   deliveredBy?: DeliveredBy;
+  /** The delivery partner who took it ("Ramesh"). */
+  agentName?: string;
+  /** The bill and earning as the server worked them out (free bookings take no commission). */
+  quote?: OrderQuote;
+  /** Commission on this order, fixed when it was accepted (0 on a free booking). */
+  commissionPct?: number;
+  freeBooking?: boolean;
   deliveredAt?: string;
   review?: { rating: number; text: string; tags: string[] };
+  /** Her address's map pin (null: typed without a pin; then "Reached" is never held back). */
+  pin?: MapPin | null;
+  /** The trip the boutique can make now: the visit, or the delivery it makes itself. */
+  tripKind?: TripKind | null;
+  /** The newest trip of this order (open while `endedAt` is null). */
+  trip?: TripView | null;
 };
 
 export type TransactionKind = 'earning' | 'payout';
@@ -137,22 +158,43 @@ export type VendorProduct = {
   description: string;
   /** Shown to customers (the partner can hide a product without deleting it). */
   live: boolean;
+  /** Our team checks new dresses when the admin turned dress approval on. */
+  approval: 'approved' | 'pending' | 'rejected';
+  /** Why our team rejected it. */
+  rejectReason: string | null;
+  /** The server's copy of each photo (upload URL or "asset:product/<key>"), same order as `photos`; empty for samples. */
+  photoRefs: string[];
 };
 
-/** A customer's order of a ready-made dress. The product details are a copy, so later edits don't change it. */
-export type ProductOrder = {
-  id: string;
-  productId: string;
+/** One dress of this boutique in a customer's order (a copy: it stays when the dress changes or goes). */
+export type ProductOrderLine = {
+  /** null once the dress was deleted. */
+  productId: string | null;
   productName: string;
   photo: ImageSourcePropType;
   size: Size;
   qty: number;
   /** Your price for one piece (what you earn per piece). */
   unitPrice: number;
-  /** What the customer paid: your price + the platform's commission, × qty. */
+  /** What the customer paid for one: your price + the platform's commission. */
+  price: number;
+};
+
+export type ProductOrderStatus = ShopOrderStatus | 'cancelled';
+
+/** A customer's dress order, as this boutique sees it: only its own pieces. */
+export type ProductOrder = {
+  id: string;
+  lines: ProductOrderLine[];
+  /** What the customer paid for your pieces (your price + the commission, × qty). */
   total: number;
+  /** What you get for them once delivered. */
+  earning: number;
+  /** First name and area only. */
   customer: { name: string; area: string };
   /** "Wed, 3 Dec · 9:10 AM" */
   placedOn: string;
-  status: ShopOrderStatus;
+  status: ProductOrderStatus;
+  /** You packed your pieces (the order moves on once every boutique in it has). */
+  packed: boolean;
 };

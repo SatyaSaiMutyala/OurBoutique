@@ -1,9 +1,26 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { couponDiscount, findCoupon, type DeliverySpeed } from '../data/booking';
-import { formatINR } from '../utils/format';
+import { useSnackbar } from '../components/feedback';
+import type { DeliverySpeed } from '../data/booking';
+import { useBookOrderMutation, useCheckCouponMutation, useUploadReferenceMutation } from '../services/api/api';
+import { failureMessage } from '../services/api/baseQuery';
 import { useAccount } from './AccountProvider';
-import { useOrders } from './OrdersProvider';
-import { createBookingDraft, summarizeBooking, type BookingDraft, type BookingSummary, type DesignChoice } from './bookingDraft';
+import {
+  buildBookingRequest,
+  createBookingDraft,
+  referenceAssetOf,
+  summarizeBooking,
+  UPLOADED_PHOTO,
+  type BookingDraft,
+  type BookingSummary,
+  type DesignChoice,
+} from './bookingDraft';
+
+/** Her own photo as a multipart part (React Native's FormData takes { uri, name, type }). */
+function photoPart(uri: string) {
+  const ext = /\.(png|webp|heic|jpe?g)$/i.exec(uri)?.[1]?.toLowerCase() ?? 'jpg';
+  const type = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
+  return { uri, name: `reference.${ext === 'jpeg' ? 'jpg' : ext}`, type };
+}
 
 type BookingContextValue = {
   draft: BookingDraft;
@@ -21,11 +38,14 @@ type BookingContextValue = {
   setVisitDate: (dateId: string) => void;
   setTimeSlot: (slotId: string) => void;
   setSpeed: (speed: DeliverySpeed['id']) => void;
-  /** Applies a coupon code; returns an error message for the snackbar, or null when applied. */
-  applyCoupon: (code: string) => string | null;
+  /** Checks a coupon code with the server; resolves to an error message for the snackbar, or null when applied. */
+  applyCoupon: (code: string) => Promise<string | null>;
   removeCoupon: () => void;
-  /** Creates the order from the draft and clears it. Returns the order id, or null when the cart is empty. */
-  confirmBooking: () => string | null;
+  /**
+   * Books the draft (POST /me/orders, her photo uploaded first) and clears it. Resolves to the new
+   * order id, or null when it couldn't be booked (the snackbar says why).
+   */
+  confirmBooking: () => Promise<string | null>;
   resetBooking: () => void;
 };
 
@@ -33,8 +53,11 @@ const BookingContext = createContext<BookingContextValue | null>(null);
 
 /** Holds the in-progress booking so every booking screen edits — and the order receives — the same selections. */
 export function BookingProvider({ children }: { children: ReactNode }) {
-  const { createBooking } = useOrders();
-  const { visitAddress, profile } = useAccount();
+  const { selectedAddress, profile } = useAccount();
+  const { showSnackbar } = useSnackbar();
+  const [checkCoupon] = useCheckCouponMutation();
+  const [uploadReference] = useUploadReferenceMutation();
+  const [bookOrder] = useBookOrderMutation();
   const [draft, setDraft] = useState<BookingDraft>(() => createBookingDraft());
 
   const selectBoutique = useCallback(
@@ -73,32 +96,52 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const setSpeed = useCallback((speed: DeliverySpeed['id']) => setDraft(prev => ({ ...prev, speed })), []);
   const resetBooking = useCallback(() => setDraft(createBookingDraft()), []);
 
-  const summary = useMemo(() => summarizeBooking(draft), [draft]);
+  const summary = useMemo(() => summarizeBooking(draft, profile.rewardsBalance), [draft, profile.rewardsBalance]);
 
   const applyCoupon = useCallback(
-    (code: string) => {
+    async (code: string) => {
       const trimmed = code.trim();
       if (!trimmed) return 'Enter a coupon code';
-      const coupon = findCoupon(trimmed);
-      if (!coupon) return `${trimmed.toUpperCase()} is not a valid coupon`;
-      if (!couponDiscount(coupon, summary.quote.stitching)) {
-        return coupon.minOrder
-          ? `${coupon.code} needs stitching of ${formatINR(coupon.minOrder)} or more`
-          : `${coupon.code} doesn’t apply to this booking`;
+      try {
+        const applied = await checkCoupon({ code: trimmed, stitching: summary.quote.stitching }).unwrap();
+        setDraft(prev => ({ ...prev, couponCode: applied.code }));
+        return null;
+      } catch (e) {
+        return failureMessage(e);
       }
-      setDraft(prev => ({ ...prev, couponCode: coupon.code }));
-      return null;
     },
-    [summary.quote.stitching],
+    [checkCoupon, summary.quote.stitching],
   );
 
   const removeCoupon = useCallback(() => setDraft(prev => ({ ...prev, couponCode: null })), []);
 
-  const confirmBooking = useCallback(() => {
-    const orderId = createBooking(draft, { visitAddress, customerName: profile.name });
-    if (orderId) setDraft(createBookingDraft());
-    return orderId;
-  }, [createBooking, draft, visitAddress, profile.name]);
+  const confirmBooking = useCallback(async () => {
+    if (summary.count === 0) {
+      showSnackbar({ message: 'Add at least one service to book a visit', type: 'error' });
+      return null;
+    }
+    if (!selectedAddress.id) {
+      showSnackbar({ message: 'Add the address where the tailor should visit', type: 'error' });
+      return null;
+    }
+    try {
+      let referencePhoto = referenceAssetOf(draft.design);
+      if (draft.design.referencePhoto === UPLOADED_PHOTO && draft.design.uploadedPhoto) {
+        const form = new FormData();
+        form.append('purpose', 'reference-photo');
+        form.append('file', photoPart(draft.design.uploadedPhoto) as unknown as Blob);
+        referencePhoto = (await uploadReference(form).unwrap()).id;
+      }
+      const request = buildBookingRequest(draft, { addressId: selectedAddress.id, customerName: profile.name, referencePhoto });
+      if (!request) return null;
+      const order = await bookOrder(request).unwrap();
+      setDraft(createBookingDraft());
+      return order.id;
+    } catch (e) {
+      showSnackbar({ message: failureMessage(e), type: 'error' });
+      return null;
+    }
+  }, [summary.count, selectedAddress.id, draft, profile.name, uploadReference, bookOrder, showSnackbar]);
 
   const value = useMemo(
     () => ({

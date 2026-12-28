@@ -8,17 +8,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { setDevice } from './helpers/device';
 import { renderApp, settle, stackState } from './helpers/renderApp';
 import { MEASUREMENT_FIELDS } from '../src/contract';
-
-// MB1024 starts accepted, so the visit screen can be opened directly.
-jest.mock('../src/data/orders', () => {
-  const actual = jest.requireActual('../src/data/orders');
-  return {
-    ...actual,
-    seedOrders: actual.seedOrders.map((o: { id: string }) =>
-      o.id === 'MB1024' ? { ...o, stage: 'accepted', respondMins: undefined } : o,
-    ),
-  };
-});
+import { fakeOrders } from './helpers/fakeOrders';
 
 jest.useFakeTimers();
 
@@ -38,10 +28,18 @@ async function type(person: string, values: string[]) {
 
 const seen = (matcher: string | RegExp) => expect(screen.getAllByText(matcher).length).toBeGreaterThan(0);
 
+/** The visit screen as Verify opens it: with the code the customer showed at the door. */
+const visit = (orderId: string) => stackState('CollectFabric', { orderId, code: orderId.replace('MB', 'TV') });
+
 describe('measurements in the partner app', () => {
-  beforeEach(() => setDevice('phone'));
+  beforeEach(() => {
+    setDevice('phone');
+    // MB1024 starts accepted (and MB1035 too, for its custom design), so the visit screen can be opened directly.
+    fakeOrders.list.filter(o => o.id === 'MB1024' || o.id === 'MB1035').forEach(o => (o.status = 'accepted'));
+  });
 
   it('a request has no measurements — the tailor takes them at the visit', async () => {
+    fakeOrders.list.find(o => o.id === 'MB1035')!.status = 'request';
     const view = await renderApp(stackState('IncomingOrder', { orderId: 'MB1035' }));
     seen('Taken at home visit');
     expect(screen.queryByText('Shared ✓')).toBeNull();
@@ -65,7 +63,7 @@ describe('measurements in the partner app', () => {
   });
 
   it('validates every person before submitting (snackbar, no status change)', async () => {
-    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1024' }));
+    const view = await renderApp(visit('MB1024'));
     seen('Take measurements');
     // Names are pre-filled from the booking and editable
     expect(screen.getByLabelText('Person 1 name').props.value).toBe('Priya');
@@ -100,7 +98,7 @@ describe('measurements in the partner app', () => {
   });
 
   it('steppers move by half an inch', async () => {
-    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1024' }));
+    const view = await renderApp(visit('MB1024'));
     const bust = () => screen.getByLabelText('Priya Bust / Chest in inches').props.value;
     await press('Increase Priya Bust / Chest'); // empty → typical start
     expect(bust()).toBe('34');
@@ -113,7 +111,7 @@ describe('measurements in the partner app', () => {
   });
 
   it('a custom / bridal design needs the tailor’s price, and the advance follows it', async () => {
-    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1035' }));
+    const view = await renderApp(visit('MB1035'));
     seen('Custom design price');
     // ₹1,000 Kurthi Set, no design charge yet: 40% of ₹1,100 (visit fee under ₹1,500)
     seen(/pays 40% \(₹440\) in her app.*rest ₹660 at delivery/);
@@ -128,7 +126,7 @@ describe('measurements in the partner app', () => {
   });
 
   it('stores the measurements and asks for the advance', async () => {
-    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1024' }));
+    const view = await renderApp(visit('MB1024'));
     await type('Priya', ['36', '30', '38', '14', '10', '16', '14', '6']);
     await fireEvent.changeText(screen.getByLabelText('Person 2 name'), 'Kamala');
     await type('Kamala', ['38.5', '32', '40', '15', '11', '17', '15', '7']);
@@ -141,12 +139,12 @@ describe('measurements in the partner app', () => {
     seen('Bust 36 · Waist 30 · Hip 38');
     seen('Blouse · Kamala');
     seen('Bust 38.5 · Waist 32 · Hip 40');
-    seen(/Measured by Lakshmi Devi · Wed, 3 Dec · 4:30 PM/);
+    seen(/Measured by Lakshmi Devi · Wed, 3 Dec · \d{1,2}:\d{2} AM/); // when the server saved them
     await view.unmount();
   });
 
   it('cannot be submitted twice', async () => {
-    const view = await renderApp(stackState('CollectFabric', { orderId: 'MB1033' }));
+    const view = await renderApp(visit('MB1033'));
     await press('Submit & Request Advance');
     seen('Measurements already submitted · order is awaiting payment');
     seen('Take measurements');

@@ -16,8 +16,12 @@ export function CouponSection({ animateIndex }: { animateIndex: number }) {
   const { coupon, quote } = summary;
   const saving = quote.discount > 0;
 
-  const apply = () => {
-    const error = applyCoupon(code);
+  const [checking, setChecking] = useState(false);
+  const apply = async () => {
+    if (checking) return;
+    setChecking(true);
+    const error = await applyCoupon(code);
+    setChecking(false);
     if (error) {
       showSnackbar({ message: error, type: 'error' });
       return;

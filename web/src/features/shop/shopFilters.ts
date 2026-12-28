@@ -61,9 +61,8 @@ export function sortProducts(products: Product[], sort: SortId): Product[] {
 }
 
 /** Boutiques that sell at least one dress, for the filter list. */
-export const SHOP_BOUTIQUES = [...new Set(PRODUCTS.map(p => p.boutiqueId))]
-  .map(id => findBoutique(id))
-  .filter((b): b is NonNullable<typeof b> => Boolean(b));
+export const shopBoutiques = () =>
+  [...new Set(PRODUCTS.map(p => p.boutiqueId))].map(id => findBoutique(id)).filter((b): b is NonNullable<typeof b> => Boolean(b));
 
 export const FILTER_SIZES = SIZES;
 

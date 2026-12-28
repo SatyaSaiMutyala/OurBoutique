@@ -1,17 +1,15 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '../../../../components/common';
 import { paths } from '../../../../constants/routes';
-import { findProduct, type ShopOrder } from '../../../../data/shop';
+import type { ShopOrder } from '../../../../data/shop';
 import { rs } from '../../../components/brand';
 import { app } from '../../../theme';
 import { ShopStatusPill } from './ShopStatusPill';
 
 /** Shop order summary row (used by Account → Orders "Shop" tab). Owned by the shop screens. */
 export function ShopOrderCard({ order }: { order: ShopOrder }) {
-  const products = order.lines.flatMap(l => {
-    const p = findProduct(l.productId);
-    return p ? [p] : [];
-  });
+  // Each line keeps what was bought (the dress may have changed or gone since).
+  const products = order.lines.map((l, i) => ({ id: `${l.productId ?? 'gone'}-${l.size}-${i}`, name: l.name, image: l.image }));
   const pieces = order.lines.reduce((s, l) => s + l.qty, 0);
   const thumbs = products.slice(0, 2);
   const firstName = products[0]?.name ?? 'Shop order';

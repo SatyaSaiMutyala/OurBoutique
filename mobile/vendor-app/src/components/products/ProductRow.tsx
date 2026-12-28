@@ -19,6 +19,8 @@ const STATE: Record<ProductState, { label: string; tone: PillTone }> = {
   live: { label: 'On sale', tone: 'success' },
   soldOut: { label: 'Sold out', tone: 'warning' },
   hidden: { label: 'Hidden', tone: 'neutral' },
+  pending: { label: 'Waiting for approval', tone: 'info' },
+  rejected: { label: 'Not approved', tone: 'warning' },
 };
 
 /** One of the partner's dresses: photo, price and stock (tap = edit) + the show/hide switch. */
@@ -61,6 +63,11 @@ export function ProductRow({ product, onPress, onToggleLive }: ProductRowProps) 
               {product.stock} left
             </AppText>
           </View>
+          {product.approval === 'rejected' && product.rejectReason ? (
+            <AppText size={12} color="textMuted" numberOfLines={2}>
+              {product.rejectReason} · edit it to send it again
+            </AppText>
+          ) : null}
         </View>
       </PressableScale>
       <ToggleSwitch value={product.live} onValueChange={onToggleLive} accessibilityLabel={`Show ${product.name} to customers`} />

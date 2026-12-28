@@ -32,8 +32,8 @@ export function Account() {
 
   // Measured by tailors at home visits — read-only here.
   const people = useProfileMeasurements();
-  // Shared with checkout (in memory until the profile APIs exist).
-  const { addresses: addressList, setAddresses: setAddressList } = useAddresses();
+  // Saved to the account (the API); shared with checkout and the visit step.
+  const addressBook = useAddresses();
   const { methods, setMethods } = useSavedPayments();
 
   if (section !== undefined && !isAccountSection(section)) return <Navigate to={paths.account()} replace />;
@@ -46,7 +46,7 @@ export function Account() {
   const sections: Record<AccountSection, ReactNode> = {
     orders: <OrdersSection orders={orders} />,
     measurements: <MeasurementsSection people={people} />,
-    addresses: <AddressesSection addresses={addressList} onChange={setAddressList} />,
+    addresses: <AddressesSection addresses={addressBook.addresses} onSave={addressBook.save} onSetDefault={addressBook.setDefault} onRemove={addressBook.remove} />,
     rewards: <RewardsSection user={user} />,
     payments: <PaymentMethodsSection methods={methods} onChange={setMethods} />,
     help: <HelpSection />,

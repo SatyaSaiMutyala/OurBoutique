@@ -1,29 +1,26 @@
+/**
+ * Rewards (Phase 9): scratch cards and referral rewards collect as a balance that comes off her next
+ * booking by itself. The numbers come from GET /me/rewards; these are the words around them.
+ */
 import type { IconName } from '../components/common';
+import { REWARD_SETTINGS } from '../contract';
+import { formatINR } from '../utils/format';
 
-export type ScratchCardReward = {
-  id: string;
-  /** Big value shown once revealed: "₹100", "FREE". */
-  value: string;
-  /** Caption under the value: "Off next order". */
-  label: string;
-  /** Rupee amount counted in "Total won" (0 for non-cash rewards). */
-  amount: number;
-  /** Order the card was earned on — shown on unscratched cards. */
-  orderId: string;
-  revealed: boolean;
-};
+/** Caption on a scratched card. */
+export const CARD_LABEL = 'Off next booking';
 
-/** Scratch cards in the order the design shows them (the 2nd one is still unscratched). */
-export const scratchCards: ScratchCardReward[] = [
-  { id: 'sc1', value: '₹100', label: 'Off next order', amount: 100, orderId: 'MB0987', revealed: true },
-  { id: 'sc2', value: '₹50', label: 'Cashback', amount: 50, orderId: 'MB1024', revealed: false },
-  { id: 'sc3', value: '₹25', label: 'Cashback', amount: 25, orderId: 'MB0921', revealed: true },
-  { id: 'sc4', value: 'FREE', label: 'Home visit', amount: 0, orderId: 'MB0921', revealed: true },
-];
+/** The snackbar after scratching (the server says the same). */
+export const wonMessage = (amount: number) => `You won ${formatINR(amount)} · it comes off your next booking.`;
 
-export const referralOffer: { icon: IconName; title: string; subtitle: string; actionLabel: string } = {
+/** The admin's numbers, read at render. */
+export const scratchUpTo = () => formatINR(REWARD_SETTINGS.scratchMax);
+export const referralAmount = (reward = REWARD_SETTINGS.referralReward) => formatINR(reward);
+export const referralShareText = (code: string, reward?: number) =>
+  `Get ${referralAmount(reward)} off your first stitching order on My Style Boutique with my code ${code}.`;
+
+export const referralOffer = (reward?: number): { icon: IconName; title: string; subtitle: string; actionLabel: string } => ({
   icon: 'send',
-  title: 'Refer a friend, get ₹100',
-  subtitle: 'They get ₹100 off too',
+  title: `Refer a friend, get ${referralAmount(reward)}`,
+  subtitle: `They get ${referralAmount(reward)} off too`,
   actionLabel: 'Share',
-};
+});

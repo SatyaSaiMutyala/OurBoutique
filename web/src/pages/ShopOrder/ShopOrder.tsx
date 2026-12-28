@@ -6,7 +6,7 @@ import { Icon } from '../../components/common';
 import { GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
 import { SHOP_DELIVERY_NOTE, SHOP_ORDER_STEPS, type ShopOrder as ShopOrderModel } from '../../data/shop';
-import { EmptyState, iconTile, lavenderCard, plural, PriceSummary, SavingsBanner, serifHeading, ShopItemsList, ShopStatusPill, whiteCard } from '../../features/cart';
+import { CancelShopOrderButton, EmptyState, iconTile, lavenderCard, plural, PriceSummary, SavingsBanner, serifHeading, ShopItemsList, ShopStatusPill, whiteCard } from '../../features/cart';
 import { useShopOrders } from '../../store';
 import { brand, colors, gradients, shadows } from '../../theme/tokens';
 
@@ -16,9 +16,10 @@ const srOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', 
 
 /** Pink "Order placed!" hero with a popping check. */
 function Hero({ order }: { order: ShopOrderModel }) {
+  const cancelled = order.status === 'cancelled';
   return (
     <section
-      aria-label={order.status === 'delivered' ? 'Order delivered' : 'Order confirmation'}
+      aria-label={order.status === 'delivered' ? 'Order delivered' : order.status === 'cancelled' ? 'Order cancelled' : 'Order confirmation'}
       className="fu"
       style={{
         display: 'flex',
@@ -46,12 +47,16 @@ function Hero({ order }: { order: ShopOrderModel }) {
           justifyContent: 'center',
         }}
       >
-        <Icon name="check" size={44} color={colors.white} strokeWidth={2.8} />
+        <Icon name={cancelled ? 'close' : 'check'} size={44} color={colors.white} strokeWidth={2.8} />
       </span>
       <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-        <h2 style={serifHeading(30)}>{order.status === 'delivered' ? 'Order delivered' : 'Order placed!'}</h2>
+        <h2 style={serifHeading(30)}>{order.status === 'delivered' ? 'Order delivered' : cancelled ? 'Order cancelled' : 'Order placed!'}</h2>
         <p style={{ margin: '6px 0 0', fontSize: 16, color: colors.textMuted }}>
-          Paid {rs(order.total)} with {order.paidWith}
+          {cancelled
+            ? order.refunded > 0
+              ? `${rs(order.refunded)} refunded to your ${order.paidWith} · it reaches you in 5–7 days`
+              : (order.cancelReason ?? 'This order was cancelled')
+            : `Paid ${rs(order.total)} with ${order.paidWith}`}
         </p>
         <p
           style={{
@@ -68,10 +73,11 @@ function Hero({ order }: { order: ShopOrderModel }) {
           }}
         >
           <Icon name="truck" size={18} color={colors.success} strokeWidth={2} />
-          {order.status === 'delivered' ? 'Delivered · easy 7-day returns' : SHOP_DELIVERY_NOTE}
+          {order.status === 'delivered' ? 'Delivered · easy 7-day returns' : cancelled ? 'The pieces went back on sale' : SHOP_DELIVERY_NOTE}
         </p>
       </div>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <CancelShopOrderButton order={order} />
         <PillButton to={MY_SHOP_ORDERS} variant="outline" icon={null}>
           My Orders
         </PillButton>
@@ -85,8 +91,11 @@ function Hero({ order }: { order: ShopOrderModel }) {
 function TrackingStepper({ order }: { order: ShopOrderModel }) {
   const at = SHOP_ORDER_STEPS.findIndex(s => s.status === order.status);
   const sub = (i: number) => {
+    const on = order.stepOn[SHOP_ORDER_STEPS[i]!.status];
+    if (i <= at && on) return on;
     if (i === 0) return order.placedOn;
     if (i <= at) return 'Done';
+    if (order.status === 'cancelled') return 'Cancelled';
     if (i === SHOP_ORDER_STEPS.length - 1) return 'Expected in 3–5 days';
     return 'Pending';
   };

@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { IconName } from '../components/common';
-import type { BalanceMethod, OrderMeasurements, OrderStatus } from '../contract';
+import type { BalanceMethod, MapPin, OrderMeasurements, OrderStatus, TripView } from '../contract';
 
 export type User = {
   id: string;
@@ -18,6 +18,9 @@ export type Address = {
   city: string;
   pincode: string;
   flat: string;
+  /** Where the pin was dropped on the map (both or neither): the tailor's map shows her door. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type Category = {
@@ -101,4 +104,8 @@ export type Order = {
   cancelledOn?: string;
   /** The rest of the bill, settled at delivery: paid online, or cash to the delivery partner. */
   balance?: { method: BalanceMethod; paidOn?: string; paidWith?: string };
+  /** Her door on the map (the address's pin when she booked). */
+  pin?: MapPin | null;
+  /** The boutique's trip to her (the visit, or bringing the order); open while `endedAt` is null. */
+  trip?: TripView | null;
 };

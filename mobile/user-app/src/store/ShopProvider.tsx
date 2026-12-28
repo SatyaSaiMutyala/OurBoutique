@@ -1,15 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { useSnackbar } from '../components/feedback';
-import { DEMO_SHOP_STEP_MS, nextShopStatus, shopOrderUpdate, type ShopOrderStatus, type Size } from '../contract';
-import { findProduct, NEXT_SHOP_ORDER_NUMBER, seedCart, seedShopOrders, type CartLine, type Product, type ShopOrder } from '../data/shop';
+import type { Size } from '../contract';
+import { findProduct, seedCart, toShopOrder, type CartLine, type Product, type ShopOrder } from '../data/shop';
+import { navigationRef } from '../navigation/navigationRef';
+import { api, useCreateDressOrderMutation, useDressOrderActionMutation } from '../services/api/api';
+import { failureMessage } from '../services/api/baseQuery';
+import { CheckoutFailed, openCheckout } from '../services/payments/checkout';
+import { useAccount } from './AccountProvider';
+import { ORDERS_FRESH_MS } from './OrdersProvider';
 
 export const MAX_QTY = 10;
 
 export type CartItem = { product: Product; size: Size; qty: number; lineTotal: number; lineMrp: number };
 
+/** Kept on this phone: the bag and the hearted dresses (her dress orders come from the API). */
 type ShopState = {
   cart: CartLine[];
-  orders: ShopOrder[];
   /** Hearted product ids, newest first. */
   wishlist: string[];
 };
@@ -17,13 +23,11 @@ type ShopState = {
 type ShopAction =
   | { type: 'cart/add'; line: CartLine }
   | { type: 'cart/setQty'; productId: string; size: Size; qty: number }
-  /** `fromCart: false` = "Buy Now" order — the bag is left as it was. */
-  | { type: 'orders/add'; order: ShopOrder; fromCart: boolean }
-  | { type: 'orders/status'; id: string; status: ShopOrderStatus }
+  | { type: 'cart/clear' }
   | { type: 'wishlist/toggle'; productId: string }
   | { type: 'reset' };
 
-const initialState: ShopState = { cart: seedCart, orders: seedShopOrders, wishlist: [] };
+const initialState: ShopState = { cart: seedCart, wishlist: [] };
 
 function reducer(state: ShopState, action: ShopAction): ShopState {
   switch (action.type) {
@@ -45,10 +49,8 @@ function reducer(state: ShopState, action: ShopAction): ShopState {
           return action.qty > 0 ? { ...l, qty: Math.min(MAX_QTY, action.qty) } : [];
         }),
       };
-    case 'orders/add':
-      return { ...state, orders: [action.order, ...state.orders], cart: action.fromCart ? [] : state.cart };
-    case 'orders/status':
-      return { ...state, orders: state.orders.map(o => (o.id === action.id ? { ...o, status: action.status } : o)) };
+    case 'cart/clear':
+      return { ...state, cart: [] };
     case 'wishlist/toggle':
       return {
         ...state,
@@ -75,76 +77,119 @@ export const totalsFor = (items: CartItem[]) => {
 };
 
 type ShopContextValue = ShopState & {
+  /** Her dress orders from the API (newest first). */
+  orders: ShopOrder[];
+  /** Her dress orders are loading for the first time after login. */
+  ordersLoading: boolean;
   addToCart: (productId: string, size: Size, qty?: number) => void;
   setQty: (productId: string, size: Size, qty: number) => void;
   toggleWishlist: (productId: string) => void;
-  /** Buys the bag (and empties it) or, given `lines` ("Buy Now"), just those. Null when there is nothing to buy. */
-  placeOrder: (address: string, paidWith: string, lines?: CartLine[]) => ShopOrder | null;
+  /**
+   * Buys the bag (emptied once paid) or, given `lines` ("Buy Now"), just those: the server prices them
+   * and opens the checkout, then checks the payment and takes the stock. Resolves the placed order, or
+   * null (nothing to buy, checkout closed, sold out while paying — the snackbar says which).
+   */
+  placeOrder: (addressId: string, paidWith: string, lines?: CartLine[]) => Promise<ShopOrder | null>;
+  /** Before a boutique packs it: cancelled and refunded in full. False when it couldn't. */
+  cancelOrder: (id: string) => Promise<boolean>;
   resetShop: () => void;
 };
 
-/**
- * DEMO ONLY: a dress ordered in this session is packed by the boutique, collected by our delivery
- * partner and delivered, one step every `DEMO_SHOP_STEP_MS`. The backend's updates replace this.
- */
-function useDemoDelivery(orders: ShopOrder[], onStatus: (id: string, status: ShopOrderStatus) => void) {
-  const moving = orders.find(o => o.status !== 'delivered');
-  const id = moving?.id;
-  const next = moving ? nextShopStatus(moving.status) : null;
-  useEffect(() => {
-    if (!id || !next) return;
-    const timer = setTimeout(() => onStatus(id, next), DEMO_SHOP_STEP_MS);
-    return () => clearTimeout(timer);
-  }, [id, next, onStatus]);
-}
-
 const ShopContext = createContext<ShopContextValue | null>(null);
+const NO_ORDERS: ShopOrder[] = [];
 
-/** Bag, dress orders and saved dresses. In memory until the backend exists. */
+/**
+ * The bag and saved dresses (on this phone), and her dress orders (GET /me/dress-orders): loaded after
+ * login, and again when the app comes back to the foreground, on pull-to-refresh or when she opens
+ * another screen and the list is 30 s old — never on a timer.
+ */
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const nextNumber = useRef(NEXT_SHOP_ORDER_NUMBER);
+  const { signedIn } = useAccount();
+  const { showSnackbar } = useSnackbar();
+  const query = api.endpoints.listMyDressOrders.useQuery(undefined, { skip: !signedIn, refetchOnFocus: true });
+  const [create] = useCreateDressOrderMutation();
+  const [act] = useDressOrderActionMutation();
+  const { refetch } = query;
 
   const addToCart = useCallback((productId: string, size: Size, qty = 1) => dispatch({ type: 'cart/add', line: { productId, size, qty } }), []);
   const setQty = useCallback((productId: string, size: Size, qty: number) => dispatch({ type: 'cart/setQty', productId, size, qty }), []);
   const toggleWishlist = useCallback((productId: string) => dispatch({ type: 'wishlist/toggle', productId }), []);
   const resetShop = useCallback(() => dispatch({ type: 'reset' }), []);
-
-  const { showSnackbar } = useSnackbar();
-  const onStatus = useCallback(
-    (id: string, status: ShopOrderStatus) => {
-      dispatch({ type: 'orders/status', id, status });
-      showSnackbar({ message: shopOrderUpdate(id, status), type: 'success' });
-    },
+  const fail = useCallback(
+    (e: unknown) => showSnackbar({ message: e instanceof CheckoutFailed ? e.message : failureMessage(e), type: 'error' }),
     [showSnackbar],
   );
-  useDemoDelivery(state.orders, onStatus);
 
-  const placeOrder = useCallback(
-    (address: string, paidWith: string, lines?: CartLine[]) => {
-      const items = itemsFor(lines ?? state.cart);
-      if (!items.length) return null;
-      const { total, mrpTotal } = totalsFor(items);
-      const order: ShopOrder = {
-        id: `SO${nextNumber.current}`,
-        lines: items.map(i => ({ productId: i.product.id, size: i.size, qty: i.qty })),
-        total,
-        mrpTotal,
-        address,
-        paidWith,
-        placedOn: 'Today',
-        status: 'placed',
-      };
-      nextNumber.current += 1;
-      dispatch({ type: 'orders/add', order, fromCart: !lines });
-      return order;
-    },
-    [state.cart],
+  // One snackbar when the list can't be loaded (an ended login is handled by AccountProvider).
+  const loadError = query.error && !['session_expired', 'account_blocked'].includes((query.error as { code?: string }).code ?? '') ? query.error : undefined;
+  const loadFailed = !!loadError;
+  useEffect(() => {
+    if (loadFailed) fail(loadError);
+    // Once per failure, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadFailed]);
+
+  // Opening another screen: load again when the list failed or is 30 s old.
+  const latest = useRef({ signedIn, failed: loadFailed, at: query.fulfilledTimeStamp });
+  latest.current = { signedIn, failed: loadFailed, at: query.fulfilledTimeStamp };
+  useEffect(
+    () =>
+      navigationRef.addListener('state', () => {
+        const { signedIn: inNow, failed, at } = latest.current;
+        if (inNow && (failed || (at !== undefined && Date.now() - at > ORDERS_FRESH_MS))) refetch();
+      }),
+    [refetch],
   );
 
+  const orders = useMemo(() => (signedIn && query.data ? query.data.items.map(toShopOrder) : NO_ORDERS), [signedIn, query.data]);
+
+  const placeOrder = useCallback(
+    async (addressId: string, paidWith: string, lines?: CartLine[]) => {
+      const items = itemsFor(lines ?? state.cart);
+      if (!items.length) return null;
+      try {
+        const { order, checkout } = await create({ addressId, lines: items.map(i => ({ dressId: i.product.id, size: i.size, qty: i.qty })) }).unwrap();
+        const result = await openCheckout(checkout, paidWith);
+        if (!result) {
+          showSnackbar({ message: 'Payment cancelled · nothing was charged.', type: 'info' });
+          return null;
+        }
+        const res = await act({ id: order.id, action: 'checkout/verify', ...result }).unwrap();
+        if (res.status === 'cancelled') {
+          // Sold out while she paid: the server refunds it at once.
+          showSnackbar({ message: `Sorry, a dress in #${res.id} sold out while you paid · your money is being refunded.`, type: 'info' });
+          return null;
+        }
+        if (!lines) dispatch({ type: 'cart/clear' });
+        showSnackbar({ message: `Payment successful · Order #${res.id} placed`, type: 'success' });
+        return toShopOrder(res);
+      } catch (e) {
+        fail(e);
+        return null;
+      }
+    },
+    [act, create, fail, showSnackbar, state.cart],
+  );
+
+  const cancelOrder = useCallback(
+    async (id: string) => {
+      try {
+        const res = await act({ id, action: 'cancel' }).unwrap();
+        showSnackbar({ message: res.refunded > 0 ? `#${id} cancelled · ₹${res.refunded.toLocaleString('en-IN')} will be refunded.` : `#${id} cancelled.`, type: 'info' });
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
+    [act, fail, showSnackbar],
+  );
+
+  const ordersLoading = signedIn && query.isLoading;
   const value = useMemo(
-    () => ({ ...state, addToCart, setQty, toggleWishlist, placeOrder, resetShop }),
-    [state, addToCart, setQty, toggleWishlist, placeOrder, resetShop],
+    () => ({ ...state, orders, ordersLoading, addToCart, setQty, toggleWishlist, placeOrder, cancelOrder, resetShop }),
+    [state, orders, ordersLoading, addToCart, setQty, toggleWishlist, placeOrder, cancelOrder, resetShop],
   );
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }

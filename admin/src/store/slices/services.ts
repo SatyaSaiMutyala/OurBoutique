@@ -1,63 +1,33 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { seedServices } from '../../data/content';
-import type { DesignLevel, SubService } from '../../contract';
+import { createSlice } from '@reduxjs/toolkit';
+import { api, type ApiService } from '../../api';
+import { seedServices, serviceImage } from '../../data/content';
 import type { ServiceEntry } from '../../types/models';
 
-const find = (s: ServiceEntry[], id: string) => s.find(x => x.id === id);
+/**
+ * Services, types and design levels — every page reads them from here. Filled from the API when the
+ * panel opens; each change on Services & designs puts the server's saved service back in its place.
+ */
+const entry = (s: ApiService): ServiceEntry => ({ ...s, image: s.image || serviceImage(s.id) });
 
 const services = createSlice({
   name: 'services',
   initialState: seedServices,
-  reducers: {
-    addService: (s, a: PayloadAction<ServiceEntry>) => {
-      s.push(a.payload);
-    },
-    updateService: (s, a: PayloadAction<{ id: string; patch: Partial<Pick<ServiceEntry, 'name' | 'active' | 'image'>> }>) => {
-      const x = find(s, a.payload.id);
-      if (x) Object.assign(x, a.payload.patch);
-    },
-    removeService: (s, a: PayloadAction<string>) => s.filter(x => x.id !== a.payload),
-    moveService: (s, a: PayloadAction<{ id: string; by: -1 | 1 }>) => {
-      const i = s.findIndex(x => x.id === a.payload.id);
-      const j = i + a.payload.by;
-      if (i < 0 || j < 0 || j >= s.length) return;
-      [s[i], s[j]] = [s[j]!, s[i]!];
-    },
-    addSubService: (s, a: PayloadAction<{ serviceId: string; sub: SubService }>) => {
-      find(s, a.payload.serviceId)?.subServices.push(a.payload.sub);
-    },
-    updateSubService: (s, a: PayloadAction<{ serviceId: string; subId: string; name: string }>) => {
-      const sub = find(s, a.payload.serviceId)?.subServices.find(x => x.id === a.payload.subId);
-      if (sub) sub.name = a.payload.name;
-    },
-    removeSubService: (s, a: PayloadAction<{ serviceId: string; subId: string }>) => {
-      const x = find(s, a.payload.serviceId);
-      if (x) x.subServices = x.subServices.filter(sub => sub.id !== a.payload.subId);
-    },
-    addDesignLevel: (s, a: PayloadAction<{ serviceId: string; level: DesignLevel }>) => {
-      find(s, a.payload.serviceId)?.designLevels.push(a.payload.level);
-    },
-    updateDesignLevel: (s, a: PayloadAction<{ serviceId: string; level: DesignLevel }>) => {
-      const x = find(s, a.payload.serviceId);
-      if (x) x.designLevels = x.designLevels.map(l => (l.id === a.payload.level.id ? a.payload.level : l));
-    },
-    removeDesignLevel: (s, a: PayloadAction<{ serviceId: string; levelId: string }>) => {
-      const x = find(s, a.payload.serviceId);
-      if (x) x.designLevels = x.designLevels.filter(l => l.id !== a.payload.levelId);
-    },
+  reducers: {},
+  extraReducers: b => {
+    b.addMatcher(api.endpoints.getServices.matchFulfilled, (_s, a) => a.payload.map(entry));
+    b.addMatcher(api.endpoints.reorderServices.matchFulfilled, (_s, a) => a.payload.map(entry));
+    b.addMatcher(api.endpoints.deleteService.matchFulfilled, (s, a) => s.filter(x => x.id !== a.payload.id));
+    b.addMatcher(
+      (action): action is { type: string; payload: ApiService } =>
+        [api.endpoints.addService, api.endpoints.updateService, api.endpoints.addType, api.endpoints.renameType, api.endpoints.removeType, api.endpoints.addLevel, api.endpoints.updateLevel, api.endpoints.removeLevel].some(e => e.matchFulfilled(action)),
+      (s, a) => {
+        const next = entry(a.payload);
+        const i = s.findIndex(x => x.id === next.id);
+        if (i >= 0) s[i] = next;
+        else s.push(next);
+      },
+    );
   },
 });
 
-export const {
-  addService,
-  updateService,
-  removeService,
-  moveService,
-  addSubService,
-  updateSubService,
-  removeSubService,
-  addDesignLevel,
-  updateDesignLevel,
-  removeDesignLevel,
-} = services.actions;
 export default services.reducer;

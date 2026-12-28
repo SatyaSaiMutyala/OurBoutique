@@ -1,5 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
+import type { GalleryPhoto as ApiPhoto } from '../contract';
+import { photoSource } from './boutiqueAssets';
 
 /** One photo in a boutique's gallery (explore-style grid on the boutique detail screen). */
 export type GalleryPhoto = {
@@ -45,19 +47,41 @@ const P = {
   orderLehenga: { source: images.orders.lehengaCholi, caption: 'Lehenga choli' },
 } satisfies Record<string, PhotoSeed>;
 
+export type PhotoKey = keyof typeof P;
+/** Caption of each bundled photo. */
+export const photoCaption = (key: PhotoKey) => P[key].caption;
+
 const build = (boutiqueId: string, seeds: PhotoSeed[]): GalleryPhoto[] =>
   seeds.map((seed, i) => ({ ...seed, id: `${boutiqueId}-photo-${i + 1}` }));
 
-/** Gallery photos per boutique id (ids match `src/data/boutiques.ts`). */
-export const boutiqueGallery: Record<string, GalleryPhoto[]> = {
-  'sri-vani': build('sri-vani', [P.shopInside, P.goldMaggamBride, P.bridePortrait, P.pinkChikankari, P.emeraldZariBlouse, P.sareeBlouse, P.maggamSareeBlouse, P.ref1, P.redBlouse, P.orderBlouse, P.bridalLehenga, P.ref2]),
-  'ritu-designer-studio': build('ritu-designer-studio', [P.ritu, P.wineGown, P.pinkGown, P.pinkKurti, P.pinkChikankari, P.gown, P.orderGown, P.festiveAnarkali, P.ref3, P.bridePortrait]),
-  'manju-fashion-hub': build('manju-fashion-hub', [P.manju, P.bridalLehenga, P.festiveAnarkali, P.pinkKurti, P.greenSilkBlouse, P.kurti, P.orderKurthi, P.anarkali, P.redBlouse, P.orderLehenga, P.pinkChikankari]),
-  'trendy-stitches': build('trendy-stitches', [P.trendy, P.festiveAnarkali, P.greenSilkBlouse, P.redBlouse, P.pinkKurti, P.blouse, P.ref2, P.pinkChikankari, P.maggamSareeBlouse]),
-  'elegant-trends': build('elegant-trends', [P.elegant, P.bridalLehenga, P.wineGown, P.goldMaggamBride, P.bridePortrait, P.lehenga, P.orderLehenga, P.pinkGown, P.ref1, P.festiveAnarkali, P.gown]),
-  'lakshmi-tailors': build('lakshmi-tailors', [P.shopInside, P.maggamSareeBlouse, P.redBlouse, P.emeraldZariBlouse, P.greenSilkBlouse, P.sareeBlouse, P.orderBlouse, P.blouse, P.ref3, P.pinkKurti]),
+/** The sample galleries by photo key (the API sends "asset:gallery/<key>" for these). */
+export const SAMPLE_GALLERY_KEYS: Record<string, PhotoKey[]> = {
+  'sri-vani': ['shopInside', 'goldMaggamBride', 'bridePortrait', 'pinkChikankari', 'emeraldZariBlouse', 'sareeBlouse', 'maggamSareeBlouse', 'ref1', 'redBlouse', 'orderBlouse', 'bridalLehenga', 'ref2'],
+  'ritu-designer-studio': ['ritu', 'wineGown', 'pinkGown', 'pinkKurti', 'pinkChikankari', 'gown', 'orderGown', 'festiveAnarkali', 'ref3', 'bridePortrait'],
+  'manju-fashion-hub': ['manju', 'bridalLehenga', 'festiveAnarkali', 'pinkKurti', 'greenSilkBlouse', 'kurti', 'orderKurthi', 'anarkali', 'redBlouse', 'orderLehenga', 'pinkChikankari'],
+  'trendy-stitches': ['trendy', 'festiveAnarkali', 'greenSilkBlouse', 'redBlouse', 'pinkKurti', 'blouse', 'ref2', 'pinkChikankari', 'maggamSareeBlouse'],
+  'elegant-trends': ['elegant', 'bridalLehenga', 'wineGown', 'goldMaggamBride', 'bridePortrait', 'lehenga', 'orderLehenga', 'pinkGown', 'ref1', 'festiveAnarkali', 'gown'],
+  'lakshmi-tailors': ['shopInside', 'maggamSareeBlouse', 'redBlouse', 'emeraldZariBlouse', 'greenSilkBlouse', 'sareeBlouse', 'orderBlouse', 'blouse', 'ref3', 'pinkKurti'],
 };
 
-/** Photos for a boutique; unknown ids fall back to a generic set of the bundled designs. */
+/** Gallery photos per boutique id (ids match `src/data/boutiques.ts`). */
+export const boutiqueGallery: Record<string, GalleryPhoto[]> = Object.fromEntries(
+  Object.entries(SAMPLE_GALLERY_KEYS).map(([id, keys]) => [id, build(id, keys.map(k => P[k]))]),
+);
+
+/** Galleries from the API (GET /boutiques/:id), by boutique id. */
+const liveGalleries = new Map<string, GalleryPhoto[]>();
+
+export function setLiveGallery(boutiqueId: string, photos: ApiPhoto[]) {
+  liveGalleries.set(
+    boutiqueId,
+    photos.flatMap(p => {
+      const source = photoSource(p.url);
+      return source ? [{ id: p.id, source, caption: p.caption }] : [];
+    }),
+  );
+}
+
+/** Photos for a boutique: the API's once its page has loaded, the sample before that. */
 export const getBoutiqueGallery = (boutiqueId: string): GalleryPhoto[] =>
-  boutiqueGallery[boutiqueId] ?? build(boutiqueId, [P.blouse, P.lehenga, P.gown, P.kurti, P.ref1, P.anarkali, P.ref2, P.sareeBlouse, P.ref3]);
+  liveGalleries.get(boutiqueId) ?? boutiqueGallery[boutiqueId] ?? [];

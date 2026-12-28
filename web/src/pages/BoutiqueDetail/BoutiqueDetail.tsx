@@ -3,12 +3,12 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { BoutiqueLogo, BrandStepper, LocationLine, ProductTile, RatingLine, TAILOR_STEPS, TagChip } from '../../components/brand';
 import { Button, Card, Icon } from '../../components/common';
-import { useSnackbar } from '../../components/feedback';
+import { PageLoader, useSnackbar } from '../../components/feedback';
 import { Breadcrumbs, GridContainer, GridItem } from '../../components/layout';
 import { paths } from '../../constants/routes';
-import { findBoutique } from '../../data/boutiques';
 import { PRODUCTS } from '../../data/shop';
 import { BoutiqueGallery } from '../../features/boutiques/components/BoutiqueGallery';
+import { useBoutiquePage } from '../../features/boutiques/hooks/useBoutiquePage';
 import { VerifiedTailor } from '../../features/boutiques/components/BoutiqueListCard';
 import { BoutiqueReviews } from '../../features/boutiques/components/BoutiqueReviews';
 import { BoutiqueStats } from '../../features/boutiques/components/BoutiqueStats';
@@ -47,7 +47,8 @@ const iconButton = {
  */
 export function BoutiqueDetail() {
   const { boutiqueId } = useParams();
-  const boutique = findBoutique(boutiqueId);
+  const { boutique, loading } = useBoutiquePage(boutiqueId);
+  if (loading) return <PageLoader />;
   return boutique ? <BoutiqueView key={boutique.id} boutique={boutique} /> : <BoutiqueNotFound />;
 }
 
@@ -134,8 +135,8 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
   };
 
   const toggleSave = () => {
-    savedBoutiques.toggle(b.id);
-    showSuccess(saved ? 'Removed from saved' : 'Saved to your boutiques');
+    // Saved to the account (the heart turns at once); logged out → asks to log in.
+    if (savedBoutiques.toggle(b.id)) showSuccess(saved ? 'Removed from saved' : 'Saved to your boutiques');
   };
 
   const onShare = () =>
@@ -330,7 +331,7 @@ function BoutiqueView({ boutique: b }: { boutique: Boutique }) {
                 </Box>
               )}
 
-              {tab === 'Reviews' && <BoutiqueReviews reviews={b.reviews} rating={b.rating} reviewsLabel={b.reviewsLabel} />}
+              {tab === 'Reviews' && <BoutiqueReviews boutiqueId={b.id} rating={b.rating} reviewsLabel={b.reviewsLabel} />}
 
               {tab === 'About' && (
                 <Box component="section" aria-labelledby="about-title" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

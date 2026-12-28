@@ -6,7 +6,7 @@ import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { KeyValueRow } from '../../components/orders';
 import { ProductPhotosField } from '../../components/products';
 import { PRODUCT_LIMITS, SHOP_CATEGORY_IDS, SHOP_CATEGORY_NAMES, SIZES, discountPct, type Size } from '../../contract';
-import { DRESS_COMMISSION_PCT, customerPriceOf } from '../../data/products';
+import { dressCommissionPct, customerPriceOf } from '../../data/products';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useProducts } from '../../store';
 import { createStyles } from '../../theme';
@@ -19,8 +19,14 @@ export default function ProductFormScreen({ navigation, route }: RootStackScreen
   const { showSnackbar } = useSnackbar();
   const { getProduct, addProduct, updateProduct, deleteProduct } = useProducts();
   // Fixed while the form is open (deleting must not turn it into an "add" form).
-  const [editing] = useState(() => getProduct(route.params?.productId));
+  const found = getProduct(route.params?.productId);
+  const [editing, setEditing] = useState(found);
   const [draft, setDraft] = useState<ProductDraft>(() => (editing ? draftOf(editing) : emptyDraft));
+  // Opened before the list came (the app was restored on this screen): fill the form once it does.
+  if (!editing && found) {
+    setEditing(found);
+    setDraft(draftOf(found));
+  }
   const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (patch: Partial<ProductDraft>) => setDraft(d => ({ ...d, ...patch }));
 
@@ -32,30 +38,27 @@ export default function ProductFormScreen({ navigation, route }: RootStackScreen
     // Kept in XS → XXL order whatever order they are tapped in.
     setDraft(d => ({ ...d, sizes: SIZES.filter(x => (x === size ? !d.sizes.includes(x) : d.sizes.includes(x))) }));
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+
+  /** The provider shows the snackbar (the server's sentence once logged in); back only when it worked. */
+  const save = async () => {
     const result = parseDraft(draft);
     if ('error' in result) {
       showSnackbar({ message: result.error, type: 'error' });
       return;
     }
-    if (editing) {
-      updateProduct(editing.id, result.product);
-      showSnackbar({ message: `${result.product.name} saved`, type: 'success' });
-    } else {
-      addProduct(result.product);
-      showSnackbar({
-        message: result.product.stock ? `${result.product.name} is on sale now` : `${result.product.name} added · sold out until you add stock`,
-        type: 'success',
-      });
-    }
-    navigation.goBack();
+    setSaving(true);
+    const ok = editing ? await updateProduct(editing.id, result.product) : await addProduct(result.product);
+    setSaving(false);
+    if (ok) navigation.goBack();
   };
 
-  const remove = () => {
+  const remove = async () => {
     if (!editing) return;
-    deleteProduct(editing.id);
-    showSnackbar({ message: `${editing.name} deleted`, type: 'info' });
-    navigation.goBack();
+    setSaving(true);
+    const ok = await deleteProduct(editing.id);
+    setSaving(false);
+    if (ok) navigation.goBack();
   };
 
   return (
@@ -63,7 +66,7 @@ export default function ProductFormScreen({ navigation, route }: RootStackScreen
       header={<GradientHeader title={editing ? 'Edit product' : 'Add product'} subtitle="Your ready-made dress · we deliver it" />}
       footer={
         <StickyFooter>
-          <Button title={editing ? 'Save changes' : 'Publish product'} onPress={save} />
+          <Button title={editing ? 'Save changes' : 'Publish product'} onPress={save} disabled={saving} />
         </StickyFooter>
       }
     >
@@ -161,7 +164,7 @@ export default function ProductFormScreen({ navigation, route }: RootStackScreen
         {price > 0 ? (
           <View>
             <KeyValueRow label="You earn per piece" value={formatINR(price)} valueColor="success" valueWeight="bold" />
-            <KeyValueRow label={`Platform commission (${DRESS_COMMISSION_PCT}%)`} value={`+ ${formatINR(customerPrice - price)}`} />
+            <KeyValueRow label={`Platform commission (${dressCommissionPct()}%)`} value={`+ ${formatINR(customerPrice - price)}`} />
             <KeyValueRow label="Customers pay" value={off ? `${formatINR(customerPrice)} (${off}% off)` : formatINR(customerPrice)} valueWeight="bold" />
           </View>
         ) : null}
@@ -176,7 +179,7 @@ export default function ProductFormScreen({ navigation, route }: RootStackScreen
               </AppText>
               <View style={styles.row}>
                 <Button title="Keep it" size="md" variant="soft" fullWidth={false} style={styles.half} onPress={() => setConfirmDelete(false)} />
-                <Button title="Yes, delete" size="md" variant="outline" fullWidth={false} style={styles.half} onPress={remove} />
+                <Button title="Yes, delete" size="md" variant="outline" fullWidth={false} style={styles.half} onPress={remove} disabled={saving} />
               </View>
             </View>
           ) : (

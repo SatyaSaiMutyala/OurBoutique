@@ -1,32 +1,36 @@
 import { Image, View } from 'react-native';
-import type { ShopOrderStatus } from '../../contract';
 import { colors, createStyles } from '../../theme';
-import type { ProductOrder } from '../../types/models';
+import type { ProductOrder, ProductOrderStatus } from '../../types/models';
 import { formatINR } from '../../utils/format';
-import { PRODUCT_ORDER_LABELS } from '../../utils/products';
+import { productOrderLabel, productOrderPieces, productOrderTitle } from '../../utils/products';
 import { AppText, PressableScale } from '../common';
 import { Pill, type PillTone } from '../work';
 
-const TONE: Record<ShopOrderStatus, PillTone> = { placed: 'accent', packed: 'warning', shipped: 'info', delivered: 'success' };
+const TONE: Record<ProductOrderStatus, PillTone> = { placed: 'accent', packed: 'warning', shipped: 'info', delivered: 'success', cancelled: 'neutral' };
 
 /** A customer's dress order: photo, what and who, amount and status. */
 export function ProductOrderRow({ order, onPress }: { order: ProductOrder; onPress: () => void }) {
   const styles = useStyles();
+  const label = productOrderLabel(order);
+  const first = order.lines[0];
+  const pieces = productOrderPieces(order);
+  // Packed your part, waiting for the other boutique: shown like "pickup requested".
+  const tone = order.status === 'placed' && order.packed ? TONE.packed : TONE[order.status];
   return (
     <PressableScale
       onPress={onPress}
       activeScale={0.99}
       accessibilityLabel={`Dress order ${order.id}, ${order.customer.name}`}
-      accessibilityHint={PRODUCT_ORDER_LABELS[order.status]}
+      accessibilityHint={label}
       style={styles.row}
     >
-      <Image source={order.photo} style={styles.photo} resizeMode="cover" />
+      {first ? <Image source={first.photo} style={styles.photo} resizeMode="cover" /> : <View style={styles.photo} />}
       <View style={styles.text}>
         <AppText size={15} weight="semibold" numberOfLines={1}>
-          {order.productName}
+          {productOrderTitle(order)}
         </AppText>
         <AppText size={12.5} color="textMuted" numberOfLines={1}>
-          #{order.id} · Size {order.size} · Qty {order.qty}
+          #{order.id} · {order.lines.length === 1 && first ? `Size ${first.size} · Qty ${first.qty}` : `${pieces} pieces`}
         </AppText>
         <AppText size={12.5} color="textMuted" numberOfLines={1}>
           {order.customer.name} · {order.customer.area}
@@ -36,7 +40,7 @@ export function ProductOrderRow({ order, onPress }: { order: ProductOrder; onPre
         <AppText size={14.5} weight="bold">
           {formatINR(order.total)}
         </AppText>
-        <Pill label={PRODUCT_ORDER_LABELS[order.status]} tone={TONE[order.status]} size={10.5} style={styles.pill} />
+        <Pill label={label} tone={tone} size={10.5} style={styles.pill} />
       </View>
     </PressableScale>
   );

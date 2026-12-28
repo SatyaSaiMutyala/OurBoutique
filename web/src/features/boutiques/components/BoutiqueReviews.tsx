@@ -1,12 +1,13 @@
 import { Box } from '@mui/material';
-import { Icon } from '../../../components/common';
+import { Button, Icon } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { RatingLine } from '../../../components/brand';
 import { brand, colors, fonts } from '../../../theme/tokens';
-import type { Review } from '../../../types/models';
+import { useBoutiqueReviews } from '../hooks/useBoutiqueReviews';
 
-/** Reviews tab: "What customers say" — ★ summary + lavender review cards with gold stars. */
-export function BoutiqueReviews({ reviews, rating, reviewsLabel }: { reviews: Review[]; rating?: number; reviewsLabel?: string }) {
+/** Reviews tab: "What customers say" — ★ summary + lavender review cards with gold stars (from the API). */
+export function BoutiqueReviews({ boutiqueId, rating: fallbackRating, reviewsLabel: fallbackLabel }: { boutiqueId: string; rating?: number; reviewsLabel?: string }) {
+  const { reviews, loading, failed, rating = fallbackRating, label: reviewsLabel = fallbackLabel, hasMore, loadingMore, loadMore } = useBoutiqueReviews(boutiqueId);
   return (
     <Box
       component="section"
@@ -48,6 +49,18 @@ export function BoutiqueReviews({ reviews, rating, reviewsLabel }: { reviews: Re
           </GridItem>
         ))}
       </GridContainer>
+      {!reviews.length && (
+        <p style={{ margin: '14px 0 0 0', fontSize: 14, color: colors.textMuted }}>
+          {loading ? 'Loading reviews…' : failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet — be the first after your order is delivered.'}
+        </p>
+      )}
+      {hasMore && (
+        <Box sx={{ mt: 2 }}>
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? 'Loading…' : 'Show more reviews'}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 }

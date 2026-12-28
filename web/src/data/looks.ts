@@ -1,16 +1,22 @@
-import { images } from '../assets/images';
+import { APP_CONTENT } from '../contract';
 import type { Look } from '../types/models';
+import { photoUrl } from './boutiqueAssets';
 
-/** Style inspiration / lookbook. "Get this stitched →" starts a booking with this look as the reference photo. */
-export const looks: Look[] = [
-  { id: 'pink-chikankari', title: 'Pink chikankari kurti', boutiqueId: 'ritu-designer-studio', categoryId: 'kurti-set', price: 1000, image: images.looks.pinkChikankari },
-  { id: 'green-silk-blouse', title: 'Green silk blouse', boutiqueId: 'sri-vani', categoryId: 'blouse', price: 700, image: images.looks.greenSilkBlouse },
-  { id: 'gold-maggam-blouse', title: 'Gold maggam blouse', boutiqueId: 'sri-vani', categoryId: 'saree-blouse', price: 800, image: images.looks.goldMaggamBride },
-  { id: 'emerald-zari-blouse', title: 'Emerald zari blouse', boutiqueId: 'sri-vani', categoryId: 'blouse', price: 800, image: images.looks.emeraldZariBlouse },
-  { id: 'bridal-lehenga', title: 'Bridal lehenga choli', boutiqueId: 'elegant-trends', categoryId: 'lehenga', price: 2500, image: images.looks.bridalLehenga },
-  { id: 'festive-anarkali', title: 'Festive anarkali', boutiqueId: 'trendy-stitches', categoryId: 'anarkali', price: 1500, image: images.looks.festiveAnarkali },
-  { id: 'maggam-saree-blouse', title: 'Saree blouse with maggam', boutiqueId: 'sri-vani', categoryId: 'saree-blouse', price: 800, image: images.looks.maggamSareeBlouse },
-  { id: 'wine-gown', title: 'Wine gown', boutiqueId: 'ritu-designer-studio', categoryId: 'gown', price: 1800, image: images.looks.wineGown },
-];
+const build = (): Look[] =>
+  APP_CONTENT.looks
+    .filter(l => l.active)
+    .map(l => ({ id: l.id, title: l.title, boutiqueId: l.boutiqueId, categoryId: l.itemId, price: l.price, image: photoUrl(l.image) ?? '' }))
+    .filter(l => l.image);
+
+/**
+ * Style inspiration / lookbook — the admin's looks (App content). "Get this stitched →" starts a
+ * booking with this look as the reference photo. Updated in place when the config arrives.
+ */
+export const looks: Look[] = build();
+
+/** Called when the admin's content arrives (services/config/liveConfig.ts). */
+export function syncLooks() {
+  looks.splice(0, looks.length, ...build());
+}
 
 export const findLook = (id: string | null | undefined) => looks.find(l => l.id === id);

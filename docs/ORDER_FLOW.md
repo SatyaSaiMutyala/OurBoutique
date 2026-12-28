@@ -55,12 +55,16 @@ commission % (per-boutique override `DRESS_COMMISSION_PCT`), service radius and 
 
 Order `MB<n>` everywhere; its home-visit code is `TV<n>`. New bookings start at `MB1045`.
 
-## Demo behaviour (until the backend exists)
+## How the apps stay in step (Phase 4)
 
-The apps cannot share live state yet, so each simulates the other side:
-- customer apps: the boutique accepts a new booking after 4 s;
-- partner app: the customer pays the advance 5 s after measurements are submitted, and confirms delivery 4 s after handover
-  (the partner records whether the balance came online or in cash).
+Every app reads and changes orders through the API (`backend/docs/API.md`); the demo timers are gone.
+There is no push yet (Phase 8), so an app reloads the orders only when:
+- it comes back to the foreground (the website: the tab gets focus);
+- the user pulls to refresh;
+- the user opens another screen or page and the orders are older than 30 s (or the last load failed).
+
+Nothing polls. Online payments go through Razorpay checkout (Phase 5); with the server in test mode
+(`PAYMENTS_DRIVER=test`) no checkout opens and a test payment is recorded instead.
 
 Sample orders have the same identity (customer, boutique, items, prices, visit code) in every app —
 see `shared/contract/fixtures.ts`. Each app's tests check its seed data against it.

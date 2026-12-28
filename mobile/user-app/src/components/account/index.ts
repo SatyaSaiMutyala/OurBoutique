@@ -3,6 +3,7 @@ export { OrderCard } from './OrderCard';
 export type { OrderCardAction } from './OrderCard';
 export { StatCard } from './StatCard';
 export { ScratchCard } from './ScratchCard';
+export { ScratchCardShimmer } from './ScratchCardShimmer';
 export { MenuRow } from './MenuRow';
 export type { MenuRowProps } from './MenuRow';
 export { ReferralBanner } from './ReferralBanner';

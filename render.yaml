@@ -1,5 +1,10 @@
 # Render Blueprint — customer website (web/) and admin panel (admin/), each a static site.
 # Render dashboard → New → Blueprint → pick this GitHub repo. Render reads this file.
+#
+# SEO: a static site can't give each page its own title and preview for Google / WhatsApp, and has no
+# sitemap.xml. For that, run the website server instead (backend `npm run site`, see
+# backend/docs/OPERATIONS.md → "Website server (SEO)"): the commented service at the end of this file.
+# The site still works without it — Google then sees each page once it runs the website's JavaScript.
 services:
   - type: web
     name: my-style-boutique-web
@@ -37,8 +42,18 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      # Phase 10: only this site's own scripts run (an injected script can't read the login), HTTPS only.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://checkout.razorpay.com https://*.razorpay.com https://maps.googleapis.com https://maps.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.razorpay.com")
 
-  # Admin panel (admin/). Static UI for now — sign-in is a demo until the backend exists.
+  # Admin panel (admin/). Signs in against the API (VITE_API_BASE_URL).
   - type: web
     name: my-style-boutique-admin
     runtime: static
@@ -78,3 +93,39 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      # Phase 10: only this site's own scripts run (an injected script can't read the login), HTTPS only.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+
+  # Website server (SEO) — use INSTEAD of my-style-boutique-web above, on the website's domain.
+  # Sends each page with its own title, description and link preview, plus /robots.txt, /sitemap.xml
+  # and the admin's redirects. Needs the API's environment (every variable in backend/.env: the
+  # production checks run here too); only SITE_DIST_DIR and SITE_PORT are its own.
+  # - type: web
+  #   name: my-style-boutique-site
+  #   runtime: node
+  #   rootDir: .
+  #   buildCommand: cd web && npm ci && npm run build && cd ../backend && npm ci && npm run build:site
+  #   startCommand: cd backend && npm run site
+  #   buildFilter:
+  #     paths:
+  #       - web/**
+  #       - backend/**
+  #       - shared/**
+  #   envVars:
+  #     - key: NODE_VERSION
+  #       value: 22.12.0
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: SITE_DIST_DIR
+  #       value: ../web/dist
+  #     - key: SITE_PORT
+  #       value: "10000"
+  #     # …then the API's variables (DATABASE_URL, JWT_ACCESS_SECRET, PAYMENTS_DRIVER, …), each with sync: false.

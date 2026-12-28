@@ -27,7 +27,7 @@ const tile = (bg: string) =>
 /** Shop checkout: delivery address · order summary · payment method · bill → Pay (not in the design images). */
 export function CheckoutScreen() {
   const co = useCheckout();
-  const { items, count, total, mrpTotal, addresses, addressId, setAddressId, methodId, setMethodId, pay } = co;
+  const { items, count, total, mrpTotal, addresses, addressId, setAddressId, methodId, setMethodId, pay, paying } = co;
 
   if (co.placedId) return <Navigate to={paths.shopOrder(co.placedId)} replace />;
   if (!items.length) return <Navigate to={paths.cart} replace />;
@@ -39,7 +39,7 @@ export function CheckoutScreen() {
       gap={22}
       footer={
         <StickyFooter caption="To pay" value={rs(total)}>
-          <PillButton onClick={pay} size="lg" fullWidth icon="lock">
+          <PillButton onClick={() => void pay()} disabled={paying} size="lg" fullWidth icon="lock">
             {`Pay ${rs(total)}`}
           </PillButton>
         </StickyFooter>

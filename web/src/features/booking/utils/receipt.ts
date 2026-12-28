@@ -5,7 +5,7 @@ import type { Boutique, Order } from '../../../types/models';
 
 /** Plain-text booking receipt (nothing is paid at booking — amount due now is ₹0). */
 export function buildReceipt(order: Order, boutique: Boutique | undefined): string {
-  const total = billTotal(order.bill, order.discount?.amount);
+  const total = billTotal(order.bill, (order.discount?.amount ?? 0) + (order.rewards ?? 0));
   const lines = [
     'MY STYLE BOUTIQUE — BOOKING RECEIPT',
     '====================================',
@@ -27,6 +27,7 @@ export function buildReceipt(order: Order, boutique: Boutique | undefined): stri
     '------------------------------------',
     ...order.bill.map(l => `${l.label.padEnd(24)}${formatINR(l.amount)}`),
     ...(order.discount ? [`${`Coupon ${order.discount.code}`.padEnd(24)}-${formatINR(order.discount.amount)}`] : []),
+    ...(order.rewards ? [`${'Rewards'.padEnd(24)}-${formatINR(order.rewards)}`] : []),
     `${'Estimated total'.padEnd(24)}${formatINR(total)}`,
     '',
     'Amount due now: ₹0 (free booking)',

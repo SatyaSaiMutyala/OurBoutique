@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
 import { newId } from '../../../../features/account/components/accountUtils';
-import { PAYMENT_NOTE, UPI_PATTERN } from '../../../../data/account';
+import { paymentNote, UPI_PATTERN } from '../../../../data/account';
 import type { SavedPaymentMethod } from '../../../../data/user';
 import { useSavedPayments } from '../../../../store';
 import { AppText } from '../../../components';
@@ -84,7 +84,7 @@ export function PaymentsPage() {
       >
         <Icon name="shieldCheck" size={18} color={app.colors.success} />
         <AppText size={13} weight="semibold" color="success">
-          {PAYMENT_NOTE}
+          {paymentNote()}
         </AppText>
       </div>
       <AppSection title="Saved methods" padded={false} animateIndex={2}>

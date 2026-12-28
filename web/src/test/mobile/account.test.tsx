@@ -1,3 +1,4 @@
+import { ApiProvider } from '@reduxjs/toolkit/query/react';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,9 +6,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SnackbarProvider } from '../../components/feedback';
 import AppRoutes from '../../routes/AppRoutes';
+import { api } from '../../services/api/api';
+import { AccountSync } from '../../services/account/AccountSync';
+import { BoutiqueSync } from '../../services/boutiques/BoutiqueSync';
 import { AppStoreProvider, useShopOrders } from '../../store';
 import theme from '../../theme';
 import { LocationProbe } from '../LocationProbe';
+import { fakeApi } from '../fakeApi';
+import { rewardsOf } from '../fakeOrders';
 import { renderApp, setViewport, VIEWPORTS } from '../renderApp';
 
 const location = () => screen.getByTestId('location').getAttribute('data-location');
@@ -18,7 +24,7 @@ const tabBar = async () => screen.findByTestId('bottom-tab-bar');
 function PlaceShopOrder() {
   const { placeOrder } = useShopOrders();
   return (
-    <button type="button" onClick={() => placeOrder('Home · Banjara Hills', 'UPI')}>
+    <button type="button" onClick={() => void placeOrder(fakeApi.customers[0]!.addresses[0]!.id, 'UPI')}>
       test: place shop order
     </button>
   );
@@ -26,18 +32,24 @@ function PlaceShopOrder() {
 
 function renderWithShopOrderTrigger(path: string) {
   return render(
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <SnackbarProvider>
-        <AppStoreProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <AppRoutes />
-            <PlaceShopOrder />
-            <LocationProbe />
-          </MemoryRouter>
-        </AppStoreProvider>
-      </SnackbarProvider>
-    </ThemeProvider>,
+    <ApiProvider api={api}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <SnackbarProvider>
+          <AppStoreProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <BoutiqueSync>
+                <AccountSync>
+                  <AppRoutes />
+                  <PlaceShopOrder />
+                </AccountSync>
+              </BoutiqueSync>
+              <LocationProbe />
+            </MemoryRouter>
+          </AppStoreProvider>
+        </SnackbarProvider>
+      </ThemeProvider>
+    </ApiProvider>,
   );
 }
 
@@ -79,8 +91,9 @@ describe('phone UI · account, login & 404', () => {
     const user = userEvent.setup();
     renderApp('/account');
     await user.click(await screen.findByRole('button', { name: 'Notifications, on' }));
-    expect(await screen.findByText('Order updates turned off')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Notifications, off' })).toHaveTextContent('WhatsApp & app updates off');
+    expect(await screen.findByText('Order updates turned off · you still see them in the app.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications, off' })).toHaveTextContent('Order updates on your phone off');
+    expect(fakeApi.customers[0]!.pushOn).toBe(false);
     await user.click(screen.getByRole('button', { name: /Language/ }));
     expect(await screen.findByText(/Telugu and Hindi are coming soon/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Privacy & security/ }));
@@ -122,9 +135,9 @@ describe('phone UI · account, login & 404', () => {
     expect(within(panel).getByRole('link', { name: /Order #SO2038/ })).toHaveAttribute('href', '/shop/orders/SO2038');
 
     await user.click(screen.getByRole('button', { name: 'test: place shop order' }));
-    await waitFor(() => expect(within(panel).queryByRole('link', { name: /Order #SO2041/ })).not.toBeNull());
+    await waitFor(() => expect(within(panel).queryByRole('link', { name: /Order #SO2043/ })).not.toBeNull());
     const links = within(screen.getByRole('region', { name: 'Dress orders' })).getAllByRole('link');
-    expect(links.some(a => a.getAttribute('href') === '/shop/orders/SO2041')).toBe(true);
+    expect(links.some(a => a.getAttribute('href') === '/shop/orders/SO2043')).toBe(true);
 
     // Tailoring tab still lists the stitching orders.
     await user.click(screen.getByRole('tab', { name: 'Tailoring' }));
@@ -138,14 +151,18 @@ describe('phone UI · account, login & 404', () => {
     expect(screen.getByRole('link', { name: /Order #SO2038/ })).toHaveAttribute('href', '/shop/orders/SO2038');
   });
 
-  it('rewards section reveals a scratch card', async () => {
+  it('rewards section reveals a scratch card (from the server) and adds it to her rewards', async () => {
+    // She rated MB1024: the server gave her a card she hasn't scratched yet.
+    rewardsOf('cus-priya').cards.unshift({ id: 'sc-MB1024', orderId: 'MB1024', amount: 0, scratched: false, createdAt: '2026-12-24T10:00:00.000Z' });
     const user = userEvent.setup();
     renderApp('/account/rewards');
     expect(await screen.findByRole('heading', { level: 1, name: 'Rewards' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Refer code: PRIYA100' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'To scratch: 1' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Tap to scratch, from order #MB1024/ }));
-    expect(await screen.findByText(/You won ₹50 cashback!/)).toBeInTheDocument();
-    expect(await screen.findByRole('group', { name: 'Total won: ₹175' })).toBeInTheDocument();
+    expect(await screen.findByText('You won ₹75 · it comes off your next booking.')).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Total won: ₹200' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '₹75 Off next booking' })).toBeInTheDocument();
   });
 
   it('measurements page shows what the tailor took, read-only, with links to the order', async () => {
@@ -229,7 +246,7 @@ describe('phone UI · account, login & 404', () => {
 
     await user.type(otp, '1111');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
-    expect(await screen.findByText('Incorrect OTP. Please try again.')).toBeInTheDocument();
+    expect(await screen.findByText('That code isn’t right. 2 tries left.')).toBeInTheDocument();
     expect(otp).toHaveValue('');
 
     // "Change number" goes back to the phone step with the number kept.
@@ -242,6 +259,25 @@ describe('phone UI · account, login & 404', () => {
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     await expectLocation('/account');
     expect(await screen.findByRole('heading', { level: 1, name: 'My Account' })).toBeInTheDocument();
+    expect(await screen.findByText('Welcome back, Priya!')).toBeInTheDocument();
+  });
+
+  it('a new number signs up: OTP → name → signed in with that name', async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    renderApp('/login?next=%2Faccount');
+    await user.type(await screen.findByLabelText('Mobile number'), '9000012345');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await user.type(await screen.findByLabelText('4-digit one-time password'), '1234');
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'What should we call you?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Enter your name (at least 2 letters)')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Your name'), 'Kavya Nair');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await expectLocation('/account');
+    expect(await screen.findByText('Welcome, Kavya!')).toBeInTheDocument();
+    expect(await screen.findByText('Kavya Nair')).toBeInTheDocument();
   });
 
   it('an unknown route shows the app-styled 404', async () => {

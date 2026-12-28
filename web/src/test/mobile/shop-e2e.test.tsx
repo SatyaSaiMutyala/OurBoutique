@@ -62,14 +62,14 @@ describe('phone UI · shop dresses end to end', () => {
 
     // 2 × 3,499 + 1,599 = 8,597
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 8,597/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
     expect(await screen.findByRole('heading', { name: 'Order placed!' })).toBeInTheDocument();
     expect(badge()).toBeNull();
 
     // Back from the order goes to My Orders → Shop (not the emptied bag).
     await user.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(location()).toBe('/account/orders?tab=shop'));
-    expect(await screen.findByRole('link', { name: /Order #SO2041, 3 items, Rs\. 8,597/ })).toHaveAttribute('href', '/shop/orders/SO2041');
+    expect(await screen.findByRole('link', { name: /Order #SO2043, 3 items, Rs\. 8,597/ })).toHaveAttribute('href', '/shop/orders/SO2043');
     expect(screen.getByRole('link', { name: /Order #SO2038/ })).toBeInTheDocument();
 
     // Account → Saved tile → the hearted dress; Saved addresses shows the new one.
@@ -95,7 +95,7 @@ describe('phone UI · shop dresses end to end', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Buy Now' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/shop/product/navy-off-shoulder-gown');
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 2,199/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
     expect(await screen.findByText('Paid Rs. 2,199 with PhonePe UPI')).toBeInTheDocument();
     expect(badge()).toHaveTextContent('2');
   });
@@ -109,8 +109,9 @@ describe('phone UI · shop dresses end to end', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(location()).toBe('/'));
     await user.click(tabBar().getByRole('link', { name: 'My Account' }));
+    // The admin's Terms (App content → Support & policies).
     await user.click(await screen.findByRole('button', { name: 'Terms' }));
-    expect(await screen.findByText(/booking is free/)).toBeInTheDocument();
+    expect(await screen.findByText(/only for genuine orders/)).toBeInTheDocument();
   });
 
   it('delivered tailoring orders offer Reorder at the same boutique (services tab)', async () => {

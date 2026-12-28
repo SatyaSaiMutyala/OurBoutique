@@ -1,7 +1,9 @@
-import { useState } from 'react';
 import { useSnackbar } from '../../../components/feedback';
+import { scratchUpTo, wonMessage } from '../../../data/rewards';
+import { failureMessage } from '../../../services/api/baseQuery';
+import { useGetRewardsQuery, useScratchCardMutation } from '../../../services/api/api';
 import { brand, colors, gradients } from '../../../theme/tokens';
-import { scratchRewardFor } from '../utils/rewards';
+import { formatINR } from '../../../utils/format';
 
 const tile = {
   height: 96,
@@ -14,16 +16,38 @@ const tile = {
   width: '100%',
 } as const;
 
-/** Violet "Scratch card" (design 09 "Scratch card waiting!") — tap to reveal the order's reward. */
+/**
+ * Violet "Scratch card" (design 09 "Scratch card waiting!") — the card this order earned by being
+ * rated (from the server); tap to reveal what she won. It goes into her rewards balance.
+ */
 export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string; className?: string }) {
-  const { showSuccess } = useSnackbar();
-  const [revealed, setRevealed] = useState(false);
-  const reward = scratchRewardFor(orderId);
+  const { showSuccess, showError } = useSnackbar();
+  const rewards = useGetRewardsQuery();
+  const [scratchCard, scratching] = useScratchCardMutation();
+  const card = rewards.data?.cards.find(c => c.orderId === orderId);
+  const revealed = !!card?.scratched;
 
-  const scratch = () => {
-    setRevealed(true);
-    showSuccess(reward.message);
+  const scratch = async () => {
+    if (!card) return;
+    try {
+      const next = await scratchCard({ id: card.id }).unwrap();
+      showSuccess(wonMessage(next.cards.find(c => c.id === card.id)?.amount ?? 0));
+    } catch (e) {
+      showError(failureMessage(e));
+    }
   };
+  // Delivered without stars: no card for this order.
+  if (rewards.data && !card) {
+    return (
+      <div
+        className={`${className} shine`}
+        style={{ position: 'relative', borderRadius: 18, padding: 22, background: gradients.primaryButton, color: colors.white, overflow: 'hidden', boxShadow: brand.cardShadowHover }}
+      >
+        <b style={{ fontSize: 18 }}>Rate to win a scratch card</b>
+        <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>Rate order #{orderId} from My orders and win up to {scratchUpTo()} off your next booking.</div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -37,13 +61,14 @@ export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string;
       <div style={{ marginTop: 16 }} aria-live="polite">
         {revealed ? (
           <div className="pop" style={{ ...tile, background: colors.white, color: brand.plum }}>
-            <span style={{ fontSize: 30, lineHeight: 1.1 }}>{reward.headline}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: colors.textMuted }}>{reward.caption}</span>
+            <span style={{ fontSize: 30, lineHeight: 1.1 }}>{formatINR(card?.amount ?? 0)}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: colors.textMuted }}>off your next booking</span>
           </div>
         ) : (
           <button
             type="button"
-            onClick={scratch}
+            onClick={() => void scratch()}
+            disabled={!card || scratching.isLoading}
             className="bob press"
             aria-label="Scratch to reveal your reward"
             style={{

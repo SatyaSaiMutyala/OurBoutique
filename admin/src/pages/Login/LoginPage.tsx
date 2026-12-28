@@ -3,18 +3,20 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import heroImage from '../../assets/images/looks/bride-portrait.jpg';
 import logo from '../../assets/images/logo.png';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { signIn } from '../../store/slices/ui';
+import { useLoginMutation } from '../../api';
+import type { ApiFailure } from '../../api/baseQuery';
+import { useSignIn } from '../../api/useAuth';
+import { useAppSelector } from '../../store/hooks';
 import { colors, fonts, gradients, shadows } from '../../theme';
 import { EMAIL_PATTERN } from '../../utils/format';
 
-/** Static phase: any admin email from Admin users + a password of 6+ characters signs in. */
+/** Email + password, checked by the API. Errors show on the form (not in the snackbar). */
 export default function LoginPage() {
-  const dispatch = useAppDispatch();
+  const [login, { isLoading }] = useLoginMutation();
+  const signIn = useSignIn();
   const navigate = useNavigate();
   const location = useLocation();
   const signedIn = useAppSelector(s => s.ui.signedIn);
-  const admins = useAppSelector(s => s.admins.users);
   const [email, setEmail] = useState('admin@mystyleboutique.in');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,15 +24,18 @@ export default function LoginPage() {
 
   if (signedIn) return <Navigate to={from} replace />;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     if (!EMAIL_PATTERN.test(email.trim())) return setError('Enter a valid email address.');
     if (password.length < 6) return setError('Enter your password (at least 6 characters).');
-    const admin = admins.find(a => a.email.toLowerCase() === email.trim().toLowerCase());
-    if (!admin) return setError('No admin account with this email.');
-    if (!admin.active) return setError('This admin account is turned off. Ask a super admin.');
-    dispatch(signIn(admin.name));
-    navigate(from, { replace: true });
+    setError('');
+    try {
+      signIn(await login({ email: email.trim().toLowerCase(), password }).unwrap());
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError((err as ApiFailure).message ?? 'Something went wrong. Please try again.');
+    }
   };
 
   return (
@@ -80,7 +85,7 @@ export default function LoginPage() {
             {error && <Alert severity="error">{error}</Alert>}
             <TextField label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" size="medium" />
             <TextField label="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" size="medium" />
-            <Button type="submit" variant="contained" size="large">
+            <Button type="submit" variant="contained" size="large" loading={isLoading}>
               Log in
             </Button>
           </Stack>

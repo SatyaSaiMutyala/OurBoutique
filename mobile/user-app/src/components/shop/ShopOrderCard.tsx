@@ -1,27 +1,27 @@
 import { Image, View } from 'react-native';
 import { SHOP_ORDER_STEPS, type ShopOrderStatus } from '../../contract';
 import type { ShopOrder } from '../../data/shop';
-import { itemsFor } from '../../store/ShopProvider';
 import { brand, colors, createStyles } from '../../theme';
 import { rs } from '../../utils/money';
 import { AppText, Icon, PressableScale } from '../common';
 
-const TONE: Record<ShopOrderStatus, { bg: string; fg: string }> = {
+const TONE: Record<ShopOrderStatus | 'cancelled', { bg: string; fg: string }> = {
   placed: { bg: brand.tagBg, fg: brand.tagText },
   packed: { bg: colors.warningTint, fg: colors.warning },
   shipped: { bg: colors.infoTint, fg: colors.infoText },
   delivered: { bg: colors.successTint, fg: colors.success },
+  cancelled: { bg: colors.dangerTint, fg: brand.textMuted },
 };
 
 /** Small status pill of a dress order ("Placed", "Shipped"…). */
-export function ShopStatusPill({ status }: { status: ShopOrderStatus }) {
+export function ShopStatusPill({ status }: { status: ShopOrderStatus | 'cancelled' }) {
   const styles = useStyles();
   const { bg, fg } = TONE[status];
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       <View style={[styles.dot, { backgroundColor: fg }]} />
       <AppText size={12} weight="bold" color={fg}>
-        {status === 'placed' ? 'Placed' : SHOP_ORDER_STEPS.find(x => x.status === status)?.label}
+        {status === 'placed' ? 'Placed' : status === 'cancelled' ? 'Cancelled' : SHOP_ORDER_STEPS.find(x => x.status === status)?.label}
       </AppText>
     </View>
   );
@@ -30,7 +30,8 @@ export function ShopStatusPill({ status }: { status: ShopOrderStatus }) {
 /** Dress order row (My orders → Shop). */
 export function ShopOrderCard({ order, onPress }: { order: ShopOrder; onPress: () => void }) {
   const styles = useStyles();
-  const items = itemsFor(order.lines);
+  // Each line keeps what was bought (the dress may have changed or gone since).
+  const items = order.lines.map(l => ({ product: { name: l.name, image: l.image } }));
   const pieces = order.lines.reduce((sum, l) => sum + l.qty, 0);
   const label = `${pieces} item${pieces === 1 ? '' : 's'}`;
   const more = items.length - 1;

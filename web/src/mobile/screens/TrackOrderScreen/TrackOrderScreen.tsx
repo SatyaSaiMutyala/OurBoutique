@@ -23,6 +23,7 @@ import { OrderStatusStepper } from './components/OrderStatusStepper';
 import { OrderTimeline } from './components/OrderTimeline';
 import { Section } from './components/Section';
 import { StatusHero } from './components/StatusHero';
+import { LiveTripMap } from '../../../features/trips/LiveTripMap';
 import { TailorCard } from './components/TailorCard';
 import { VisitCodeCard } from './components/VisitCodeCard';
 import { boutiqueName, ORDER_STEPS, orderJourney, statusHero, stepIndex } from './journey';
@@ -48,12 +49,10 @@ function TrackOrderView({ order }: { order: Order }) {
 
   const closeSheet = useCallback(() => setConfirmCancel(false), []);
 
-  const cancelBooking = () => {
+  const cancelBooking = async () => {
     setConfirmCancel(false);
-    if (!cancelOrder(order.id)) {
-      showError('This booking can no longer be cancelled');
-      return;
-    }
+    // A refusal shows the server's sentence.
+    if (!(await cancelOrder(order.id))) return;
     showSuccess(`Booking #${order.id} cancelled · nothing was charged`);
   };
 
@@ -151,6 +150,12 @@ function TrackOrderView({ order }: { order: Order }) {
       >
         {stage === 'cancelled' ? null : <OrderStatusStepper steps={ORDER_STEPS} currentIndex={step} />}
       </StatusHero>
+
+      {order.trip && !order.trip.endedAt && (
+        <div className={fadeUp(1)} style={{ marginTop: 14 }}>
+          <LiveTripMap orderId={order.id} boutique={boutique?.name ?? 'Your tailor'} trip={order.trip} pin={order.pin ?? null} height={260} />
+        </div>
+      )}
 
       {stage === 'visitScheduled' && (
         <div className={fadeUp(1)} style={{ marginTop: 14 }}>

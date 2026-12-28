@@ -1,5 +1,5 @@
-import { quoteOrder, walletCredit, type OrderQuote, type OrderStatus } from '../contract';
-import type { DressOrder, DressOrderLine, DressOrderStatus, TailoringOrder } from '../types/models';
+import { quoteOrder, walletCredit, type DressOrderStatus, type DressOrderView, type OrderQuote, type OrderStatus } from '../contract';
+import type { TailoringOrder } from '../types/models';
 
 export const stitchingOf = (o: Pick<TailoringOrder, 'items'>) => o.items.reduce((s, i) => s + i.price, 0);
 
@@ -65,6 +65,7 @@ export const ORDER_GROUPS: { id: string; label: string; statuses: OrderStatus[] 
 ];
 
 export const DRESS_STATUS_LABEL: Record<DressOrderStatus, string> = {
+  unpaid: 'Payment not finished',
   placed: 'To pack',
   packed: 'Ready for pickup',
   shipped: 'On the way',
@@ -72,11 +73,9 @@ export const DRESS_STATUS_LABEL: Record<DressOrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-/* ─── Dress orders ───────────────────────────────────────────── */
+/* ─── Dress orders (from the API) ────────────────────────────── */
 
-export const lineTotal = (l: DressOrderLine) => l.price * l.qty;
-export const dressOrderTotal = (o: DressOrder) => o.lines.reduce((s, l) => s + lineTotal(l), 0);
-export const dressVendorTotal = (o: DressOrder) => o.lines.reduce((s, l) => s + l.vendorPrice * l.qty, 0);
-export const dressCommissionOf = (o: DressOrder) => dressOrderTotal(o) - dressVendorTotal(o);
-export const dressItemsLabel = (o: DressOrder) => o.lines.map(l => (l.qty > 1 ? `${l.name} × ${l.qty}` : l.name)).join(', ');
-export const boutiquesOf = (o: DressOrder) => [...new Set(o.lines.map(l => l.boutiqueId))];
+type Lines = Pick<DressOrderView, 'lines'>;
+export const dressItemsLabel = (o: Lines) => o.lines.map(l => (l.qty > 1 ? `${l.name} × ${l.qty}` : l.name)).join(', ');
+/** The boutiques in an order, each once. */
+export const boutiquesOf = (o: Lines) => [...new Map(o.lines.map(l => [l.boutique.id, l.boutique])).values()];

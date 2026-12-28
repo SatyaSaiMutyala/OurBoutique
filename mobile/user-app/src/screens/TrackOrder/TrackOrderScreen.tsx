@@ -5,14 +5,16 @@ import { FadeInUp } from '../../components/animations';
 import { PillButton } from '../../components/brand';
 import { IconButton, InfoBanner, Section } from '../../components/common';
 import { ConfirmSheet, useSnackbar } from '../../components/feedback';
+import { LiveTrip } from '../../components/trip';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
-import { KeyValueRow, OrderStatusStepper, OrderTimeline, RescheduleSheet, StatusHero, TailorCard, VisitCodeCard } from '../../components/orders';
+import { KeyValueRow, OrderStatusStepper, OrderTimeline, RescheduleSheet, StatusHero, TailorCard, VisitCodeCard, withOrder } from '../../components/orders';
 import { canCustomerCancel, hasMeasurements, type CustomerStage } from '../../contract';
 import { measuredAtVisitNote } from '../../data/booking';
 import { deliveryAgentPhone, orderFabric, orderJourney } from '../../data/tracking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import type { Order } from '../../types/models';
+import { useOrders } from '../../store';
 import { brand, createStyles } from '../../theme';
 import { openLink, orderChatUrl } from '../../utils/contact';
 import { formatINR } from '../../utils/format';
@@ -22,11 +24,10 @@ import { OrderMeasurements } from './components/OrderMeasurements';
 import { statusHero } from './statusHero';
 
 /** Track order — stage-aware status card with progress, tailor, visit code, measurements, fabric, journey, cancel / pay CTA. */
-export default function TrackOrderScreen({ navigation, route }: RootStackScreenProps<'TrackOrder'>) {
+function TrackOrderContent({ navigation, order }: RootStackScreenProps<'TrackOrder'> & { order: Order }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { cancelOrder } = useOrders();
-  const order = useOrder(route.params?.orderId);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
   const stage = orderStage(order);
@@ -37,12 +38,10 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
 
   const call = (phone: string, who: string) => openLink(`tel:${phone}`, () => showSnackbar({ message: `Could not call ${who}`, type: 'error' }));
 
-  const cancelBooking = () => {
+  const cancelBooking = async () => {
     setConfirmCancel(false);
-    if (!cancelOrder(order.id)) {
-      showSnackbar({ message: 'This booking can no longer be cancelled', type: 'error' });
-      return;
-    }
+    // The server's reason shows when it can't be cancelled (the tailor has measured).
+    if (!(await cancelOrder(order.id))) return;
     showSnackbar({ message: `Booking #${order.id} cancelled · nothing was charged`, type: 'success' });
   };
 
@@ -118,6 +117,12 @@ export default function TrackOrderScreen({ navigation, route }: RootStackScreenP
           {stage === 'cancelled' ? null : <OrderStatusStepper steps={[...ORDER_STEPS]} currentIndex={step} />}
         </StatusHero>
       </FadeInUp>
+
+      {order.trip && !order.trip.endedAt ? (
+        <FadeInUp index={1} style={styles.gap}>
+          <LiveTrip orderId={order.id} boutique={order.boutique} trip={order.trip} pin={order.pin ?? null} />
+        </FadeInUp>
+      ) : null}
 
       {stage === 'visitScheduled' && (
         <FadeInUp index={1} style={styles.gap}>
@@ -196,3 +201,6 @@ const useStyles = createStyles(({ s }) => ({
   row: { flexDirection: 'row', gap: s(10) },
   half: { flex: 1 },
 }));
+
+/** Waits for the order (her list loads after login) before showing it. */
+export default withOrder(TrackOrderContent);

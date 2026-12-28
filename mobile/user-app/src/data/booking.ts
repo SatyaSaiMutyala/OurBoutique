@@ -5,7 +5,7 @@
  */
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
-import { ADVANCE_PCT, FASTRACK_FEE, SERVICES, SERVICE_ITEMS, rateCardOf, type RateCard } from '../contract';
+import { ADVANCE_PCT, FASTRACK_FEE, PLATFORM_SETTINGS, SERVICES, SERVICE_ITEMS, rateCardOf, type RateCard } from '../contract';
 import type { ColorToken } from '../theme';
 import { formatINR } from '../utils/format';
 
@@ -65,12 +65,10 @@ export const servicesFor = (boutiqueId: string): BookingService[] => {
     name: item.name,
     price: card.prices[item.id],
     note: designNote(card, item.serviceId),
-    image: ITEM_IMAGE[item.id] ?? (item.serviceId === 'kurthi' ? images.categories.kurti : images.categories.blouse),
+    // The admin's photo (the type's, else its service's), else the app's own picture.
+    image: item.image ? { uri: item.image } : (ITEM_IMAGE[item.id] ?? (item.serviceId === 'kurthi' ? images.categories.kurti : images.categories.blouse)),
   }));
 };
-
-/** Sri Vani's menu (the design's default boutique). */
-export const boutiqueServices: BookingService[] = servicesFor('sri-vani');
 
 /** Quantities in the cart when the page opens (design: 2 × Blouse). */
 export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
@@ -81,7 +79,8 @@ export const defaultServiceQuantities: Record<string, number> = { blouse: 2 };
 export const measuredAtVisitNote = 'Your tailor takes measurements at the home visit';
 
 /** Shown on Book Appointment and Review Booking. */
-export const BOOKING_IS_FREE_NOTE =
+/** Read at render: the admin's current advance %. */
+export const bookingIsFreeNote = () =>
   `Booking is free. Your tailor measures you at the home visit and shares the final bill — pay ${ADVANCE_PCT}% then, the rest at delivery.`;
 
 /* ─── Choose design ──────────────────────────────────────────── */
@@ -104,80 +103,85 @@ export const instructionChips: string[] = ['Add lining', 'Hooks at front', 'Padd
 export const DESIGN_FROM_PHOTO = 'As per reference photo';
 export const DESIGN_AT_VISIT = 'Design discussed at home visit';
 
-/* ─── Coupons (same codes as the customer web) ───────────────── */
+/* ─── Coupons (the shared contract's codes; the server checks them again at booking) ─── */
 
-export type Coupon = {
-  code: string;
-  title: string;
-  description: string;
-  /** Flat rupees off. */
-  flat?: number;
-  /** Percent off stitching, capped at `maxOff`. */
-  percent?: number;
-  maxOff?: number;
-  /** Minimum stitching amount. */
-  minOrder?: number;
-};
-
-export const coupons: Coupon[] = [
-  { code: 'FIRST100', title: '₹100 off', description: 'Your first order with any boutique', flat: 100 },
-  { code: 'FEST25', title: 'Flat 25% off', description: 'Festive Week · up to ₹1,000', percent: 25, maxOff: 1000 },
-  { code: 'MAGGAM150', title: '₹150 off', description: 'Orders above ₹1,200', flat: 150, minOrder: 1200 },
-  { code: 'PRIYA100', title: '₹100 off', description: 'Referral reward for you and your friend', flat: 100 },
-];
-
-export const findCoupon = (code: string) => coupons.find(c => c.code === code.trim().toUpperCase());
-
-/** Rupees a coupon takes off this stitching amount (0 when it doesn't apply). */
-export function couponDiscount(coupon: Coupon | undefined, stitching: number): number {
-  if (!coupon || stitching <= 0) return 0;
-  if (coupon.minOrder && stitching < coupon.minOrder) return 0;
-  const off = coupon.percent ? Math.min(Math.round((stitching * coupon.percent) / 100), coupon.maxOff ?? Infinity) : coupon.flat ?? 0;
-  return Math.min(off, stitching);
-}
+export { couponDiscount, findCoupon, COUPONS as coupons, type Coupon } from '../contract';
 
 /* ─── Schedule visit ─────────────────────────────────────────── */
 
 export type VisitDate = {
+  /** The day in India, "2026-12-03" (what the API takes). */
   id: string;
   weekday: string;
   day: number;
-  /** Caption under the day number ("Today" / "Dec"). */
+  /** Caption under the day number ("Dec"). */
   caption: string;
   /** Footer label, e.g. "Wed, 3 Dec". */
   label: string;
 };
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** India is UTC+5:30 all year (no daylight saving), so no time-zone library is needed. */
+const IST_OFFSET_MS = 330 * 60 * 1000;
 
-/** Two weeks of December starting Monday 1st. Phones show the first 6. */
-export const visitDates: VisitDate[] = Array.from({ length: 14 }, (_, i) => {
-  const day = i + 1;
-  const weekday = WEEKDAYS[i % 7];
-  return {
-    id: `dec-${day}`,
-    weekday,
-    day,
-    caption: i === 0 ? 'Today' : 'Dec',
-    label: `${weekday}, ${day} Dec`,
-  };
-});
+/** Today's date in India ("2026-12-03"), whatever the phone's time zone. */
+export const todayInIndia = () => new Date(Date.now() + IST_OFFSET_MS).toISOString().slice(0, 10);
 
-export const visitMonth = 'December';
-export const defaultVisitDate = 'dec-3';
+/** "2026-12-03" → "Wed, 3 Dec" */
+export function visitDayLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+/** An API time → "Wed, 3 Dec" in India. */
+export const dayLabelOf = (isoTime: string) => visitDayLabel(new Date(Date.parse(isoTime) + IST_OFFSET_MS).toISOString().slice(0, 10));
+
+/** An API time → "Wed, 3 Dec · 4:40 PM" in India. */
+export function dateTimeLabelOf(isoTime: string): string {
+  const d = new Date(Date.parse(isoTime) + IST_OFFSET_MS);
+  const h = d.getUTCHours();
+  const time = `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${dayLabelOf(isoTime)} · ${time}`;
+}
+
+/**
+ * The next two weeks from tomorrow (India): today's slots may already be past. Worked out when a
+ * booking or reschedule starts, so an app left open overnight still offers the right days. Phones show the first 6.
+ */
+export function visitDates(): VisitDate[] {
+  const start = new Date(`${todayInIndia()}T00:00:00Z`);
+  return Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(start);
+    d.setUTCDate(d.getUTCDate() + i + 1);
+    const id = d.toISOString().slice(0, 10);
+    return { id, weekday: WEEKDAYS[d.getUTCDay()]!, day: d.getUTCDate(), caption: MONTHS[d.getUTCMonth()]!, label: visitDayLabel(id) };
+  });
+}
+
+/** "December": the month of the first day offered. */
+export const visitMonth = () => MONTH_NAMES[new Date(`${visitDates()[0]!.id}T00:00:00Z`).getUTCMonth()]!;
+/** Three days out, like the design (a weekday that leaves time to plan). */
+export const defaultVisitDate = () => visitDates()[2]!.id;
 
 export type TimeSlot = { id: string; label: string; booked?: boolean };
 
-export const timeSlots: TimeSlot[] = [
-  { id: '10am', label: '10:00 AM' },
-  { id: '12pm', label: '12:00 PM', booked: true },
-  { id: '2pm', label: '2:00 PM' },
-  { id: '4pm', label: '4:00 PM' },
-  { id: '6pm', label: '6:00 PM' },
-  { id: '730pm', label: '7:30 PM' },
-];
+/** "7:30 PM" → "730pm", "10:00 AM" → "10am". */
+const slotId = (label: string) => label.toLowerCase().replace(':00', '').replace(/[:\s]/g, '');
 
-export const defaultTimeSlot = '4pm';
+/** Demo: slots another customer already took (struck through). Real availability comes with bookings. */
+const DEMO_BOOKED = new Set(['12pm']);
+
+/** The home-visit slots the admin set (admin → Settings), read at render. */
+export const timeSlots = (): TimeSlot[] =>
+  PLATFORM_SETTINGS.visitSlots.map(label => ({ id: slotId(label), label, ...(DEMO_BOOKED.has(slotId(label)) ? { booked: true } : {}) }));
+
+/** 4 PM when the admin offers it, otherwise the first free slot. */
+export const defaultTimeSlot = () => {
+  const free = timeSlots().filter(t => !t.booked);
+  return (free.find(t => t.id === '4pm') ?? free[0] ?? timeSlots()[0])?.id ?? '4pm';
+};
 
 export type DeliverySpeed = {
   id: 'standard' | 'fastrack';
@@ -203,7 +207,9 @@ export const deliverySpeeds: DeliverySpeed[] = [
     id: 'fastrack',
     label: 'Fastrack',
     subtitle: 'Stitched in 24 working hours',
-    price: `+${formatINR(FASTRACK_FEE)}`,
+    get price() {
+      return `+${formatINR(FASTRACK_FEE)}`; // the admin's current fee
+    },
     priceColor: 'violet',
     emoji: '⚡',
     tint: 'tintLavender',

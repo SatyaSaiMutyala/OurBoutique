@@ -30,17 +30,23 @@ type OrderParams = { orderId: string };
 export type RootStackParamList = {
   Splash: undefined;
   Login: { mode?: AuthMode } | undefined;
-  VerifyOtp: { phone: string; mode?: AuthMode };
+  VerifyOtp: { phone: string; mode?: AuthMode; resendInSeconds?: number; testOtp?: string };
+  /** Boutique name, owner and shop address: the sign-up form (or editing it while waiting for approval). */
+  BusinessDetails: undefined;
   Onboarding: undefined;
   KycDocuments: SetupParams;
   PricesBank: SetupParams;
+  BankAccount: undefined;
   Approved: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   IncomingOrder: OrderParams;
   OrderDetails: OrderParams;
   VerifyVisitCode: OrderParams;
+  /** The live trip map (Start trip → Reached). */
+  Trip: OrderParams;
   /** Take measurements + collect fabric at the visit → asks the customer to pay. */
-  CollectFabric: OrderParams;
+  /** `code`: the visit code the customer showed at the door (checked on Verify). */
+  CollectFabric: OrderParams & { code?: string };
   UpdateStage: OrderParams;
   DeliveryHandover: OrderParams;
   OrderDelivered: OrderParams;

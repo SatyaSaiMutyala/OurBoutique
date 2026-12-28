@@ -1,4 +1,4 @@
-/** Dummy partner sign-in data (UI-only — no API calls yet). */
+/** Partner sign-in: the number gets a code from the server (POST /auth/otp/request). */
 
 export const authConfig = {
   countryCode: '+91',
@@ -9,8 +9,7 @@ export const authConfig = {
   otpAutoReadSeconds: 24,
 } as const;
 
-/** Pre-filled demo values (match the design's initial state). */
+/** Pre-filled demo number (the design's initial state); the code comes from the server. */
 export const authDemo = {
   phone: '9876543210',
-  otp: '48',
 } as const;

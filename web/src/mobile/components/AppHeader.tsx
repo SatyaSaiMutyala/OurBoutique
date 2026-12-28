@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/common';
 import { paths } from '../../constants/routes';
+import { BellLink } from '../../features/notifications/BellLink';
 import { useCart } from '../../store';
 import { v2Images } from '../assetsV2';
 import { app } from '../theme';
@@ -95,6 +96,7 @@ export function AppHeader({ title, subtitle, showBack = true, onBack, backTo, ri
               <Link to={paths.search()} aria-label="Search" className="press" style={{ display: 'inline-flex', padding: 6 }}>
                 <Icon name="search" size={27} color={app.brand.text} strokeWidth={1.9} />
               </Link>
+              <BellLink size={27} color={app.brand.text} />
               <BagButton />
             </div>
           )}

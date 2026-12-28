@@ -12,7 +12,6 @@ import {
   measurementRows,
   profileMeasurements,
   fixtureStitching,
-  NEXT_ORDER_NUMBER,
   nextStatus,
   ORDER_STATUSES,
   quoteOrder,
@@ -21,8 +20,11 @@ import {
 } from '../src/contract';
 import { seedOrders } from '../src/data/orders';
 import { findBoutique } from '../src/data/boutiques';
-import { buildBookingOrder, createBookingDraft, summarizeBooking } from '../src/store/bookingDraft';
+import { buildBookingRequest, createBookingDraft, summarizeBooking } from '../src/store/bookingDraft';
 import { orderTotal, pickSpotlightOrder } from '../src/utils/orders';
+
+// The test clock (jest.config.js): visits are offered from Mon 1 Dec 2025.
+jest.useFakeTimers();
 
 describe('seed orders match shared/contract/fixtures.ts', () => {
   it('has exactly the fixture orders, in order', () => {
@@ -80,33 +82,32 @@ describe('booking draft → order', () => {
     expect(summary.quote).toEqual(quoteOrder({ stitching: 1400, itemsLabel: 'Blouse × 2' }));
   });
 
-  it('carries every selection into a requested order', () => {
+  it('carries every selection into the booking request', () => {
     const draft = {
       ...createBookingDraft('elegant-trends'),
       quantities: { blouse: 2, gown: 1 },
-      visitDateId: 'dec-5',
+      visitDateId: '2025-12-05',
       timeSlotId: '6pm',
       speed: 'fastrack' as const,
     };
-    const order = buildBookingOrder(draft, NEXT_ORDER_NUMBER, 'Today')!;
-    expect(order).toMatchObject({
-      id: 'MB1045',
-      status: 'request',
-      item: 'Blouse × 2, Gown',
-      boutique: 'Elegant Trends',
+    const summary = summarizeBooking(draft);
+    expect(summary.visitDate.label).toBe('Fri, 5 Dec');
+    expect(summary.quote).toEqual(quoteOrder({ stitching: 3200, fastrack: true, itemsLabel: 'Blouse × 2, Gown' }));
+    expect(buildBookingRequest(draft, { addressId: 'addr-home', customerName: 'Priya Sharma' })).toMatchObject({
       boutiqueId: 'elegant-trends',
+      items: [
+        { itemId: 'blouse', person: 'Priya' },
+        { itemId: 'blouse', person: 'Priya' },
+        { itemId: 'gown', person: 'Priya' },
+      ],
       fastrack: true,
-      visit: { date: 'Fri, 5 Dec', time: '6:00 PM', code: 'TV1045' },
+      visit: { date: '2025-12-05', time: '6:00 PM' },
+      addressId: 'addr-home',
     });
-    // Only the customer at booking — the tailor records everyone at the visit.
-    expect(order.details).toBe('Priya · Basic Design · As per reference photo');
-    expect(order.design).toBe('Basic Design · As per reference photo');
-    expect(order.measurements).toBeUndefined();
-    expect(order.bill).toEqual(quoteOrder({ stitching: 3200, fastrack: true, itemsLabel: 'Blouse × 2, Gown' }).customerLines);
   });
 
   it('refuses an empty cart', () => {
-    expect(buildBookingOrder({ ...createBookingDraft(), quantities: {} }, NEXT_ORDER_NUMBER, 'Today')).toBeNull();
+    expect(buildBookingRequest({ ...createBookingDraft(), quantities: {} }, { addressId: 'addr-home' })).toBeNull();
   });
 });
 

@@ -51,9 +51,12 @@ function ProductDetail({ navigation, product }: Props & { product: Product }) {
     ...products.filter(p => p.categoryId !== product.categoryId),
   ].slice(0, 4);
 
-  /** Runs `then` with the picked size, or asks for one. */
-  const withSize = (then: (size: Size) => void) => () =>
-    size ? then(size) : showSnackbar({ message: 'Please select a size', type: 'error' });
+  /** Runs `then` with the picked size, or asks for one (a sold-out dress can't be bought; the server checks again at checkout). */
+  const withSize = (then: (size: Size) => void) => () => {
+    if (product.stock === 0) return showSnackbar({ message: `${product.name} is sold out right now.`, type: 'error' });
+    if (size) then(size);
+    else showSnackbar({ message: 'Please select a size', type: 'error' });
+  };
 
   return (
     <Screen

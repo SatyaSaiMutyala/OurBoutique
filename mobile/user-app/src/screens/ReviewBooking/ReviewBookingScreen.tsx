@@ -1,13 +1,13 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { FadeIn, FadeInUp } from '../../components/animations';
 import { BrandStepper, PillButton, TAILOR_STEPS } from '../../components/brand';
 import { AppText, InfoBanner, Section } from '../../components/common';
-import { useSnackbar } from '../../components/feedback';
 import { ADVANCE_PCT } from '../../contract';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import { KeyValueRow } from '../../components/orders';
 import { getBoutique } from '../../data';
-import { BOOKING_IS_FREE_NOTE, deliverySpeeds, measuredAtVisitNote } from '../../data/booking';
+import { bookingIsFreeNote, deliverySpeeds, measuredAtVisitNote } from '../../data/booking';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { designLabel, referenceImage, useAccount, useBooking } from '../../store';
@@ -22,19 +22,20 @@ import { DetailRow } from './components/DetailRow';
  */
 export default function ReviewBookingScreen({ navigation }: RootStackScreenProps<'ReviewBooking'>) {
   const styles = useStyles();
-  const { showSnackbar } = useSnackbar();
   const { draft, summary, confirmBooking } = useBooking();
   const { visitAddress } = useAccount();
   const boutique = getBoutique(draft.boutiqueId);
   const speed = deliverySpeeds.find(d => d.id === draft.speed) ?? deliverySpeeds[0];
   const { quote, coupon } = summary;
 
-  const onConfirm = () => {
-    const orderId = confirmBooking();
-    if (!orderId) {
-      showSnackbar({ message: 'Add at least one service to book a visit', type: 'error' });
-      return;
-    }
+  const [sending, setSending] = useState(false);
+  const onConfirm = async () => {
+    if (sending) return;
+    setSending(true);
+    const orderId = await confirmBooking();
+    setSending(false);
+    // The snackbar already says why it couldn't be booked.
+    if (!orderId) return;
     // The booking is placed — the booking form leaves the stack (back from Confirmed goes Home).
     navigation.reset({ index: 1, routes: [{ name: Routes.MainTabs }, { name: Routes.BookingConfirmed, params: { orderId } }] });
   };
@@ -45,7 +46,7 @@ export default function ReviewBookingScreen({ navigation }: RootStackScreenProps
       header={<AppHeader title="Review Booking" subtitle={`${boutique.name} · free booking`} />}
       footer={
         <StickyFooter caption={`Est. ${formatINR(quote.customerTotal)} · pay later`} value="Free">
-          <PillButton title="Confirm booking" fullWidth size="lg" icon="check" onPress={onConfirm} />
+          <PillButton title={sending ? 'Confirming…' : 'Confirm booking'} fullWidth size="lg" icon="check" onPress={onConfirm} />
         </StickyFooter>
       }
     >
@@ -108,6 +109,7 @@ export default function ReviewBookingScreen({ navigation }: RootStackScreenProps
           />
         ))}
         {quote.discount > 0 ? <KeyValueRow label={`Coupon ${coupon?.code ?? ''}`.trim()} value={`-${formatINR(quote.discount)}`} valueColor="success" /> : null}
+        {quote.rewards > 0 ? <KeyValueRow label="Rewards" value={`-${formatINR(quote.rewards)}`} valueColor="success" /> : null}
         <View style={styles.divider} />
         <KeyValueRow label="Estimated total" value={formatINR(quote.customerTotal)} valueWeight="bold" size={16} />
         <KeyValueRow label="Pay now" value="₹0 · Free booking" valueColor="success" valueWeight="bold" />
@@ -121,7 +123,7 @@ export default function ReviewBookingScreen({ navigation }: RootStackScreenProps
       </Section>
 
       <FadeInUp index={5}>
-        <InfoBanner tone="promo" icon="shieldCheck" message={BOOKING_IS_FREE_NOTE} style={styles.note} />
+        <InfoBanner tone="promo" icon="shieldCheck" message={bookingIsFreeNote()} style={styles.note} />
       </FadeInUp>
     </Screen>
   );

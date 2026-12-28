@@ -32,7 +32,7 @@ export default function SplashScreen({ navigation }: RootStackScreenProps<'Splas
 
         <FadeInUp index={4} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, styles.sheetBottom.height) }]}>
           <ResponsiveContainer maxWidth={SHEET_MAX_WIDTH}>
-            <SplashStats stats={splashStats} />
+            <SplashStats stats={splashStats()} />
             <Button title="Register your boutique" iconRight="chevronRight" onPress={register} style={styles.cta} />
             <PressableScale onPress={login} accessibilityLabel="Already a partner? Login" style={styles.loginLink}>
               <AppText size={15} color="textBody" align="center">

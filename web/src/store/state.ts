@@ -5,12 +5,9 @@ import {
   DEFAULT_REFERENCE,
   DEFAULT_SLOT,
 } from '../data/booking';
-import { NEXT_ORDER_NUMBER, nextStatus, type OrderEvent } from '../contract';
 import { findBoutique } from '../data/boutiques';
 import { findLook } from '../data/looks';
-import { seedOrders } from '../data/orders';
-import { currentUser } from '../data/user';
-import type { Order, Speed, User } from '../types/models';
+import type { Speed } from '../types/models';
 
 /* ─── State ──────────────────────────────────────────────────── */
 
@@ -36,11 +33,9 @@ export type BookingDraft = {
 };
 
 export type State = {
+  /** A login is kept in this browser (services/api/session). The profile and orders come from the API. */
   signedIn: boolean;
-  user: User;
-  orders: Order[];
   booking: BookingDraft;
-  nextOrderNumber: number;
 };
 
 const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
@@ -59,11 +54,8 @@ const freshBooking = (boutiqueId = 'sri-vani'): BookingDraft => ({
 });
 
 export const initialState: State = {
-  signedIn: true,
-  user: currentUser,
-  orders: seedOrders,
+  signedIn: false,
   booking: freshBooking(),
-  nextOrderNumber: NEXT_ORDER_NUMBER,
 };
 
 export type Action =
@@ -75,11 +67,7 @@ export type Action =
   | { type: 'booking/setQty'; serviceId: string; qty: number }
   | { type: 'booking/setDesign'; serviceId: string; levelId: string }
   | { type: 'booking/startFromLook'; lookId: string }
-  | { type: 'booking/reset' }
-  | { type: 'orders/add'; order: Order }
-  | { type: 'orders/patch'; id: string; patch: Partial<Order> }
-  /** Lifecycle transition through the contract; ignored when `nextStatus` does not allow it. */
-  | { type: 'orders/event'; id: string; event: OrderEvent; patch?: Partial<Omit<Order, 'status'>> };
+  | { type: 'booking/reset' };
 
 export function reducer(state: State, action: Action): State {
   const b = state.booking;
@@ -126,21 +114,5 @@ export function reducer(state: State, action: Action): State {
     case 'booking/reset':
       // The visit address the customer chose is kept for her next booking.
       return { ...state, booking: { ...freshBooking(b.boutiqueId), addressId: b.addressId } };
-    case 'orders/add':
-      return { ...state, orders: [action.order, ...state.orders], nextOrderNumber: state.nextOrderNumber + 1 };
-    case 'orders/patch':
-      return { ...state, orders: state.orders.map(o => (o.id === action.id ? { ...o, ...action.patch } : o)) };
-    case 'orders/event': {
-      const { id, event, patch } = action;
-      let changed = false;
-      const orders = state.orders.map(o => {
-        if (o.id !== id) return o;
-        const status = nextStatus(o.status, event);
-        if (!status) return o;
-        changed = true;
-        return { ...o, ...patch, status };
-      });
-      return changed ? { ...state, orders } : state;
-    }
   }
 }

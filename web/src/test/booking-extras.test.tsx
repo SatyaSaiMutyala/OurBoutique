@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_DEMO_TIMELINE, setDemoTimeline } from '../store/demo';
+import { partnerStep } from './fakeOrders';
 import { goTo } from './goTo';
 import { renderApp, setViewport, VIEWPORTS } from './renderApp';
 
@@ -14,7 +14,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   openSpy.mockRestore();
-  setDemoTimeline(DEFAULT_DEMO_TIMELINE);
 });
 
 const openedUrl = () => String(openSpy.mock.calls.at(-1)?.[0] ?? '');
@@ -302,33 +301,42 @@ describe('no more “coming soon” in booking / order screens', () => {
   });
 });
 
-/* ─── 7 · Demo timeline (same as the customer app) ────────────── */
+/* ─── 7 · The boutique moves the order (partner app), the site follows ─── */
 
-describe('demo timeline for orders booked in this session', () => {
+describe('an order booked now, moved by the boutique in the partner app', () => {
+  /** She comes back to the tab: her orders are asked for again (never on a timer). */
+  const comeBack = () => window.dispatchEvent(new Event('focus'));
+  const PRIYA = [36, 30, 38, 14, 10, 16, 14, 6];
+
   it('desktop: request → accepted → measurements (pay) → stitching stages → out for delivery → confirm & rate', async () => {
-    setDemoTimeline({ acceptMs: 60, visitDoneMs: 120, workStepMs: 60 });
     setViewport(VIEWPORTS.desktop);
     const user = userEvent.setup();
     renderApp('/book/review');
     await user.click(first(await screen.findAllByRole('button', { name: /Confirm booking/i })));
-    expect(await screen.findByText(/Booking request sent, Priya!|Booking confirmed, Priya!/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Booking request sent, Priya!/i)).toBeInTheDocument();
 
-    // The tailor visits and measures → payment due, announced in the snackbar.
-    expect(await screen.findByText(/Measurements added by Lakshmi Devi · pay the 40% advance ₹600 to start stitching/)).toBeInTheDocument();
+    // The boutique accepts; the tailor visits and measures → payment due.
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    partnerStep('MB1045', { type: 'partnerSubmitMeasurements' }, { measurements: { takenBy: 'Lakshmi Devi', takenOn: 'Wed, 3 Dec · 4:00 PM', people: [{ person: 'Priya', values: PRIYA }] } });
+    comeBack();
     await goTo('/orders/MB1045');
     expect((await screen.findAllByText(/Measurements done — pay ₹600/)).length).toBeGreaterThan(0);
     expect(screen.getByText('Taken by Lakshmi Devi · Wed, 3 Dec · 4:00 PM')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: "Priya's measurements" })).toBeInTheDocument();
-    // Seeded orders keep their snapshot status.
+    // Other orders stay as they are.
     await goTo('/orders/MB1031');
     expect((await screen.findAllByText(/Tailor visits Tue, 9 Dec/)).length).toBeGreaterThan(0);
 
-    // Customer pays the advance → the boutique works through the stages → out for delivery.
+    // Customer pays the advance → the boutique works through the stages → hands it to Ramesh.
     await goTo('/orders/MB1045/pay');
     await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹600/ })));
-    expect(await screen.findByText(/#MB1045 is out for delivery · arriving in ~20 mins · balance ₹900 due/, {}, { timeout: 10000 })).toBeInTheDocument();
-    await goTo('/orders/MB1045');
-    expect((await screen.findAllByText(/Arriving in ~20 minutes/)).length).toBeGreaterThan(0);
+    await waitFor(() => expect(location()).toBe('/orders/MB1045'), { timeout: 10000 });
+    for (const status of ['cutting', 'stitching', 'qualityCheck', 'ready'] as const) partnerStep('MB1045', { type: 'partnerSetWorkStatus', status });
+    partnerStep('MB1045', { type: 'partnerHandover' }, {
+      delivery: { by: 'agent', agent: { id: 'ag-ramesh', name: 'Ramesh', phone: '9700011223', area: 'Jubilee Hills', vehicle: 'Bike', active: true }, at: new Date().toISOString() },
+    });
+    comeBack();
+    expect((await screen.findAllByText(/Arriving in ~20 minutes/, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
 
     // Customer pays the balance online, then confirms delivery and rates.
     await user.click(first(screen.getAllByRole('link', { name: /Pay ₹900/i })));
@@ -340,8 +348,7 @@ describe('demo timeline for orders booked in this session', () => {
     expect(await screen.findByText(/Thanks, Priya!/i)).toBeInTheDocument();
   });
 
-  it('a cancelled booking stops the timeline', async () => {
-    setDemoTimeline({ acceptMs: 60, visitDoneMs: 1500, workStepMs: 60 });
+  it('a cancelled booking stays cancelled — the boutique can’t accept it any more', async () => {
     setViewport(VIEWPORTS.phone);
     const user = userEvent.setup();
     renderApp('/book/review');
@@ -350,17 +357,20 @@ describe('demo timeline for orders booked in this session', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Yes, cancel' }));
     expect((await screen.findAllByText('Booking cancelled')).length).toBeGreaterThan(0);
-    await new Promise(r => setTimeout(r, 1800));
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    comeBack();
+    await new Promise(r => setTimeout(r, 300));
     expect(screen.getAllByText('Booking cancelled').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Measurements added/)).toBeNull();
+    expect(screen.queryByText(/Measurements done/)).toBeNull();
   });
 });
 
 /* ─── coupons match the customer app ──────────────────────────── */
 
 describe('coupons', () => {
-  it('supports the app’s codes FIRST100, FEST25, MAGGAM150 and PRIYA100', async () => {
+  it('supports the admin’s codes FIRST100, FEST25, MAGGAM150 and BRIDE (PRIYA100 is Priya’s referral code, not a coupon)', async () => {
     const { findCoupon } = await import('../data/coupons');
-    for (const code of ['FIRST100', 'FEST25', 'MAGGAM150', 'PRIYA100']) expect(findCoupon(code)?.code).toBe(code);
+    for (const code of ['FIRST100', 'FEST25', 'MAGGAM150', 'BRIDE']) expect(findCoupon(code)?.code).toBe(code);
+    expect(findCoupon('PRIYA100')).toBeUndefined();
   });
 });

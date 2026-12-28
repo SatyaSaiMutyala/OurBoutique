@@ -5,12 +5,12 @@ import { PillButton } from '../../components/brand';
 import { AppText, InfoBanner } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
-import { BillDetails, OrderNotice, PayButton, PaymentAmountCard, PaymentMethodOption } from '../../components/orders';
+import { BillDetails, OrderNotice, PayButton, PaymentAmountCard, PaymentMethodOption, withOrder } from '../../components/orders';
 import { ADVANCE_PCT, PLATFORM_SETTINGS } from '../../contract';
 import { billLines, paymentMethods } from '../../data/payments';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import { useOrders } from '../../store';
 import { brand, createStyles } from '../../theme';
 import type { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
@@ -35,14 +35,15 @@ function nothingToPayReason(order: Order): string {
 }
 
 /** Pay the 40% advance after measurements, or the balance at delivery (booking itself is free). */
-export default function PaymentScreen({ navigation, route }: RootStackScreenProps<'Payment'>) {
+function PaymentContent({ navigation, order }: RootStackScreenProps<'Payment'> & { order: Order }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { payForOrder, payBalance } = useOrders();
-  const order = useOrder(route.params.orderId);
   const [methodId, setMethodId] = useState(paymentMethods[0].id);
   // Decided when the screen opens, so it doesn't flip to the notice while leaving after a payment.
   const [due] = useState(() => paymentDue(order));
+  // One payment at a time (the server answers in a moment).
+  const [paying, setPaying] = useState(false);
   const method = paymentMethods.find(m => m.id === methodId) ?? paymentMethods[0];
   const isBalance = due?.kind === 'balance';
   const screenTitle = isBalance ? 'Pay balance' : 'Pay advance';
@@ -65,12 +66,18 @@ export default function PaymentScreen({ navigation, route }: RootStackScreenProp
 
   const amount = formatINR(due.amount);
 
-  const pay = () => {
-    const ok = isBalance ? payBalance(order.id, 'online', method.label) : payForOrder(order.id, method.label);
-    if (!ok) {
-      showSnackbar({ message: `#${order.id} has no payment due right now`, type: 'error' });
-      return;
-    }
+  const send = async (call: () => Promise<boolean>) => {
+    if (paying) return false;
+    setPaying(true);
+    const ok = await call();
+    setPaying(false);
+    return ok;
+  };
+
+  const pay = async () => {
+    // Test payments until Razorpay (Phase 5); the server's reason shows when nothing is due.
+    const ok = await send(() => (isBalance ? payBalance(order.id, 'online', method.label) : payForOrder(order.id, method.label)));
+    if (!ok) return;
     toTracking();
     showSnackbar({
       message: isBalance ? `${amount} balance paid · confirm delivery once you receive it` : `${amount} advance paid · stitching has started`,
@@ -78,11 +85,8 @@ export default function PaymentScreen({ navigation, route }: RootStackScreenProp
     });
   };
 
-  const payCash = () => {
-    if (!payBalance(order.id, 'cash')) {
-      showSnackbar({ message: 'Cash on delivery is not available for this order', type: 'error' });
-      return;
-    }
+  const payCash = async () => {
+    if (!(await send(() => payBalance(order.id, 'cash')))) return;
     toTracking();
     showSnackbar({ message: `Pay ${amount} in cash to the delivery partner`, type: 'info' });
   };
@@ -94,7 +98,7 @@ export default function PaymentScreen({ navigation, route }: RootStackScreenProp
       header={<AppHeader title={screenTitle} subtitle={`Order #${order.id} · ${order.item}`} />}
       footer={
         <StickyFooter>
-          <PayButton title={`Pay ${amount} with ${method.shortName}`} onPress={pay} />
+          <PayButton title={paying ? 'Processing…' : `Pay ${amount} with ${method.shortName}`} onPress={pay} />
           {isBalance && PLATFORM_SETTINGS.cashOnDelivery ? (
             <PillButton title={`Pay ${amount} in cash instead`} variant="outline" fullWidth icon={null} onPress={payCash} style={styles.cash} />
           ) : null}
@@ -153,3 +157,6 @@ const useStyles = createStyles(({ s }) => ({
   options: { gap: s(10) },
   cash: { marginTop: s(8) },
 }));
+
+/** Waits for the order (her list loads after login) before showing it. */
+export default withOrder(PaymentContent);

@@ -1,2 +1,9 @@
 node_modules
+dist
 .env
+.env.test
+# Prisma client is generated on install (npm postinstall → prisma generate).
+src/generated
+# Local photo storage (S3 in production).
+uploads
+backups

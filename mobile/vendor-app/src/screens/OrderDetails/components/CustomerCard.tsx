@@ -4,6 +4,7 @@ import { AppText, Avatar, Icon, PressableScale, Section, type IconName } from '.
 import { useSnackbar } from '../../../components/feedback';
 import { formatPhone } from '../../../utils';
 import type { VendorOrder } from '../../../types/models';
+import { directionsUrl } from '../../../services/trip/useTripActions';
 
 type Action = { label: string; icon: IconName; bg: string; fg: string; url: string; error: string };
 
@@ -14,7 +15,9 @@ export function CustomerCard({ order }: { order: VendorOrder }) {
   const { customer } = order;
   const query = encodeURIComponent(order.address);
 
-  const actions: Action[] = [
+  // The API keeps the customer's number private: without it there is no Call / WhatsApp.
+  const reachable = !!customer.phone;
+  const all: Action[] = [
     { label: 'Call', icon: 'phone', bg: colors.tintPink, fg: colors.primary, url: `tel:+91${customer.phone}`, error: 'Calling isn’t available on this device' },
     {
       label: 'WhatsApp',
@@ -29,10 +32,12 @@ export function CustomerCard({ order }: { order: VendorOrder }) {
       icon: 'navigation',
       bg: colors.blueTint,
       fg: colors.blueText,
-      url: Platform.select({ ios: `maps:0,0?q=${query}`, default: `geo:0,0?q=${query}` }),
+      // Her map pin when the address has one (exact door), else the typed address.
+      url: order.pin ? directionsUrl(order) : Platform.select({ ios: `maps:0,0?q=${query}`, default: `geo:0,0?q=${query}` }),
       error: 'Couldn’t open maps on this device',
     },
   ];
+  const actions = reachable ? all : all.filter(a => a.label === 'Navigate');
 
   const open = (a: Action) => Linking.openURL(a.url).catch(() => showSnackbar({ message: a.error, type: 'error' }));
 
@@ -45,7 +50,7 @@ export function CustomerCard({ order }: { order: VendorOrder }) {
             {customer.name}
           </AppText>
           <AppText size={12.5} color="textMuted">
-            {`+91 ${formatPhone(customer.phone)}`}
+            {reachable ? `+91 ${formatPhone(customer.phone)}` : order.area}
           </AppText>
         </View>
       </View>

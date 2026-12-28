@@ -1,13 +1,17 @@
 /**
- * Ready-made dresses: the partner uploads their own products, a customer orders one (simulated),
- * the partner packs it, our delivery partner delivers it and the wallet is credited.
+ * Ready-made dresses (Phase 7): the partner uploads their own products (photos first, then the dress),
+ * a customer buys one in her app, the partner packs it, our team records the pickup and the delivery in
+ * the admin panel and the earning reaches the wallet. The partner sees each step on pull-to-refresh.
  */
 import { fireEvent, screen, within } from '@testing-library/react-native';
-import { CATALOG, DEMO_SHOP_STEP_MS, dressPrice, shopEarning } from '../src/contract';
-import { BOUTIQUE_ID, DEMO_DRESS_ORDER_MS, customerPriceOf, seedProductOrders, seedProducts } from '../src/data/products';
+import { images } from '../src/assets/images';
+import { CATALOG, dressPrice, shopEarning } from '../src/contract';
+import { BOUTIQUE_ID, customerPriceOf, productPhoto, seedProductOrders, seedProducts } from '../src/data/products';
 import { emptyDraft, parseDraft, type ProductDraft } from '../src/utils/products';
 import { setDevice } from './helpers/device';
-import { renderApp, settle, stackState, tabState } from './helpers/renderApp';
+import { dressStep, fakeApi } from './helpers/fakeApi';
+import { fakeDressOrder, fakeDresses } from './helpers/fakeDresses';
+import { pullToRefresh, renderApp, settle, stackState, tabState } from './helpers/renderApp';
 
 jest.useFakeTimers();
 
@@ -30,8 +34,16 @@ describe('product data', () => {
     expect(seedProducts.map(p => [p.id, p.price, customerPriceOf(p.price), p.mrp])).toEqual(mine.map(p => [p.id, p.vendorPrice, p.price, p.mrp]));
     expect(seedProducts.length).toBeGreaterThan(0);
     seedProducts.forEach(p => expect(p.photos.length).toBeGreaterThan(0));
-    // SO2038 / SO2041 are the customer apps' own order numbers.
-    seedProductOrders.forEach(o => expect(['SO2038', 'SO2041']).not.toContain(o.id));
+    // The seeded database has the same two orders; customers' new ones start at SO2043.
+    expect(seedProductOrders.map(o => [o.id, o.status, o.earning])).toEqual([
+      ['SO2036', 'placed', 695],
+      ['SO2021', 'delivered', 956],
+    ]);
+  });
+
+  it('shows server photos: uploads by URL, sample dresses from the app', () => {
+    expect(productPhoto('https://photos.example.com/a.jpg')).toEqual({ uri: 'https://photos.example.com/a.jpg' });
+    expect(productPhoto('asset:product/pinkKurti')).toBe(images.products.pinkKurti);
   });
 
   const ok: ProductDraft = { ...emptyDraft, photos: [1], name: 'Silk Kurti', categoryId: 'kurtis', price: '999', sizes: ['M'], stock: '3' };
@@ -86,35 +98,61 @@ describe.each(['phone', 'tablet'] as const)('my products on %s', device => {
     await tap('Publish product');
     seen(/how many pieces/);
     await type('Pieces in stock', '1');
+    fakeApi.calls = [];
     await tap('Publish product');
-    seen('Yellow Haldi Lehenga is on sale now');
+    // Both photos are uploaded first, then the dress lists them.
+    expect(fakeApi.calls).toEqual(['POST /uploads', 'POST /uploads', 'POST /partner/dresses']);
+    seen('Yellow Haldi Lehenga added · customers can buy it now.');
+    expect(fakeDresses.dresses.find(d => d.name === 'Yellow Haldi Lehenga')?.photos).toHaveLength(2);
 
     await tap('My products');
     seen('Yellow Haldi Lehenga');
     seen('Lehengas · S, L');
 
-    // The only piece is sold → sold out, order waits to be packed.
-    await settle(DEMO_DRESS_ORDER_MS);
-    seen(/New dress order #SO2101 · Yellow Haldi Lehenga/);
+    // A customer buys the only piece in her app → sold out, the order waits to be packed.
+    const id = fakeDressOrder([{ dressId: 'yellow-haldi-lehenga', size: 'S', qty: 1 }]);
+    expect(id).toBe('SO2043');
+    await pullToRefresh();
     seen('Sold out');
     await tap(/^Dress orders \(3\)$/);
-    await tap('Dress order SO2101, Priya Sharma');
+    await tap('Dress order SO2043, Priya');
     seen('Pack this dress');
     await tap('Packed · Request pickup');
+    seen('#SO2043 packed · our delivery partner will pick it up.');
     seen('Pickup requested');
     unseen('Packed · Request pickup');
-    await settle(DEMO_SHOP_STEP_MS);
-    seen('#SO2101 collected by our delivery partner');
-    await settle(DEMO_SHOP_STEP_MS);
-    seen('#SO2101 delivered · +₹2,000');
+
+    // Our team records the pickup, then the delivery (admin panel).
+    dressStep(id, 'shipped');
+    await pullToRefresh();
+    seen('On the way');
+    dressStep(id, 'delivered');
+    await pullToRefresh();
     seen('Your earning is in your wallet');
+    seen('₹2,000');
 
     await tap('Back');
     await tap('Back');
     await tap('Money');
-    seen('₹14,400'); // 12,400 + 2,000
-    await tap(/^#SO2101 · Priya Sharma/);
-    seen('You earned');
+    // ₹12,400 + ₹2,000 for the dress
+    seen('₹14,400');
+    await view.unmount();
+  });
+
+  it('packs its part of an order with another boutique', async () => {
+    const id = fakeDressOrder([{ dressId: 'pink-embroidered-kurti', size: 'S', qty: 2 }], 'Anitha R', 'Kondapur', true);
+    const view = await renderApp(stackState('ProductOrder', { orderId: id }));
+    // Only her own pieces: 2 × ₹800 for the customer, ₹695 × 2 for her.
+    seen('Size S · Qty 2');
+    seen('₹1,390');
+    unseen('Floral Print Cotton Kurti');
+    await tap('Packed · Request pickup');
+    seen(`#${id} packed · we’ll pick it up once the other boutique packs its part.`);
+    seen('We pick it up once the other boutique packs its part · keep the parcel ready');
+    unseen('Packed · Request pickup');
+    dressStep(id, 'otherPacked');
+    await pullToRefresh();
+    seen('Pickup requested');
     await view.unmount();
   });
 
@@ -125,12 +163,15 @@ describe.each(['phone', 'tablet'] as const)('my products on %s', device => {
 
     await tap('Edit Pink Embroidered Kurti');
     await type('Your price', '899');
+    fakeApi.calls = [];
     await tap('Save changes');
-    seen('Pink Embroidered Kurti saved');
+    // The photos it has are kept (no upload).
+    expect(fakeApi.calls).toEqual(['PATCH /partner/dresses/pink-embroidered-kurti']);
+    seen('Pink Embroidered Kurti saved.');
     seen('₹899');
 
     await tap('Show Pink Embroidered Kurti to customers');
-    seen('Pink Embroidered Kurti is hidden from customers');
+    seen('Pink Embroidered Kurti is hidden from customers.');
     seen('Hidden');
     seen('1 on sale · 1 to pack');
 
@@ -139,11 +180,41 @@ describe.each(['phone', 'tablet'] as const)('my products on %s', device => {
     await tap('Keep it');
     await tap('Delete product');
     await tap('Yes, delete');
-    seen('Black Floral Embroidered Kurti deleted');
+    seen('Black Floral Embroidered Kurti removed.');
     expect(screen.queryAllByLabelText('Edit Black Floral Embroidered Kurti')).toHaveLength(0);
     // Its past order keeps its own copy of the details.
     await tap(/^Dress orders \(2\)$/);
-    expect(within(screen.getByLabelText('Dress order SO2021, Divya K')).getByText('Black Floral Embroidered Kurti')).toBeTruthy();
+    expect(within(screen.getByLabelText('Dress order SO2021, Divya')).getByText('Black Floral Embroidered Kurti')).toBeTruthy();
+    await view.unmount();
+  });
+
+  it('waits for our team when the admin checks new dresses', async () => {
+    fakeDresses.approval = true;
+    const view = await renderApp(stackState('ProductForm'));
+    picker.launchImageLibrary.mockResolvedValueOnce({ assets: [{ uri: 'file:///a.jpg' }] });
+    await tap('Gallery');
+    await type('Dress name', 'Mint Cotton Kurti');
+    await tap('Kurtis');
+    await tap('M');
+    await type('Your price', '700');
+    await type('Pieces in stock', '4');
+    await tap('Publish product');
+    seen('Mint Cotton Kurti added · it shows in the shop once our team approves it.');
+    await view.unmount();
+
+    const list = await renderApp(stackState('MyProducts'));
+    seen('Waiting for approval');
+    await list.unmount();
+  });
+
+  it('shows the server’s message when a save fails', async () => {
+    const view = await renderApp(stackState('ProductForm', { productId: 'pink-embroidered-kurti' }));
+    fakeApi.down = true;
+    await tap('Save changes');
+    seen('We can’t reach our servers right now. Please try again in a moment.');
+    // Still on the form, nothing lost.
+    seen('Save changes');
+    fakeApi.down = false;
     await view.unmount();
   });
 

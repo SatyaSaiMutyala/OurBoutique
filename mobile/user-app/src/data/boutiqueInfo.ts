@@ -1,14 +1,8 @@
-/** Reviews and About tabs on the boutique page (dummy content until the backend lands) — same as the website. */
+/** About tab on the boutique page — same as the website. (Reviews come from GET /boutiques/:id/reviews.) */
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
 import type { Boutique } from '../types/models';
-
-export type BoutiqueReview = { id: string; name: string; avatar: ImageSourcePropType; rating: number; text: string };
-
-export const boutiqueReviews: BoutiqueReview[] = [
-  { id: 'rv1', name: 'Priya S.', avatar: images.people.priya, rating: 5, text: 'Perfect fitting for both me and Amma. Loved the latkans!' },
-  { id: 'rv2', name: 'Sneha R.', avatar: images.people.customerYoung, rating: 5, text: 'Fastrack blouse delivered next day — neat maggam work.' },
-];
+import { liveBoutiqueInfo } from './boutiques';
 
 type Info = { owner: string; ownerAvatar: ImageSourcePropType; since: number; ordersDone: number; onTimePct: number };
 
@@ -23,7 +17,15 @@ const INFO: Record<string, Info> = {
   'lakshmi-tailors': { owner: 'Lakshmi Devi', ownerAvatar: tailorLakshmi, since: 2010, ordersDone: 1460, onTimePct: 97 },
 };
 
-export const boutiqueInfo = (boutiqueId: string): Info => INFO[boutiqueId] ?? INFO['sri-vani'];
+/** The sample About details (the tests serve them as the API). */
+export const sampleBoutiqueInfo = (boutiqueId: string): Info | undefined => INFO[boutiqueId];
+
+/** From the API for live boutiques; the sample for the rest. */
+export const boutiqueInfo = (boutiqueId: string): Info => {
+  const live = liveBoutiqueInfo(boutiqueId);
+  if (live) return { ...live, ownerAvatar: live.ownerAvatar ?? INFO[boutiqueId]?.ownerAvatar ?? customerYoung };
+  return INFO[boutiqueId] ?? INFO['sri-vani']!;
+};
 
 export const boutiqueAbout = (boutique: Boutique) => {
   const info = boutiqueInfo(boutique.id);

@@ -65,15 +65,13 @@ export function OrderDelivered() {
     );
   }
 
-  const confirm = ({ rating, review, fit }: DeliveryFeedback) => {
+  const confirm = async ({ rating, review, fit }: DeliveryFeedback) => {
     if (order.status === 'outForDelivery' && !order.balance) {
       showError(`Please pay the ${formatINR(orderSplit(order).balance)} balance first — online, or choose cash.`);
       return;
     }
-    if (!confirmDelivery(order.id, rating, review)) {
-      showError(`Order #${order.id} isn’t out for delivery, so it can’t be confirmed yet.`);
-      return;
-    }
+    // Refused by the server (not out for delivery yet …): its sentence is shown.
+    if (!(await confirmDelivery(order.id, rating, review))) return;
     setNeedsAlteration(fit === 'alteration');
     showSuccess(`Delivery confirmed · thanks for rating ${firstName(order.tailor.name)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });

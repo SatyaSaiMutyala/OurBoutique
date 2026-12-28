@@ -6,9 +6,11 @@ import type { ChargeLine, OrderStage, VendorOrder, WorkStage } from '../types/mo
 /** Sum of the item prices (the stitching part of the quote). */
 export const stitchingOf = (o: VendorOrder) => o.items.reduce((sum, i) => sum + i.price, 0);
 
-/** The order's quote, worked out exactly as the customer apps and the backend do. */
-export const quoteOf = (o: VendorOrder): OrderQuote =>
-  quoteOrder({ stitching: stitchingOf(o), fastrack: o.speed === 'fastrack' });
+/**
+ * The order's quote: the server's bill and earning when it sent them, otherwise worked out exactly
+ * as the customer apps and the backend do (e.g. while the tailor types a custom-design price).
+ */
+export const quoteOf = (o: VendorOrder): OrderQuote => o.quote ?? quoteOrder({ stitching: stitchingOf(o), fastrack: o.speed === 'fastrack' });
 
 /** Order value the partner quotes: items + home visit + fastrack. */
 export const orderValue = (o: VendorOrder) => quoteOf(o).orderValue;
@@ -34,7 +36,7 @@ export const balanceOf = (o: VendorOrder) => quoteOf(o).balance;
 export const walletCreditOf = (o: VendorOrder) => walletCredit(quoteOf(o), o.balance?.method ?? 'online');
 
 /** Items still waiting for the tailor's custom-design price (quoted at the visit). */
-export const needsQuote = (item: VendorOrder['items'][number]) => item.design?.kind === 'quote' && !item.design.charge;
+export const needsQuote = (item: VendorOrder['items'][number]) => item.awaitingQuote ?? (item.design?.kind === 'quote' && !item.design.charge);
 
 /** Charges on top of the items (home visit, fastrack), derived from the quote. */
 export function orderExtras(o: VendorOrder): ChargeLine[] {

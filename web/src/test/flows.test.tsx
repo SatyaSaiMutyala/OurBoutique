@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp, setViewport, VIEWPORTS } from './renderApp';
+import { partnerStep } from './fakeOrders';
 
 const first = <T,>(items: T[]) => items[0];
 
@@ -51,15 +52,17 @@ describe('customer flows', () => {
     expectNoMeasurementsUi();
 
     await user.click(first(screen.getAllByRole('button', { name: /Confirm booking/i })));
-    // New bookings are requests until the boutique accepts (demo: after DEMO_PARTNER_ACCEPTS_AFTER_MS).
+    // New bookings are requests until the boutique accepts in the partner app.
     expect(await screen.findByText(/Booking request sent, Priya!/i, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText(/Waiting for Sri Vani Boutique to accept — usually under 15 minutes/i)).toBeInTheDocument();
     expect(screen.getAllByText(/MB1045/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('TV1045').length).toBeGreaterThan(0);
     expect(screen.queryByText(/₹690 paid/i)).toBeNull();
 
+    // The boutique accepts; the site shows it when she comes back to the tab (no polling).
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    window.dispatchEvent(new Event('focus'));
     expect(await screen.findByText(/Booking confirmed, Priya!/i, {}, { timeout: 6000 })).toBeInTheDocument();
-    expect(await screen.findByText(/Sri Vani Boutique accepted your booking · visit/i)).toBeInTheDocument();
 
     const trackNew = screen.getAllByRole('link', { name: /Track order/i }).find(a => a.getAttribute('href') === '/orders/MB1045');
     expect(trackNew).toBeDefined();
@@ -106,9 +109,8 @@ describe('customer flows', () => {
     expect((await screen.findAllByText(/40% advance of the final bill/)).length).toBeGreaterThan(0);
     expect(screen.getByText('At delivery (online or cash)')).toBeInTheDocument();
     await user.click(first(await screen.findAllByRole('button', { name: /^Pay ₹600/ })));
-    // The simulated gateway takes PROCESSING_MS (1.2s), then the lazily loaded Track page chunk renders —
-    // on a cold, busy worker that can exceed a few seconds, so wait on the navigation first with a generous timeout.
-    expect((await screen.findAllByText(/Processing/i)).length).toBeGreaterThan(0);
+    // The payment is recorded on the server, then the lazily loaded Track page chunk renders —
+    // on a cold, busy worker that can take a few seconds, so wait on the navigation first with a generous timeout.
     await waitFor(() => expect(screen.getByTestId('location')).toHaveAttribute('data-location', '/orders/MB1039'), { timeout: 10000 });
     expect((await screen.findAllByText(/Stitching in progress/i, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     // customerPay → fabricCollected: the work progress is shown.

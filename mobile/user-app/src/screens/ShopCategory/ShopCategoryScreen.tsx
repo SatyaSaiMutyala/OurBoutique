@@ -9,7 +9,6 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { brand, createStyles } from '../../theme';
 
 const ALL = 'all';
-const CHIPS = [{ id: ALL, name: 'All' }, ...shopCategories.map(c => ({ id: c.id as string, name: c.name }))];
 
 /** Product grid of a dress category with the category switcher under the title. `all` = every dress. */
 export default function ShopCategoryScreen({ navigation, route }: RootStackScreenProps<'ShopCategory'>) {
@@ -18,6 +17,8 @@ export default function ShopCategoryScreen({ navigation, route }: RootStackScree
   const isAll = categoryId === ALL;
   const category = isAll ? undefined : findShopCategory(categoryId);
   const select = (id: string) => navigation.setParams({ categoryId: id });
+  // Read at render: the admin can rename or hide a category.
+  const chips = [{ id: ALL, name: 'All' }, ...shopCategories.map(c => ({ id: c.id as string, name: c.name }))];
 
   if (!isAll && !category) {
     return (
@@ -44,7 +45,7 @@ export default function ShopCategoryScreen({ navigation, route }: RootStackScree
       header={
         <AppHeader title={category ? category.name : 'Shop by Category'} right={isAll ? undefined : viewAll}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {CHIPS.map(c => {
+            {chips.map(c => {
               const on = c.id === categoryId;
               return (
                 <PressableScale key={c.id} onPress={() => select(c.id)} accessibilityLabel={c.name} accessibilityState={{ selected: on }} style={[styles.chip, on && styles.chipOn]}>

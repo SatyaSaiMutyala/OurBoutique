@@ -16,7 +16,7 @@ function Suggestions({ title, onPick }: { title: string; onPick: (q: string) => 
     <View style={styles.stretch}>
       <GroupTitle>{title}</GroupTitle>
       <View style={styles.chips}>
-        {popularSearches.map(p => (
+        {popularSearches().map(p => (
           <PressableScale key={p} onPress={() => onPick(p)} accessibilityLabel={`Search ${p}`} style={styles.chip}>
             <Icon name="search" size={13} color={brand.tagText} strokeWidth={2} />
             <AppText size={13.5} weight="medium" color={brand.tagText}>

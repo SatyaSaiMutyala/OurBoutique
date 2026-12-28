@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Icon } from '../../../../components/common';
 import { useSnackbar } from '../../../../components/feedback';
-import { DEMO_OTP, LOGIN_COPY, OTP_LENGTH, OTP_RESEND_SECONDS } from '../../../../data/auth';
+import { OTP_LENGTH } from '../../../../data/auth';
+import type { OtpSent } from '../../../../services/api/api';
 import { formatPhone } from '../../../../utils/format';
 import { AppText } from '../../../components';
 import { PillButton } from '../../../components/brand';
@@ -14,16 +15,23 @@ type Props = {
   phone: string;
   /** "← Change number". */
   onBack: () => void;
-  onVerified: () => void;
+  /** What the API said when it sent the code (resend wait; the test code on test servers). */
+  sent: OtpSent;
+  /** Checks the code with the API; false = wrong (the snackbar already says why). */
+  onVerify: (code: string) => Promise<boolean>;
+  /** Sends a new code; null when it couldn't be sent. */
+  onResend: () => Promise<OtpSent | null>;
 };
 
 const formatSeconds = (sec: number) => `00:${String(sec).padStart(2, '0')}`;
 
 /** Step 2: "Verify OTP" · 4 OTP boxes, auto-read countdown, Resend, demo hint, Verify. */
-export function OtpStep({ phone, onBack, onVerified }: Props) {
+export function OtpStep({ phone, sent, onBack, onVerify, onResend }: Props) {
   const { showError, showSuccess } = useSnackbar();
   const [otp, setOtp] = useState('');
-  const [secondsLeft, setSecondsLeft] = useState(OTP_RESEND_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState(sent.resendInSeconds);
+  const [testOtp, setTestOtp] = useState(sent.testOtp);
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -31,29 +39,31 @@ export function OtpStep({ phone, onBack, onVerified }: Props) {
     return () => window.clearTimeout(t);
   }, [secondsLeft]);
 
-  const resend = () => {
-    setSecondsLeft(OTP_RESEND_SECONDS);
+  const resend = async () => {
+    const again = await onResend();
+    if (!again) return;
+    setSecondsLeft(again.resendInSeconds);
+    setTestOtp(again.testOtp);
     setOtp('');
     showSuccess(`OTP resent to ${formatPhone(phone)}`);
   };
 
-  const verify = (e: FormEvent) => {
+  const verify = async (e: FormEvent) => {
     e.preventDefault();
+    if (verifying) return;
     if (otp.length < OTP_LENGTH) {
       showError(`Enter the ${OTP_LENGTH}-digit OTP`);
       return;
     }
-    if (otp !== DEMO_OTP) {
-      showError(LOGIN_COPY.otpError);
-      setOtp('');
-      return;
-    }
-    onVerified();
+    setVerifying(true);
+    if (await onVerify(otp)) return;
+    setVerifying(false);
+    setOtp('');
   };
 
   return (
     <AuthLayout title="Verify OTP" subtitle={`Code sent to ${formatPhone(phone)}`} back={{ label: 'Change number', onClick: onBack }}>
-      <form onSubmit={verify} noValidate style={{ marginTop: 22 }}>
+      <form onSubmit={e => void verify(e)} noValidate style={{ marginTop: 22 }}>
         <div className="fu d1">
           <span aria-hidden style={fieldLabel}>{`Enter ${OTP_LENGTH}-digit OTP`}</span>
           <OtpInput value={otp} onChange={setOtp} length={OTP_LENGTH} />
@@ -73,30 +83,32 @@ export function OtpStep({ phone, onBack, onVerified }: Props) {
               </AppText>
             )}
           </div>
-          <button type="button" onClick={resend} aria-label="Resend OTP" style={{ ...linkButton, fontSize: 13.5, padding: 8, margin: -8 }}>
+          <button type="button" onClick={() => void resend()} aria-label="Resend OTP" style={{ ...linkButton, fontSize: 13.5, padding: 8, margin: -8 }}>
             Resend
           </button>
         </div>
-        <div
-          className="fu d3"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginTop: 16,
-            padding: '10px 12px',
-            borderRadius: 12,
-            background: app.brand.lavenderCard,
-            border: `1px solid ${app.brand.cardBorder}`,
-          }}
-        >
-          <Icon name="info" size={15} color={app.brand.plum} />
-          <AppText size={12.5} color={app.brand.textMuted}>
-            Demo OTP: <b style={{ color: app.brand.plum }}>{DEMO_OTP}</b>
-          </AppText>
-        </div>
+        {testOtp && (
+          <div
+            className="fu d3"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              marginTop: 16,
+              padding: '10px 12px',
+              borderRadius: 12,
+              background: app.brand.lavenderCard,
+              border: `1px solid ${app.brand.cardBorder}`,
+            }}
+          >
+            <Icon name="info" size={15} color={app.brand.plum} />
+            <AppText size={12.5} color={app.brand.textMuted}>
+              Demo OTP: <b style={{ color: app.brand.plum }}>{testOtp}</b>
+            </AppText>
+          </div>
+        )}
         <div className="fu d4" style={{ marginTop: 24 }}>
-          <PillButton type="submit" size="lg" icon="check" fullWidth>
+          <PillButton type="submit" size="lg" icon="check" fullWidth disabled={verifying}>
             Verify
           </PillButton>
         </div>

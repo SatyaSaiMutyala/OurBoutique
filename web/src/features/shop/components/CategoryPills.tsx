@@ -4,14 +4,15 @@ import { SHOP_CATEGORIES } from '../../../data/shop';
 import { brand } from '../../../theme/tokens';
 
 export const ALL_CATEGORY = 'all';
-const PILLS = [{ id: ALL_CATEGORY, name: 'All' }, ...SHOP_CATEGORIES.map(c => ({ id: c.id as string, name: c.name }))];
+/** Read at render: the admin's categories. */
+const pills = () => [{ id: ALL_CATEGORY, name: 'All' }, ...SHOP_CATEGORIES.map(c => ({ id: c.id as string, name: c.name }))];
 
 /** Category switcher (current one solid plum, the rest pink tags) — the phone chips, desktop-sized. */
 export function CategoryPills({ current }: { current: string }) {
   return (
     <nav aria-label="Dress categories">
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        {PILLS.map(c => {
+        {pills().map(c => {
           const on = c.id === current;
           return (
             <li key={c.id}>

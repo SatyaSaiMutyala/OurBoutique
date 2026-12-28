@@ -129,9 +129,10 @@ describe('phone UI · discovery screens', () => {
     expect(within(dresses).getAllByRole('listitem')).toHaveLength(2);
     expect(within(dresses).getByRole('link', { name: /Pink Embroidered Kurti/ })).toHaveAttribute('href', '/shop/product/pink-embroidered-kurti');
 
-    // Other tabs show web data.
+    // Reviews come from the API (visible ones; stars only → "Rated …").
     await user.click(screen.getByRole('tab', { name: 'Reviews' }));
-    expect(await screen.findByText(/Perfect fitting for both me and Amma/)).toBeInTheDocument();
+    expect(await screen.findByText('Beautiful gown, loved the finishing!')).toBeInTheDocument();
+    expect(screen.getByText('Rated Blouse')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Services' }));
 
     expect(within(footer).queryByRole('button', { name: /Add measurements/ })).toBeNull();

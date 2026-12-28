@@ -1,165 +1,184 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useDispatch } from 'react-redux';
 import { useSnackbar } from '../components/feedback';
-import {
-  DEMO_CUSTOMER_CONFIRMS_AFTER_MS,
-  DEMO_CUSTOMER_PAYS_AFTER_MS,
-  WORK_PROGRESS,
-  isCompleteMeasurement,
-  isValidVisitCode,
-  nextStatus,
-  shopEarning,
-  type BalanceMethod,
-  type OrderEvent,
-  type PersonMeasurement,
-} from '../contract';
-import { seedOrders } from '../data/orders';
-import { seedTransactions, walletSeed } from '../data/money';
-import { partner, today } from '../data/partner';
+import { MEASUREMENT_FIELDS, withdrawBlock, type PersonMeasurement, type WorkStatus } from '../contract';
+import { sampleWallet, seedTransactions } from '../data/money';
+import { today } from '../data/partner';
+import { navigationRef } from '../navigation/navigationRef';
+import { api, useCheckVisitCodeMutation, useOrderActionMutation, useWithdrawMutation, type PartnerOrderAction } from '../services/api/api';
+import { failureMessage } from '../services/api/baseQuery';
 import { formatINR } from '../utils/format';
-import { advanceOf, balanceOf, commissionOf, needsQuote, walletCreditOf } from '../utils/orders';
-import type { DeliveredBy, FabricDetails, ProductOrder, Transaction, VendorOrder, WorkStage } from '../types/models';
+import { fabricNoteOf, toVendorOrder } from '../utils/orderView';
+import { needsQuote } from '../utils/orders';
+import { bankLine, toWallet, type Wallet } from '../utils/walletView';
+import type { FabricDetails, Transaction, VendorOrder } from '../types/models';
+import { usePartner } from './PartnerProvider';
 
-type Wallet = typeof walletSeed;
-
-export type WithdrawResult = { ok: true; amount: number } | { ok: false; reason: 'empty' | 'limit' };
+/** How a withdrawal went: the sentence for the snackbar. `noBank` → open the bank form. */
+export type WithdrawResult = { ok: true; amount: number; message: string } | { ok: false; reason: 'empty' | 'limit' | 'noBank' | 'failed'; message: string };
+/** Who takes a finished order to the customer: the tailor, or one of our delivery partners. */
+export type Handover = { by: 'self' } | { by: 'agent'; agentId: string };
 
 /**
- * Partner actions. Every status change goes through the contract's `nextStatus`; an action
- * that isn't allowed in the order's current status changes nothing and returns `false`
- * (the calling screen shows the snackbar error).
+ * Partner actions. Each goes to the server, which moves the order with the contract's `nextStatus`;
+ * the order it sends back replaces the one shown. When an action isn't allowed (the order moved on,
+ * the deposit is due…) it resolves to false and the snackbar shows the server's reason.
  */
 type OrdersContextValue = {
   orders: VendorOrder[];
+  /** The orders are loading for the first time after login. */
+  loading: boolean;
+  /** The wallet (from the API once approved; the sample before login). */
   wallet: Wallet;
+  /** The sample history before login (signed in, the Money screen loads it page by page). */
   transactions: Transaction[];
   getOrder: (id: string) => VendorOrder | undefined;
-  acceptOrder: (id: string) => boolean;
-  rejectOrder: (id: string) => boolean;
-  /** Checks the customer's visit code (the digits after "TV"). */
-  verifyVisitCode: (id: string, digits: string) => boolean;
+  acceptOrder: (id: string) => Promise<boolean>;
+  /** Declines a request; the customer sees the reason. */
+  rejectOrder: (id: string, reason: string) => Promise<boolean>;
+  /** Checks the customer's visit code at the door ("TV1024" or the digits). */
+  verifyVisitCode: (id: string, code: string) => Promise<boolean>;
   /**
-   * Tailor has taken every person's measurements at the visit and collected the fabric →
-   * the measurements are stored on the order (the customer sees them in her app) and she is
-   * asked to pay the advance. Stitching starts only after the advance.
-   * `quotes` holds the tailor's design charge per item (custom / bridal designs only; 0 for the rest).
-   * Returns false — nothing changes — when the order isn't at the visit stage (e.g. already
-   * measured), when the people don't match the items or aren't all complete, or a custom design has no price.
+   * Every person's measurements from the visit and the fabric → stored on the order (the customer
+   * sees them in her app) and she is asked to pay the advance. `quotes` holds the tailor's design
+   * charge per item (custom / bridal designs only; 0 for the rest). Stitching starts after the advance.
    */
-  submitMeasurements: (id: string, fabric: FabricDetails, people: PersonMeasurement[], quotes?: number[]) => boolean;
+  submitMeasurements: (id: string, code: string, fabric: FabricDetails, people: PersonMeasurement[], quotes?: number[]) => Promise<boolean>;
   remindPayment: (id: string) => void;
-  setWorkStage: (id: string, stage: WorkStage) => boolean;
-  /**
-   * Hands the order over and asks the customer to confirm receipt in their app. The balance is
-   * paid online in the app, or in cash to whoever delivers (only when the admin allows cash).
-   */
-  requestDeliveryConfirmation: (id: string, by: DeliveredBy, balanceMethod: BalanceMethod) => boolean;
-  /** Credits a delivered ready-made dress (your price × qty; the commission was added on top for the customer). Returns the earning. */
-  creditSale: (sale: ProductOrder) => number;
-  /** Moves the whole wallet to the partner's bank, within the admin's weekly limit. */
-  withdraw: () => WithdrawResult;
+  setWorkStage: (id: string, stage: WorkStatus) => Promise<boolean>;
+  /** Hands the order over; the customer pays the balance (online, or cash when the admin allows it) and confirms. */
+  handOver: (id: string, handover: Handover) => Promise<boolean>;
+  /** Asks for the whole wallet in the partner's bank, within the admin's weekly limit. */
+  withdraw: () => Promise<WithdrawResult>;
 };
 
 const OrdersContext = createContext<OrdersContextValue | null>(null);
 
-const stamp = (time = 'now') => `${today.label} · ${time}`;
+/** Opening another screen re-loads the orders when they are older than this (never on a timer). */
+export const ORDERS_FRESH_MS = 30_000;
+const NO_ORDERS: VendorOrder[] = [];
+/** Signed in, before the wallet has loaded. */
+const EMPTY_WALLET: Wallet = { balance: 0, todayEarnings: 0, monthEarnings: 0, monthCommission: 0, monthOrders: 0, withdrawalsThisWeek: 0, withdrawalsPerWeek: 0, resetsOn: '', processing: 0, months: [], bank: null };
 
 /**
- * In-memory order store with sample data (UI-only phase).
- * When the backend lands, swap these actions for API calls — screens stay unchanged.
- * Until then the customer's side (paying after the tailor's measurements, confirming delivery) is
- * simulated after the contract's demo delays.
+ * The boutique's tailoring orders from the API (GET /partner/orders) once it is logged in and
+ * approved; loaded again when the app comes back to the foreground, on pull-to-refresh (ConfigSync)
+ * or when the partner opens another screen and the list is 30 s old — never on a timer. This
+ * provider is the only subscriber. The wallet (GET /partner/wallet) loads with them, on the same
+ * triggers, and again when an order is delivered. Dress sales (Phase 7) are in ProductsProvider.
  */
 export function OrdersProvider({ children }: { children: ReactNode }) {
   const { showSnackbar } = useSnackbar();
-  const [orders, setOrders] = useState<VendorOrder[]>(seedOrders);
-  const [wallet, setWallet] = useState<Wallet>(walletSeed);
+  const { signedIn, status } = usePartner();
+  const dispatch = useDispatch();
+  const live = signedIn && status === 'approved';
+  const query = api.endpoints.listOrders.useQuery(undefined, { skip: !live, refetchOnFocus: true });
+  const [act] = useOrderActionMutation();
+  const [checkCode] = useCheckVisitCodeMutation();
+  const { refetch } = query;
+  const walletQuery = api.endpoints.getWallet.useQuery(undefined, { skip: !live, refetchOnFocus: true });
+  const [requestWithdrawal] = useWithdrawMutation();
+  const { bank } = usePartner();
+  const [sample, setSample] = useState<Wallet>(() => sampleWallet(bank));
   const [transactions, setTransactions] = useState<Transaction[]>(seedTransactions);
-  // Latest orders, also updated synchronously by `transition` so back-to-back actions see each other.
+  const wallet = useMemo<Wallet>(() => (live ? (walletQuery.data ? toWallet(walletQuery.data) : EMPTY_WALLET) : { ...sample, bank }), [live, walletQuery.data, sample, bank]);
+
+  const fail = useCallback((e: unknown) => showSnackbar({ message: failureMessage(e), type: 'error' }), [showSnackbar]);
+
+  // One snackbar when the list can't be loaded (an ended login is handled by PartnerProvider).
+  const loadError = query.error && !['session_expired', 'account_blocked', 'unauthorized'].includes((query.error as { code?: string }).code ?? '') ? query.error : undefined;
+  const loadFailed = !!loadError;
+  useEffect(() => {
+    if (loadFailed) fail(loadError);
+    // Once per failure, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadFailed]);
+
+  // Opening another screen: load again when the list failed or is 30 s old.
+  const refetchWallet = walletQuery.refetch;
+  const latest = useRef({ live, failed: loadFailed, at: query.fulfilledTimeStamp, walletAt: walletQuery.fulfilledTimeStamp });
+  latest.current = { live, failed: loadFailed, at: query.fulfilledTimeStamp, walletAt: walletQuery.fulfilledTimeStamp };
+  useEffect(
+    () =>
+      navigationRef.addListener('state', () => {
+        const { live: on, failed, at, walletAt } = latest.current;
+        if (on && (failed || (at !== undefined && Date.now() - at > ORDERS_FRESH_MS))) refetch();
+        if (on && walletAt !== undefined && Date.now() - walletAt > ORDERS_FRESH_MS) refetchWallet();
+      }),
+    [refetch, refetchWallet],
+  );
+
+  const orders = useMemo(() => {
+    const items = live ? query.data?.items : undefined;
+    if (!items) return NO_ORDERS;
+    // Her other orders with this boutique ("3 past orders").
+    const count = new Map<string, number>();
+    items.forEach(v => count.set(v.customer.id, (count.get(v.customer.id) ?? 0) + 1));
+    return items.map(v => toVendorOrder(v, (count.get(v.customer.id) ?? 1) - 1));
+  }, [live, query.data]);
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
 
-  // Pending demo timers, cleared on unmount.
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const later = useCallback((ms: number, fn: () => void) => {
-    timers.current.push(setTimeout(fn, ms));
-  }, []);
-
-  /**
-   * Applies a lifecycle event to an order. Returns the updated order, or `null` when the
-   * contract doesn't allow the event in the order's current status (nothing changes).
-   */
-  const transition = useCallback(
-    (id: string, event: OrderEvent, patch?: (o: VendorOrder) => Partial<VendorOrder>): VendorOrder | null => {
-      const order = ordersRef.current.find(o => o.id === id);
-      const stage = order ? nextStatus(order.stage, event) : null;
-      if (!order || !stage) return null;
-      const updated: VendorOrder = { ...order, ...patch?.(order), stage };
-      const next = ordersRef.current.map(o => (o.id === id ? updated : o));
-      ordersRef.current = next;
-      setOrders(next);
-      return updated;
-    },
-    [],
-  );
+  // A newly delivered order put its earning in the wallet: load the wallet (and its history) again.
+  const delivered = useMemo(() => orders.filter(o => o.stage === 'delivered').length, [orders]);
+  const deliveredBefore = useRef<number | null>(null);
+  const ordersLoaded = live && !!query.data;
+  useEffect(() => {
+    // Counted from the first list on: the orders already delivered then are in the wallet already.
+    if (!ordersLoaded) {
+      deliveredBefore.current = null;
+      return;
+    }
+    const before = deliveredBefore.current;
+    deliveredBefore.current = delivered;
+    if (before !== null && delivered > before) dispatch(api.util.invalidateTags(['Wallet']));
+  }, [ordersLoaded, delivered, dispatch]);
 
   const getOrder = useCallback((id: string) => orders.find(o => o.id === id), [orders]);
 
-  const acceptOrder = useCallback(
-    (id: string) => !!transition(id, { type: 'partnerAccept' }, () => ({ respondMins: undefined })),
-    [transition],
-  );
-
-  const rejectOrder = useCallback(
-    (id: string) => !!transition(id, { type: 'partnerReject' }, () => ({ respondMins: undefined })),
-    [transition],
-  );
-
-  const verifyVisitCode = useCallback((id: string, digits: string) => {
-    const order = ordersRef.current.find(o => o.id === id);
-    return !!order && isValidVisitCode(order.id, digits);
-  }, []);
-
-  /** Demo: the customer pays the advance in their app. */
-  const markPaid = useCallback(
-    (id: string) => {
-      const order = transition(id, { type: 'customerPay' }, () => ({
-        progress: WORK_PROGRESS.fabricCollected.progress,
-        paidAt: stamp(),
-      }));
-      if (order) {
-        showSnackbar({ message: `${order.customer.firstName} paid the ${formatINR(advanceOf(order))} advance · start stitching`, type: 'success' });
+  const run = useCallback(
+    async (args: PartnerOrderAction) => {
+      try {
+        await act(args).unwrap();
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
       }
     },
-    [transition, showSnackbar],
+    [act, fail],
+  );
+
+  const acceptOrder = useCallback((id: string) => run({ id, action: 'accept' }), [run]);
+  const rejectOrder = useCallback((id: string, reason: string) => run({ id, action: 'reject', reason }), [run]);
+
+  const verifyVisitCode = useCallback(
+    async (id: string, code: string) => {
+      try {
+        await checkCode({ id, code }).unwrap();
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
+    [checkCode, fail],
   );
 
   const submitMeasurements = useCallback(
-    (id: string, fabric: FabricDetails, people: PersonMeasurement[], quotes: number[] = []) => {
-      const current = ordersRef.current.find(o => o.id === id);
-      // Measured once only; one complete person per item.
-      if (!current || current.measurements) return false;
-      if (people.length !== current.items.length || !people.every(isCompleteMeasurement)) return false;
-      // Every custom design gets the tailor's price before the customer is asked to pay.
-      if (current.items.some((item, i) => needsQuote(item) && !(quotes[i] > 0))) return false;
-      const order = transition(id, { type: 'partnerSubmitMeasurements' }, o => ({
-        items: o.items.map((item, i) =>
-          needsQuote(item) && item.design
-            ? { ...item, price: item.price + quotes[i], design: { ...item.design, charge: quotes[i] } }
-            : item,
-        ),
-        fabric,
-        measurements: {
-          takenBy: partner.ownerName,
-          takenOn: stamp('4:30 PM'),
-          people: people.map(p => ({ person: p.person.trim(), values: [...p.values] })),
-        },
-        progress: 5,
-      }));
-      if (order) later(DEMO_CUSTOMER_PAYS_AFTER_MS, () => markPaid(id));
-      return !!order;
+    (id: string, code: string, fabric: FabricDetails, people: PersonMeasurement[], quotes: number[] = []) => {
+      const order = ordersRef.current.find(o => o.id === id);
+      const priced = Object.fromEntries((order?.items ?? []).flatMap((item, i) => (needsQuote(item) && item.id ? [[item.id, quotes[i] ?? 0]] : [])));
+      return run({
+        id,
+        action: 'measurements',
+        code,
+        people: people.map(p => ({ person: p.person.trim(), values: MEASUREMENT_FIELDS.map((_, i) => (Number.isFinite(p.values[i]) ? p.values[i]! : null)) })),
+        fabricNote: fabricNoteOf(fabric) || null,
+        ...(Object.keys(priced).length ? { quotes: priced } : {}),
+      });
     },
-    [transition, later, markPaid],
+    [run],
   );
 
   const remindPayment = useCallback(
@@ -170,99 +189,48 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [showSnackbar],
   );
 
-  const setWorkStage = useCallback(
-    (id: string, stage: WorkStage) =>
-      !!transition(id, { type: 'partnerSetWorkStatus', status: stage }, () => ({ progress: WORK_PROGRESS[stage].progress })),
-    [transition],
-  );
-
-  /** Adds a finished sale to the wallet and the transactions list. */
-  const credit = useCallback((sale: { id: string; customer: string; title: string; earning: number; commission: number }) => {
-    setWallet(w => ({
-      ...w,
-      balance: w.balance + sale.earning,
-      todayEarnings: w.todayEarnings + sale.earning,
-      monthEarnings: w.monthEarnings + sale.earning,
-      monthCommission: w.monthCommission + sale.commission,
-      monthOrders: w.monthOrders + 1,
-    }));
-    setTransactions(prev => [
-      { id: `t-${sale.id}`, kind: 'earning', title: `#${sale.id} · ${sale.customer}`, subtitle: `${today.label} · ${sale.title}`, amount: sale.earning },
-      ...prev,
-    ]);
-  }, []);
-
-  const creditSale = useCallback(
-    (sale: ProductOrder) => {
-      const earning = shopEarning(sale.unitPrice, sale.qty);
-      credit({ id: sale.id, customer: sale.customer.name, title: sale.productName, earning, commission: sale.total - earning });
-      return earning;
-    },
-    [credit],
-  );
-
-  /**
-   * Demo: the customer pays the balance online (unless it was cash) and confirms delivery in
-   * their app → the wallet gets the earning, minus a cash balance the partner already holds.
-   */
-  const markDelivered = useCallback(
-    (id: string) => {
-      const order = transition(id, { type: 'customerConfirmDelivery' }, o => ({
-        deliveredAt: stamp('5:32 PM'),
-        balance: { method: o.balance?.method ?? 'online', paidAt: o.balance?.paidAt ?? stamp('5:31 PM') },
-        review: { rating: 4.5, text: 'Excellent stitching, perfect fitting!', tags: ['Perfect fit', 'Neat finishing'] },
-      }));
-      if (!order) return;
-      const earning = walletCreditOf(order);
-      credit({ id: order.id, customer: order.customer.name, title: order.title, earning, commission: commissionOf(order) });
-      showSnackbar({ message: `${order.customer.firstName} confirmed delivery · +${formatINR(earning)} to your wallet`, type: 'success' });
-    },
-    [transition, showSnackbar, credit],
-  );
-
-  const requestDeliveryConfirmation = useCallback(
-    (id: string, by: DeliveredBy, balanceMethod: BalanceMethod) => {
-      const order = transition(id, { type: 'partnerHandover' }, () => ({
-        deliveredBy: by,
-        // Cash is collected at the door now; an online balance is paid in the app when she confirms.
-        balance: { method: balanceMethod, paidAt: balanceMethod === 'cash' ? stamp() : undefined },
-      }));
-      if (order) {
-        showSnackbar({
-          message:
-            balanceMethod === 'cash'
-              ? `Collect ${formatINR(balanceOf(order))} cash · ${order.customer.firstName} confirms in her app`
-              : `${order.customer.firstName} pays ${formatINR(balanceOf(order))} in her app and confirms`,
-          type: 'info',
-        });
-        later(DEMO_CUSTOMER_CONFIRMS_AFTER_MS, () => markDelivered(id));
-      }
-      return !!order;
-    },
-    [transition, later, markDelivered, showSnackbar],
-  );
+  const setWorkStage = useCallback((id: string, stage: WorkStatus) => run({ id, action: 'stage', status: stage }), [run]);
+  const handOver = useCallback((id: string, handover: Handover) => run({ id, action: 'handover', ...handover }), [run]);
 
   const walletRef = useRef(wallet);
   walletRef.current = wallet;
+  const withdrawing = useRef(false);
 
-  const withdraw = useCallback((): WithdrawResult => {
+  const withdraw = useCallback(async (): Promise<WithdrawResult> => {
     const current = walletRef.current;
     const amount = current.balance;
-    if (amount <= 0) return { ok: false, reason: 'empty' };
-    if (current.withdrawalsThisWeek >= current.withdrawalsPerWeek) return { ok: false, reason: 'limit' };
-    const next = { ...current, balance: 0, withdrawalsThisWeek: current.withdrawalsThisWeek + 1 };
+    const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
+    const blocked = withdrawBlock(current);
+    if (blocked === 'empty') return { ok: false, reason: 'empty', message: 'There’s nothing in your wallet to withdraw yet.' };
+    if (blocked === 'noBank') return { ok: false, reason: 'noBank', message: 'Add your bank account first · we pay withdrawals only to your own account.' };
+    if (blocked === 'limit') return { ok: false, reason: 'limit', message: `You can withdraw ${times(current.withdrawalsPerWeek)} a week · next from ${current.resetsOn}.` };
+    if (live) {
+      if (withdrawing.current) return { ok: false, reason: 'failed', message: 'Your withdrawal is on its way…' };
+      withdrawing.current = true;
+      try {
+        const res = await requestWithdrawal({}).unwrap();
+        return { ok: true, amount: res.withdrawal.amount, message: res.message ?? `Withdrawal of ${res.withdrawal.amount} requested.` };
+      } catch (e) {
+        return { ok: false, reason: 'failed', message: failureMessage(e) };
+      } finally {
+        withdrawing.current = false;
+      }
+    }
+    const next = { ...current, balance: 0, withdrawalsThisWeek: current.withdrawalsThisWeek + 1, processing: current.processing + amount };
     walletRef.current = next;
-    setWallet(next);
+    setSample(next);
     setTransactions(prev => [
-      { id: `t-withdraw-${prev.length}`, kind: 'payout', title: 'Withdrawal', subtitle: `${today.label} · to ${partner.bank.name.split(' ')[0]}`, amount: -amount },
+      { id: `t-withdraw-${prev.length}`, kind: 'payout', title: 'Withdrawal', subtitle: `${today.label} · Processing`, amount: -amount },
       ...prev,
     ]);
-    return { ok: true, amount };
-  }, []);
+    return { ok: true, amount, message: `Withdrawal of ${formatINR(amount)} requested · reaches ${bankLine(current.bank)} in 1–2 working days.` };
+  }, [live, requestWithdrawal]);
 
+  const loading = live && query.isLoading;
   const value = useMemo(
     () => ({
       orders,
+      loading,
       wallet,
       transactions,
       getOrder,
@@ -272,11 +240,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       submitMeasurements,
       remindPayment,
       setWorkStage,
-      requestDeliveryConfirmation,
-      creditSale,
+      handOver,
       withdraw,
     }),
-    [orders, wallet, transactions, getOrder, acceptOrder, rejectOrder, verifyVisitCode, submitMeasurements, remindPayment, setWorkStage, requestDeliveryConfirmation, creditSale, withdraw],
+    [orders, loading, wallet, transactions, getOrder, acceptOrder, rejectOrder, verifyVisitCode, submitMeasurements, remindPayment, setWorkStage, handOver, withdraw],
   );
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;
@@ -286,10 +253,4 @@ export function useOrders(): OrdersContextValue {
   const ctx = useContext(OrdersContext);
   if (!ctx) throw new Error('useOrders must be used inside <OrdersProvider>');
   return ctx;
-}
-
-/** Looks up an order by id, falling back to the first order (keeps deep links safe). */
-export function useOrder(id?: string): VendorOrder {
-  const { orders, getOrder } = useOrders();
-  return (id ? getOrder(id) : undefined) ?? orders[0];
 }

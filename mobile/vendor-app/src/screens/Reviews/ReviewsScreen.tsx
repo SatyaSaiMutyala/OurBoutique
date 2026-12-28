@@ -1,43 +1,35 @@
-import { useMemo } from 'react';
 import { View } from 'react-native';
-import { AppText, Avatar, Icon, PressableScale } from '../../components/common';
+import { AppText, Avatar, Button, Icon, PressableScale } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
 import { GradientHeader, Screen } from '../../components/layout';
 import { Pill } from '../../components/work';
-import { partner } from '../../data/partner';
-import { seedReviews, type BoutiqueReview } from '../../data/reviews';
+import { OrderCardShimmer } from '../../components/orders';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrders } from '../../store';
+import { useReviews } from '../../store';
 import { colors, createStyles } from '../../theme';
 
-type Row = BoutiqueReview & { orderId?: string };
-
-/** Customer reviews (Home → "Reviews"): delivered orders' ratings first, then older reviews. */
+/** Customer reviews (Home → "Reviews"): what customers see on the boutique's page, newest first. */
 export default function ReviewsScreen({ navigation }: RootStackScreenProps<'Reviews'>) {
   const styles = useStyles();
-  const { orders } = useOrders();
-
-  const rows = useMemo<Row[]>(() => {
-    const fromOrders: Row[] = orders
-      .filter(o => o.stage === 'delivered' && o.review)
-      .map(o => ({
-        id: `r-${o.id}`,
-        orderId: o.id,
-        name: o.customer.name,
-        avatar: o.customer.avatar,
-        rating: o.review!.rating,
-        date: o.deliveredAt?.split(' · ')[0] ?? '',
-        item: o.title,
-        text: o.review!.text,
-        tags: o.review!.tags,
-      }));
-    const seen = new Set(fromOrders.map(r => r.id.toLowerCase()));
-    return [...fromOrders, ...seedReviews.filter(r => !seen.has(r.id.toLowerCase()))];
-  }, [orders]);
+  const { rows, subtitle, loading, failed, hasMore, loadingMore, loadMore, reload } = useReviews();
 
   return (
-    <Screen header={<GradientHeader title="Reviews" subtitle={`${partner.rating}★ · ${partner.reviewsLabel}`} />}>
+    <Screen header={<GradientHeader title="Reviews" subtitle={subtitle} />} onRefresh={reload}>
+      {loading ? <OrderCardShimmer label="Loading reviews" /> : null}
+      {failed ? (
+        <View style={styles.note}>
+          <AppText size={13.5} color="textMuted" align="center">
+            We couldn’t load your reviews.
+          </AppText>
+          <Button title="Try again" variant="ghost" size="sm" onPress={reload} />
+        </View>
+      ) : null}
+      {!loading && !failed && !rows.length ? (
+        <AppText size={13.5} color="textMuted" align="center" style={styles.note}>
+          No reviews yet · customers rate you after delivery.
+        </AppText>
+      ) : null}
       {rows.map((r, i) => {
         const filled = Math.round(r.rating);
         const body = (
@@ -65,9 +57,11 @@ export default function ReviewsScreen({ navigation }: RootStackScreenProps<'Revi
                 ))}
               </View>
             </View>
-            <AppText size={13.5} color="textBody" style={styles.text}>
-              {`“${r.text}”`}
-            </AppText>
+            {r.text ? (
+              <AppText size={13.5} color="textBody" style={styles.text}>
+                {`“${r.text}”`}
+              </AppText>
+            ) : null}
             {r.tags.length ? (
               <View style={styles.tags}>
                 {r.tags.map(tag => (
@@ -96,6 +90,7 @@ export default function ReviewsScreen({ navigation }: RootStackScreenProps<'Revi
           </FadeInUp>
         );
       })}
+      {hasMore ? <Button title="Show more" variant="ghost" size="sm" loading={loadingMore} onPress={loadMore} style={styles.more} /> : null}
     </Screen>
   );
 }
@@ -107,4 +102,6 @@ const useStyles = createStyles(({ s }) => ({
   stars: { flexDirection: 'row', gap: s(2) },
   text: { marginTop: s(10) },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: s(6), marginTop: s(10) },
+  note: { alignItems: 'center', gap: s(10), paddingVertical: s(24), paddingHorizontal: s(16) },
+  more: { alignSelf: 'center', marginVertical: s(12) },
 }));

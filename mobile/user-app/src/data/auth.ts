@@ -21,9 +21,6 @@ export const authConfig = {
   otpResendSeconds: 30,
 } as const;
 
-/** Demo only — the real OTP comes from the backend. */
-export const DEMO_OTP = '1234';
-
 export type AddressLabelOption = { id: Address['label']; label: string; icon: IconName };
 
 export const addressLabelOptions: AddressLabelOption[] = [

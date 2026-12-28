@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { colors, createStyles } from '../../theme';
 import { AppText, Button, Icon, Tag } from '../../components/common';
@@ -6,37 +6,45 @@ import { FadeInUp, PopIn } from '../../components/animations';
 import { GradientHeader, Screen } from '../../components/layout';
 import { NumericKeypad, useKeypadInput } from '../../components/auth';
 import { useSnackbar } from '../../components/feedback';
-import { useOrder, useOrders } from '../../store';
+import { useOrders } from '../../store';
 import { Routes } from '../../navigation/routes';
+import { withOrder } from '../../components/orders';
 import type { RootStackScreenProps } from '../../navigation/types';
+import type { VendorOrder } from '../../types/models';
 import { VisitCodeBoxes } from './components';
 
 const CODE_DIGITS = 4;
 
 /** Doorstep check (design 11): the tailor types the customer's visit code on the in-app keypad. */
-export default function VerifyVisitCodeScreen({ navigation, route }: RootStackScreenProps<'VerifyVisitCode'>) {
+function VerifyVisitCodeContent({ navigation, order }: RootStackScreenProps<'VerifyVisitCode'> & { order: VendorOrder }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { verifyVisitCode } = useOrders();
-  const order = useOrder(route.params?.orderId);
   const { customer } = order;
   const { value, onDigit, onDelete } = useKeypadInput('', CODE_DIGITS);
 
   const complete = value.length === CODE_DIGITS;
-  const matched = complete && verifyVisitCode(order.id, value);
-  const prefix = order.visit.code.replace(/\d/g, '');
-  const mismatchMessage = `Code doesn’t match. Ask ${customer.firstName} to check her app`;
+  // The server checks the code once all digits are in; a new digit clears the answer.
+  const [checked, setChecked] = useState<{ code: string; matched: boolean } | null>(null);
+  const matched = complete && checked?.code === value && checked.matched;
+  const prefix = 'TV';
 
   useEffect(() => {
-    if (complete && !matched) showSnackbar({ message: mismatchMessage, type: 'error' });
-  }, [complete, matched, mismatchMessage, showSnackbar]);
+    if (!complete) return;
+    let current = true;
+    // A wrong code shows the server's message ("Code doesn’t match · ask the customer…").
+    verifyVisitCode(order.id, `${prefix}${value}`).then(ok => current && setChecked({ code: value, matched: ok }));
+    return () => {
+      current = false;
+    };
+  }, [complete, value, order.id, verifyVisitCode]);
 
   const submit = () => {
     if (!matched) {
-      showSnackbar({ message: mismatchMessage, type: 'error' });
+      showSnackbar({ message: `Code doesn’t match. Ask ${customer.firstName} to check her app`, type: 'error' });
       return;
     }
-    navigation.replace(Routes.CollectFabric, { orderId: order.id });
+    navigation.replace(Routes.CollectFabric, { orderId: order.id, code: `${prefix}${value}` });
   };
 
   return (
@@ -92,3 +100,6 @@ const useStyles = createStyles(({ s }) => ({
   ctaBand: { backgroundColor: colors.surface, marginTop: s(8), paddingVertical: s(14), paddingHorizontal: s(20) },
   dimmed: { opacity: 0.5 },
 }));
+
+/** Waits for the order (the boutique's list loads after login) before showing it. */
+export default withOrder(VerifyVisitCodeContent);

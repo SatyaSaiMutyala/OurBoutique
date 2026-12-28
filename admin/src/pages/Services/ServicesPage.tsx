@@ -3,56 +3,98 @@ import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
 import ArrowUpwardRoundedIcon from '@mui/icons-material/ArrowUpwardRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
-import { Box, Button, Chip, FormControlLabel, Grid, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Button, Chip, FormControlLabel, Grid, IconButton, MenuItem, Paper, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import { useState } from 'react';
 import { ConfirmDialog, FormDialog, HelpNote, PageHeader, StatusChip, Thumb } from '../../components/common';
 import type { DesignKind, DesignLevel } from '../../contract';
-import { images } from '../../data/images';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
-  addDesignLevel,
-  addService,
-  addSubService,
-  moveService,
-  removeDesignLevel,
-  removeService,
-  removeSubService,
-  updateDesignLevel,
-  updateService,
-  updateSubService,
-} from '../../store/slices/services';
-import { notify } from '../../store/slices/ui';
+  useAddLevelMutation,
+  useAddServiceMutation,
+  useAddTypeMutation,
+  useDeleteServiceMutation,
+  useGetServicesQuery,
+  useRemoveLevelMutation,
+  useRemoveTypeMutation,
+  useRenameTypeMutation,
+  useReorderServicesMutation,
+  useUpdateLevelMutation,
+  useUpdateServiceMutation,
+} from '../../api';
+import { PageLoader } from '../../components/layout/PageLoader';
+import { photoSrc } from '../../utils/photos';
+import { PhotoPicker } from '../Content/PhotoPicker';
+import { useAppSelector } from '../../store/hooks';
 import type { ServiceEntry } from '../../types/models';
 
 const KIND_LABEL: Record<DesignKind, string> = { included: 'Included (no extra charge)', extra: 'Extra charge (boutique sets ₹)', quote: 'Custom quotation at the visit' };
 const KIND_CHIP: Record<DesignKind, ['green' | 'plum' | 'violet', string]> = { included: ['green', 'Included'], extra: ['plum', 'Extra ₹'], quote: ['violet', 'Quotation'] };
 
-const slug = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
 type Dialog =
   | { kind: 'service'; service?: ServiceEntry }
-  | { kind: 'sub'; service: ServiceEntry; subId?: string; name?: string }
+  | { kind: 'sub'; service: ServiceEntry; subId?: string; name?: string; image?: string | null }
   | { kind: 'level'; service: ServiceEntry; level?: DesignLevel }
   | { kind: 'delete'; service: ServiceEntry }
   | null;
 
 export default function ServicesPage() {
-  const dispatch = useAppDispatch();
+  // Fresh from the API each time the page opens; the store keeps them for the other pages.
+  const { isLoading } = useGetServicesQuery(undefined, { refetchOnMountOrArgChange: true });
+  return isLoading ? <PageLoader /> : <ServicesList />;
+}
+
+/** Each change goes to the API; the snackbar shows the server's message (see store/apiFeedback). */
+function ServicesList() {
   const services = useAppSelector(s => s.services);
+  const [addService, a1] = useAddServiceMutation();
+  const [updateService, a2] = useUpdateServiceMutation();
+  const [deleteService] = useDeleteServiceMutation();
+  const [reorder, a3] = useReorderServicesMutation();
+  const [addType, a4] = useAddTypeMutation();
+  const [renameType, a5] = useRenameTypeMutation();
+  const [removeType] = useRemoveTypeMutation();
+  const [addLevel, a6] = useAddLevelMutation();
+  const [updateLevel, a7] = useUpdateLevelMutation();
+  const [removeLevel] = useRemoveLevelMutation();
+  const saving = [a1, a2, a3, a4, a5, a6, a7].some(m => m.isLoading);
+  /** Runs a change; the dialog closes only when the server saved it. */
+  const run = async (change: { unwrap: () => Promise<unknown> }, after?: () => void) => {
+    try {
+      await change.unwrap();
+      after?.();
+    } catch {
+      /* the snackbar already shows why */
+    }
+  };
+  const move = (id: string, by: -1 | 1) => {
+    const ids = services.map(s => s.id);
+    const i = ids.indexOf(id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    void run(reorder({ ids }));
+  };
   const [dialog, setDialog] = useState<Dialog>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [kind, setKind] = useState<DesignKind>('extra');
+  /** The photo in the dialog: a new upload, null (no photo of its own) or what it had. */
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoAtOpen, setPhotoAtOpen] = useState<string | null>(null);
 
   const open = (d: Exclude<Dialog, null>) => {
     setName(d.kind === 'service' ? (d.service?.name ?? '') : d.kind === 'sub' ? (d.name ?? '') : d.kind === 'level' ? (d.level?.name ?? '') : '');
     setDescription(d.kind === 'level' ? (d.level?.description ?? '') : '');
     setKind(d.kind === 'level' ? (d.level?.kind ?? 'extra') : 'extra');
+    const had = d.kind === 'service' ? (d.service?.image ?? null) : d.kind === 'sub' ? (d.image ?? null) : null;
+    setPhoto(had);
+    setPhotoAtOpen(had);
     setDialog(d);
   };
   const close = () => setDialog(null);
   const trimmed = name.trim();
-  const allIds = new Set(services.flatMap(s => [s.id, ...s.subServices.map(x => x.id)]));
+  /** Only a photo the admin uploaded can be removed (the panel's own picture isn't saved anywhere). */
+  const uploaded = (src: string | null | undefined) => !!src && /^https?:\/\//.test(src);
+  const photoChange = photo !== photoAtOpen ? { image: photo } : {};
 
   return (
     <>
@@ -80,12 +122,12 @@ export default function ServicesPage() {
               </Stack>
               <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
                 <FormControlLabel
-                  control={<Switch checked={s.active} onChange={(_, on) => { dispatch(updateService({ id: s.id, patch: { active: on } })); dispatch(notify({ message: `${s.name} ${on ? 'shown to' : 'hidden from'} customers`, severity: on ? 'success' : 'info' })); }} />}
+                  control={<Switch checked={s.active} disabled={a2.isLoading} onChange={(_, on) => void run(updateService({ id: s.id, active: on }))} />}
                   label={s.active ? 'Shown' : 'Hidden'}
                 />
-                <Tooltip title="Move up"><span><IconButton aria-label={`Move ${s.name} up`} disabled={i === 0} onClick={() => dispatch(moveService({ id: s.id, by: -1 }))}><ArrowUpwardRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
-                <Tooltip title="Move down"><span><IconButton aria-label={`Move ${s.name} down`} disabled={i === services.length - 1} onClick={() => dispatch(moveService({ id: s.id, by: 1 }))}><ArrowDownwardRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
-                <Tooltip title="Rename"><IconButton aria-label={`Rename ${s.name}`} onClick={() => open({ kind: 'service', service: s })}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
+                <Tooltip title="Move up"><span><IconButton aria-label={`Move ${s.name} up`} disabled={i === 0 || a3.isLoading} onClick={() => move(s.id, -1)}><ArrowUpwardRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
+                <Tooltip title="Move down"><span><IconButton aria-label={`Move ${s.name} down`} disabled={i === services.length - 1 || a3.isLoading} onClick={() => move(s.id, 1)}><ArrowDownwardRoundedIcon fontSize="small" /></IconButton></span></Tooltip>
+                <Tooltip title="Edit name and photo"><IconButton aria-label={`Edit ${s.name}`} onClick={() => open({ kind: 'service', service: s })}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
                 <Tooltip title="Delete"><IconButton aria-label={`Delete ${s.name}`} onClick={() => setDialog({ kind: 'delete', service: s })}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip>
               </Stack>
             </Stack>
@@ -98,8 +140,9 @@ export default function ServicesPage() {
                     <Chip
                       key={sub.id}
                       label={sub.name}
-                      onClick={() => open({ kind: 'sub', service: s, subId: sub.id, name: sub.name })}
-                      onDelete={() => { dispatch(removeSubService({ serviceId: s.id, subId: sub.id })); dispatch(notify({ message: `${sub.name} removed from ${s.name}`, severity: 'info' })); }}
+                      avatar={sub.image ? <Avatar src={photoSrc(sub.image)} alt="" /> : undefined}
+                      onClick={() => open({ kind: 'sub', service: s, subId: sub.id, name: sub.name, image: sub.image ?? null })}
+                      onDelete={() => void run(removeType({ serviceId: s.id, typeId: sub.id }))}
                     />
                   ))}
                   <Chip icon={<AddRoundedIcon />} label="Add type" variant="outlined" color="secondary" onClick={() => open({ kind: 'sub', service: s })} />
@@ -116,7 +159,7 @@ export default function ServicesPage() {
                       </Box>
                       <StatusChip tone={KIND_CHIP[l.kind][0]} label={KIND_CHIP[l.kind][1]} />
                       <IconButton size="small" aria-label={`Edit ${l.name}`} onClick={() => open({ kind: 'level', service: s, level: l })}><EditRoundedIcon fontSize="small" /></IconButton>
-                      <IconButton size="small" aria-label={`Remove ${l.name}`} onClick={() => { dispatch(removeDesignLevel({ serviceId: s.id, levelId: l.id })); dispatch(notify({ message: `${l.name} design removed from ${s.name}`, severity: 'info' })); }}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
+                      <IconButton size="small" aria-label={`Remove ${l.name}`} onClick={() => void run(removeLevel({ serviceId: s.id, levelId: l.id }))}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
                     </Stack>
                   ))}
                   <Box>
@@ -131,50 +174,46 @@ export default function ServicesPage() {
 
       <FormDialog
         open={dialog?.kind === 'service' || dialog?.kind === 'sub'}
-        title={dialog?.kind === 'service' ? (dialog.service ? 'Rename service' : 'Add service') : dialog?.kind === 'sub' ? (dialog.subId ? 'Rename type' : `Add a type to ${dialog.service.name}`) : ''}
+        title={dialog?.kind === 'service' ? (dialog.service ? 'Edit service' : 'Add service') : dialog?.kind === 'sub' ? (dialog.subId ? 'Edit type' : `Add a type to ${dialog.service.name}`) : ''}
         submitLabel="Save"
         maxWidth="xs"
-        submitDisabled={trimmed.length < 2}
+        submitDisabled={trimmed.length < 2 || saving}
         onClose={close}
         onSubmit={() => {
           if (dialog?.kind === 'service') {
-            if (dialog.service) {
-              dispatch(updateService({ id: dialog.service.id, patch: { name: trimmed } }));
-              dispatch(notify({ message: `Service renamed to ${trimmed}` }));
-            } else {
-              const id = allIds.has(slug(trimmed)) ? `${slug(trimmed)}-${services.length + 1}` : slug(trimmed);
-              dispatch(addService({ id, name: trimmed, subServices: [], designLevels: [], active: true, image: images.services.blouse }));
-              dispatch(notify({ message: `Service ${trimmed} added · boutiques can now set a price for it` }));
-            }
+            void run(dialog.service ? updateService({ id: dialog.service.id, name: trimmed, ...photoChange }) : addService({ name: trimmed, ...photoChange }), close);
           } else if (dialog?.kind === 'sub') {
-            if (dialog.subId) {
-              dispatch(updateSubService({ serviceId: dialog.service.id, subId: dialog.subId, name: trimmed }));
-              dispatch(notify({ message: `Type renamed to ${trimmed}` }));
-            } else {
-              const id = allIds.has(slug(trimmed)) ? `${slug(trimmed)}-${dialog.service.id}` : slug(trimmed);
-              dispatch(addSubService({ serviceId: dialog.service.id, sub: { id, name: trimmed } }));
-              dispatch(notify({ message: `${trimmed} added to ${dialog.service.name}` }));
-            }
+            const serviceId = dialog.service.id;
+            void run(dialog.subId ? renameType({ serviceId, typeId: dialog.subId, name: trimmed, ...photoChange }) : addType({ serviceId, name: trimmed, ...photoChange }), close);
           }
-          close();
         }}
       >
         <TextField label="Name" value={name} onChange={e => setName(e.target.value)} autoFocus helperText={dialog?.kind === 'sub' ? 'e.g. Anarkali Kurthi' : 'e.g. Blouse'} />
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>Photo</Typography>
+          <PhotoPicker
+            purpose="service-photo"
+            src={photo}
+            label={photo ? 'Change photo' : 'Upload photo'}
+            onChange={setPhoto}
+            onClear={uploaded(photo) ? () => setPhoto(null) : undefined}
+          />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            {dialog?.kind === 'sub' ? 'Customers see it when they pick this type. No photo: the service’s photo is shown.' : 'Customers see it on the booking screens. JPG, PNG or WebP, up to 8 MB.'}
+          </Typography>
+        </Box>
       </FormDialog>
 
       <FormDialog
         open={dialog?.kind === 'level'}
         title={dialog?.kind === 'level' ? (dialog.level ? 'Edit design level' : `Add a design level to ${dialog.service.name}`) : ''}
         submitLabel="Save"
-        submitDisabled={trimmed.length < 2}
+        submitDisabled={trimmed.length < 2 || saving}
         onClose={close}
         onSubmit={() => {
           if (dialog?.kind !== 'level') return;
-          const level: DesignLevel = { id: dialog.level?.id ?? (slug(trimmed) || `level-${dialog.service.designLevels.length + 1}`), name: trimmed, description: description.trim(), kind };
-          if (dialog.level) dispatch(updateDesignLevel({ serviceId: dialog.service.id, level }));
-          else dispatch(addDesignLevel({ serviceId: dialog.service.id, level }));
-          dispatch(notify({ message: `${dialog.service.name}: design level “${trimmed}” saved` }));
-          close();
+          const body = { serviceId: dialog.service.id, name: trimmed, description: description.trim(), kind };
+          void run(dialog.level ? updateLevel({ ...body, levelId: dialog.level.id }) : addLevel(body), close);
         }}
       >
         <TextField label="Name" value={name} onChange={e => setName(e.target.value)} autoFocus helperText="e.g. Heavy Design" />
@@ -193,8 +232,7 @@ export default function ServicesPage() {
         onClose={close}
         onConfirm={() => {
           if (dialog?.kind !== 'delete') return;
-          dispatch(removeService(dialog.service.id));
-          dispatch(notify({ message: `Service ${dialog.service.name} deleted`, severity: 'info' }));
+          void run(deleteService({ id: dialog.service.id, name: dialog.service.name }));
         }}
       />
     </>

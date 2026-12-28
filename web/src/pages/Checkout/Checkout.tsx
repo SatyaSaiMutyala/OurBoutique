@@ -17,7 +17,7 @@ import { brand, colors } from '../../theme/tokens';
  */
 export function Checkout() {
   const co = useCheckout();
-  const { items, count, total, mrpTotal, savings, addresses, addressId, setAddressId, methodId, setMethodId, pay } = co;
+  const { items, count, total, mrpTotal, savings, addresses, addressId, setAddressId, methodId, setMethodId, pay, paying } = co;
 
   if (co.placedId) return <Navigate to={paths.shopOrder(co.placedId)} replace />;
   if (!items.length) return <Navigate to={paths.cart} replace />;
@@ -137,7 +137,7 @@ export function Checkout() {
             </section>
             <PriceSummary mrpTotal={mrpTotal} total={total} count={count} totalLabel="To pay">
               <SavingsBanner savings={savings} />
-              <PillButton onClick={pay} size="lg" fullWidth icon="lock" shine>
+              <PillButton onClick={() => void pay()} disabled={paying} size="lg" fullWidth icon="lock" shine>
                 {`Pay ${rs(total)}`}
               </PillButton>
             </PriceSummary>

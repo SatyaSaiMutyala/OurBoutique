@@ -1,16 +1,18 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { StackActions } from '@react-navigation/native';
 import { FadeInUp, PopIn } from '../../components/animations';
 import { BrandCard, EmptyState, PillButton, SectionTitle } from '../../components/brand';
 import { AppText, GradientView, Icon } from '../../components/common';
+import { ConfirmSheet } from '../../components/feedback';
 import { AppHeader, Screen } from '../../components/layout';
 import { OrderLines, PriceDetails, SavingsBanner } from '../../components/shop';
 import { SHOP_ORDER_STEPS } from '../../contract';
-import { SHOP_DELIVERY_NOTE, type ShopOrder } from '../../data/shop';
+import { findProduct, SHOP_DELIVERY_NOTE, type ShopOrder } from '../../data/shop';
 import { useGoToTab } from '../../navigation/goToTab';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { itemsFor, useShop } from '../../store';
+import { useShop } from '../../store';
 import { brand, brandGradients, colors, createStyles } from '../../theme';
 import { rs } from '../../utils/money';
 
@@ -18,26 +20,31 @@ import { rs } from '../../utils/money';
 function Hero({ order }: { order: ShopOrder }) {
   const styles = useStyles();
   const delivered = order.status === 'delivered';
+  const cancelled = order.status === 'cancelled';
   return (
     <GradientView gradient={brandGradients.heroPink} style={styles.hero}>
       <PopIn>
         <GradientView gradient="button" style={styles.check}>
-          <Icon name="check" size={36} color="white" strokeWidth={2.8} />
+          <Icon name={cancelled ? 'close' : 'check'} size={36} color="white" strokeWidth={2.8} />
         </GradientView>
       </PopIn>
       <AppText family="serif" weight="bold" size={24} color={brand.heading} style={styles.heroTitle}>
-        {delivered ? 'Order delivered' : 'Order placed!'}
+        {delivered ? 'Order delivered' : cancelled ? 'Order cancelled' : 'Order placed!'}
       </AppText>
       <AppText size={15} weight="bold" color={brand.plum} letterSpacing={0.3}>
         #{order.id}
       </AppText>
       <AppText size={14} color={brand.textMuted} align="center" style={styles.heroPaid}>
-        Paid {rs(order.total)} with {order.paidWith}
+        {cancelled
+          ? order.refunded > 0
+            ? `${rs(order.refunded)} refunded to your ${order.paidWith} · it reaches you in 5–7 days`
+            : (order.cancelReason ?? 'This order was cancelled')
+          : `Paid ${rs(order.total)} with ${order.paidWith}`}
       </AppText>
       <View style={styles.heroPill}>
         <Icon name="truck" size={17} color="success" strokeWidth={2} />
         <AppText size={13.5} weight="semibold" color="success">
-          {delivered ? 'Delivered · easy 7-day returns' : SHOP_DELIVERY_NOTE}
+          {delivered ? 'Delivered · easy 7-day returns' : cancelled ? 'The pieces went back on sale' : SHOP_DELIVERY_NOTE}
         </AppText>
       </View>
     </GradientView>
@@ -49,7 +56,14 @@ function Timeline({ order }: { order: ShopOrder }) {
   const styles = useStyles();
   const at = SHOP_ORDER_STEPS.findIndex(x => x.status === order.status);
   const lastIndex = SHOP_ORDER_STEPS.length - 1;
-  const caption = (i: number) => (i === 0 ? order.placedOn : i <= at ? 'Done' : i === lastIndex ? 'Expected in 3–5 days' : 'Pending');
+  const caption = (i: number) => {
+    const on = order.stepOn[SHOP_ORDER_STEPS[i]!.status];
+    if (i <= at && on) return on;
+    if (i === 0) return order.placedOn;
+    if (i <= at) return 'Done';
+    if (order.status === 'cancelled') return 'Cancelled';
+    return i === lastIndex ? 'Expected in 3–5 days' : 'Pending';
+  };
   return (
     <BrandCard style={styles.timeline}>
       {SHOP_ORDER_STEPS.map((step, i) => {
@@ -79,7 +93,8 @@ function Timeline({ order }: { order: ShopOrder }) {
 export default function ShopOrderScreen({ navigation, route }: RootStackScreenProps<'ShopOrder'>) {
   const styles = useStyles();
   const goToTab = useGoToTab();
-  const { orders } = useShop();
+  const { orders, cancelOrder } = useShop();
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const order = orders.find(o => o.id === route.params.orderId);
   const toOrders = () => navigation.dispatch(StackActions.popTo(Routes.Orders, { tab: 'shop' }));
 
@@ -93,7 +108,13 @@ export default function ShopOrderScreen({ navigation, route }: RootStackScreenPr
     );
   }
 
-  const items = itemsFor(order.lines);
+  // What was bought; a piece opens its dress while it is still in the shop.
+  const items = order.lines.map(l => ({
+    product: { id: l.productId && findProduct(l.productId) ? l.productId : '', name: l.name, image: l.image },
+    size: l.size,
+    qty: l.qty,
+    lineTotal: l.price * l.qty,
+  }));
   const pieces = order.lines.reduce((sum, l) => sum + l.qty, 0);
   return (
     <Screen header={<AppHeader title={`#${order.id}`} subtitle={`Placed ${order.placedOn}`} onBack={toOrders} />} tabBar={Routes.Shop} contentStyle={styles.content}>
@@ -124,11 +145,27 @@ export default function ShopOrderScreen({ navigation, route }: RootStackScreenPr
           <PriceDetails mrpTotal={order.mrpTotal} total={order.total} count={pieces} title="Payment summary" totalLabel={`Paid · ${order.paidWith}`} />
           <SavingsBanner savings={order.mrpTotal - order.total} past />
         </FadeInUp>
+        {order.canCancel ? (
+          <PillButton title="Cancel order" variant="outline" icon={null} onPress={() => setConfirmCancel(true)} />
+        ) : null}
         <FadeInUp index={5} style={styles.actions}>
           <PillButton title="My Orders" variant="outline" icon={null} onPress={toOrders} style={styles.flex} />
           <PillButton title="Continue Shopping" paddingHorizontal={10} onPress={() => goToTab(Routes.Shop)} style={styles.wide} />
         </FadeInUp>
       </View>
+      <ConfirmSheet
+        visible={confirmCancel}
+        icon="bag"
+        title="Cancel this order?"
+        message={`The boutique hasn’t packed it yet. Your ${rs(order.total)} is refunded in full.`}
+        cancelLabel="Keep order"
+        confirmLabel="Yes, cancel"
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={() => {
+          setConfirmCancel(false);
+          cancelOrder(order.id).catch(() => undefined);
+        }}
+      />
     </Screen>
   );
 }

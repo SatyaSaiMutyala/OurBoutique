@@ -3,14 +3,14 @@ import { paths } from '../../constants/routes';
 import { PRODUCTS } from '../../data/shop';
 import { CustomStitchPromo, ProductGrid, ShopCategoryCards, ShopHero, ShopPerks, TopBoutiquesRow } from '../../features/shop';
 
-const TRENDING = PRODUCTS.slice(0, 4);
-/** The rest of the catalogue, newest first after the trending four. */
-const NEW_ARRIVALS = PRODUCTS.slice(4, 8);
 
 const section = { marginTop: 56 } as const;
 
 /** Desktop Shop Now home (web/design/mobile-v2/03-home-shop.png, website form). */
 export function Shop() {
+  // The shop's dresses as loaded (most popular first): the top four, then the next four.
+  const TRENDING = PRODUCTS.slice(0, 4);
+  const NEW_ARRIVALS = PRODUCTS.slice(4, 8);
   return (
     <div className="wrap" style={{ padding: '28px 24px 72px' }}>
       <ShopHero />

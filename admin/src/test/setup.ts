@@ -1,11 +1,28 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { fakeApiState, fakeFetch, resetFakeApi } from './fakeApi';
+import { fakeSockets, socketAnswers } from './fakeSocket';
+
+/* Live updates: a fake socket, no network (see fakeSocket.ts). */
+vi.mock('socket.io-client', () => import('./fakeSocket'));
 
 /* Pages are lazy-loaded chunks; give the first load of each page time. */
 configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => cleanup());
+
+/* The API: an in-memory copy (see fakeApi.ts), fresh for every test. Signed in unless a test logs out. */
+globalThis.fetch = fakeFetch as typeof fetch;
+beforeEach(() => {
+  fakeSockets.length = 0;
+  for (const k of Object.keys(socketAnswers)) delete socketAnswers[k];
+  resetFakeApi();
+  fakeApiState.down = false;
+  fakeApiState.signedInAs = 'ad-1';
+  fakeApiState.calls = [];
+  localStorage.setItem('msb-admin-session', JSON.stringify({ accessToken: 'test-access', refreshToken: 'test-refresh-token-0000000000' }));
+});
 
 /* jsdom gaps */
 window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;

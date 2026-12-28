@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { FadeIn, FadeInUp } from '../../components/animations';
 import { DateChip, DeliverySpeedOption, TimeSlotGrid, VisitAddressSheet } from '../../components/booking';
@@ -6,7 +6,7 @@ import { BrandStepper, PillButton, TAILOR_STEPS } from '../../components/brand';
 import { InfoBanner, Section } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
-import { BOOKING_IS_FREE_NOTE, deliverySpeeds, timeSlots, visitDates, visitMonth } from '../../data/booking';
+import { bookingIsFreeNote, deliverySpeeds, timeSlots, visitDates, visitMonth } from '../../data/booking';
 import { useResponsive } from '../../hooks/useResponsive';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -26,6 +26,9 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
   const { draft, summary, setVisitDate, setTimeSlot, setSpeed } = useBooking();
   const { addresses, selectedAddress, selectAddress, visitAddress } = useAccount();
   const [pickingAddress, setPickingAddress] = useState(false);
+  // The next two weeks from tomorrow, worked out when the step opens.
+  const days = useMemo(() => visitDates(), []);
+  const month = useMemo(() => visitMonth(), []);
 
   const onNext = () => {
     if (summary.count === 0) {
@@ -53,13 +56,13 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
 
       <Section
         title="Date"
-        actionLabel={visitMonth}
-        actionAccessibilityLabel={`Month: ${visitMonth}`}
-        onActionPress={() => showSnackbar({ message: 'Only December slots are open right now', type: 'info' })}
+        actionLabel={month}
+        actionAccessibilityLabel={`Month: ${month}`}
+        onActionPress={() => showSnackbar({ message: 'Home visits can be booked up to two weeks ahead', type: 'info' })}
         first
       >
         <View style={styles.dates} accessibilityRole="radiogroup">
-          {visitDates.slice(0, select(VISIBLE_DAYS)).map(d => (
+          {days.slice(0, select(VISIBLE_DAYS)).map(d => (
             <View key={d.id} style={styles.dateCell}>
               <DateChip weekday={d.weekday} day={d.day} caption={d.caption} selected={d.id === draft.visitDateId} onPress={() => setVisitDate(d.id)} />
             </View>
@@ -68,7 +71,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
       </Section>
 
       <Section title="Time slot" animateIndex={1}>
-        <TimeSlotGrid slots={timeSlots} selectedId={draft.timeSlotId} onSelect={setTimeSlot} columns={SLOT_COLUMNS} />
+        <TimeSlotGrid slots={timeSlots()} selectedId={draft.timeSlotId} onSelect={setTimeSlot} columns={SLOT_COLUMNS} />
       </Section>
 
       <Section title="Delivery speed" padded={false} animateIndex={2}>
@@ -82,7 +85,7 @@ export default function ScheduleVisitScreen({ navigation }: RootStackScreenProps
       </Section>
 
       <FadeInUp index={4}>
-        <InfoBanner tone="promo" icon="shieldCheck" message={BOOKING_IS_FREE_NOTE} style={styles.note} />
+        <InfoBanner tone="promo" icon="shieldCheck" message={bookingIsFreeNote()} style={styles.note} />
       </FadeInUp>
 
       <VisitAddressSheet

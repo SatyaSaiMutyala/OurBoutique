@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { FadeInUp } from '../../components/animations';
 import { EmptyState, PillButton, RadioCard, SectionTitle } from '../../components/brand';
 import { AppText, Icon, PressableScale } from '../../components/common';
-import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import { OrderLines, PriceDetails } from '../../components/shop';
 import { paymentMethods } from '../../data/payments';
@@ -20,7 +19,6 @@ import { rs } from '../../utils/money';
 export default function CheckoutScreen({ navigation, route }: RootStackScreenProps<'Checkout'>) {
   const styles = useStyles();
   const goToTab = useGoToTab();
-  const { showSnackbar } = useSnackbar();
   const { placeOrder } = useShop();
   const cart = useCart();
   const { addresses, selectedAddress } = useAccount();
@@ -34,6 +32,8 @@ export default function CheckoutScreen({ navigation, route }: RootStackScreenPro
   const address = addresses.find(a => a.id === pickedId) ?? selectedAddress;
   const [methodId, setMethodId] = useState(paymentMethods[0].id);
   const method = paymentMethods.find(m => m.id === methodId) ?? paymentMethods[0];
+  /** While the payment is going on (Pay waits). */
+  const [paying, setPaying] = useState(false);
 
   if (!items.length) {
     return (
@@ -45,9 +45,13 @@ export default function CheckoutScreen({ navigation, route }: RootStackScreenPro
     );
   }
 
-  const pay = () => {
-    const order = placeOrder(`${address.label} — ${addressLine(address)}`, method.label, lines);
-    if (!order) return showSnackbar({ message: buyNow ? 'This dress is no longer available' : 'Your bag is empty', type: 'error' });
+  /** The server prices the order and opens the checkout; once the payment is checked she sees the order. */
+  const pay = async () => {
+    if (paying) return;
+    setPaying(true);
+    const order = await placeOrder(address.id, method.label, lines);
+    setPaying(false);
+    if (!order) return;
     navigation.reset({
       index: 1,
       routes: [
@@ -55,7 +59,6 @@ export default function CheckoutScreen({ navigation, route }: RootStackScreenPro
         { name: Routes.ShopOrder, params: { orderId: order.id } },
       ],
     });
-    showSnackbar({ message: `Payment successful · Order #${order.id} placed`, type: 'success' });
   };
 
   return (
@@ -64,7 +67,7 @@ export default function CheckoutScreen({ navigation, route }: RootStackScreenPro
       header={<AppHeader title={buyNow ? 'Buy Now' : 'Checkout'} subtitle={`${count} item${count === 1 ? '' : 's'} · ${rs(total)}`} hideActions />}
       footer={
         <StickyFooter caption="To pay" value={rs(total)}>
-          <PillButton title={`Pay ${rs(total)}`} size="lg" fullWidth icon="lock" shine onPress={pay} />
+          <PillButton title={`Pay ${rs(total)}`} size="lg" fullWidth icon="lock" shine disabled={paying} onPress={pay} />
         </StickyFooter>
       }
     >

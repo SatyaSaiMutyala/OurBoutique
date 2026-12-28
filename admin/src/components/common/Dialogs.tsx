@@ -1,6 +1,7 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import type { FormEvent, ReactNode } from 'react';
+import { useCanEditHere } from '../../access/access';
 
 type ConfirmProps = {
   open: boolean;
@@ -21,6 +22,8 @@ const SHEET = { '& .MuiDialog-container': { alignItems: 'flex-end' }, '& .MuiDia
 
 export function ConfirmDialog({ open, title, message, confirmLabel, danger, onConfirm, onClose, children, confirmDisabled }: ConfirmProps) {
   const phone = usePhone();
+  // View only on this page: the dialog still shows, its button doesn't change anything.
+  const canEdit = useCanEditHere();
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" sx={phone ? SHEET : undefined}>
       <DialogTitle sx={{ fontWeight: 700 }}>{title}</DialogTitle>
@@ -35,13 +38,13 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger, onCo
         <Button
           variant="contained"
           color={danger ? 'error' : 'primary'}
-          disabled={confirmDisabled}
+          disabled={confirmDisabled || !canEdit}
           onClick={() => {
             onConfirm();
             onClose();
           }}
         >
-          {confirmLabel}
+          {canEdit ? confirmLabel : 'View only'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -61,9 +64,11 @@ type FormProps = {
 
 /** A form in a dialog. `onSubmit` runs on the button and on Enter; close it from `onSubmit` when valid. */
 export function FormDialog({ open, title, submitLabel, onSubmit, onClose, children, submitDisabled, maxWidth = 'sm' }: FormProps) {
+  const canEdit = useCanEditHere();
+  const blocked = submitDisabled || !canEdit;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!submitDisabled) onSubmit();
+    if (!blocked) onSubmit();
   };
   const phone = usePhone();
   return (
@@ -79,8 +84,8 @@ export function FormDialog({ open, title, submitLabel, onSubmit, onClose, childr
           <Button onClick={onClose} color="inherit">
             Cancel
           </Button>
-          <Button type="submit" variant="contained" disabled={submitDisabled}>
-            {submitLabel}
+          <Button type="submit" variant="contained" disabled={blocked}>
+            {canEdit ? submitLabel : 'View only'}
           </Button>
         </DialogActions>
       </form>

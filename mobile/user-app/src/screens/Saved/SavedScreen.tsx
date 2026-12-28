@@ -3,7 +3,7 @@ import { TailorRow } from '../../components/boutiques';
 import { EmptyState, PillButton, ProductCard } from '../../components/brand';
 import { AppText } from '../../components/common';
 import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
-import { boutiques as allBoutiques } from '../../data/boutiques';
+import { boutiques as allBoutiques, useBoutiqueCatalogue } from '../../data/boutiques';
 import { products as allProducts } from '../../data/shop';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -17,6 +17,7 @@ export default function SavedScreen({ navigation }: RootStackScreenProps<'Saved'
   const styles = useStyles();
   const { wishlist } = useShop();
   const { savedBoutiqueIds } = useAccount();
+  useBoutiqueCatalogue();
   const products = wishlist.flatMap(id => allProducts.find(p => p.id === id) ?? []);
   const boutiques = savedBoutiqueIds.flatMap(id => allBoutiques.find(b => b.id === id) ?? []);
   const subtitle = [plural(products.length, 'dress', 'dresses'), plural(boutiques.length, 'boutique', 'boutiques')].filter(Boolean).join(' · ');

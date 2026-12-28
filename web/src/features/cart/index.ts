@@ -1,3 +1,4 @@
+export { CancelShopOrderButton } from './components/CancelShopOrderButton';
 export { CartLineItem } from './components/CartLineItem';
 export { EmptyState } from './components/EmptyState';
 export { DeliveryStrip, PriceSummary, SavingsBanner } from './components/PriceSummary';

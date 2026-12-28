@@ -5,7 +5,6 @@ import { AppText, Avatar, Icon, Section } from '../../components/common';
 import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
 import { measurementRows, measurementSummary, profileMeasurements } from '../../contract';
 import { takenAtVisitLabel } from '../../data/account';
-import { currentUser } from '../../data/user';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useAccount, useOrders } from '../../store';
@@ -18,7 +17,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0].toLowerCase();
 function PersonAvatar({ person }: { person: string }) {
   const styles = useStyles();
   const { profile } = useAccount();
-  if (firstName(person) === firstName(profile.name)) return <Avatar source={currentUser.avatar} size={50} />;
+  if (firstName(person) === firstName(profile.name)) return <Avatar source={profile.avatar} size={50} />;
   return (
     <View style={styles.initial}>
       <AppText size={18} weight="bold" color={brand.plum}>

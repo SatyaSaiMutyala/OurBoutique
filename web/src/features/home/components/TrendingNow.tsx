@@ -4,10 +4,10 @@ import { paths } from '../../../constants/routes';
 import { PRODUCTS } from '../../../data/shop';
 
 /** The most-reviewed dresses of the shop. */
-const TRENDING = [...PRODUCTS].sort((a, b) => b.reviews - a.reviews).slice(0, 4);
 
 /** "Trending Now" — ready-made dresses from our boutiques (→ product pages, View All → /shop). */
 export function TrendingNow() {
+  const TRENDING = [...PRODUCTS].sort((a, b) => b.reviews - a.reviews).slice(0, 4);
   return (
     <section aria-labelledby="trending-title" style={{ marginTop: 56 }}>
       <SectionTitle id="trending-title" viewAllTo={paths.shopCategory('all')} subtitle="Ready-made dresses from our boutiques — free delivery.">

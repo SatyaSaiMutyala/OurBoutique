@@ -25,12 +25,14 @@ export function RescheduleVisitDialog({ order, open, onClose }: Props) {
 
   const unchanged = VISIT_DAYS[day]?.label === order.visit.date && VISIT_SLOTS[slot] === order.visit.time;
 
-  const save = () => {
+  const save = async () => {
     if (unchanged) return onClose();
-    if (!rescheduleVisit(order.id, day, slot)) {
-      showError(FULL_SLOTS.includes(slot) ? 'That slot is full — pick another time' : 'This visit can no longer be rescheduled');
+    if (FULL_SLOTS.includes(slot)) {
+      showError('That slot is full — pick another time');
       return;
     }
+    // A visit that can't be moved any more shows the server's sentence.
+    if (!(await rescheduleVisit(order.id, day, slot))) return;
     onClose();
     showSuccess(`Home visit moved to ${VISIT_DAYS[day].label} · ${VISIT_SLOTS[slot]}`);
   };

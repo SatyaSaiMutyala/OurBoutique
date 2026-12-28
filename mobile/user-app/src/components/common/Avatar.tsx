@@ -3,7 +3,8 @@ import { colors } from '../../theme';
 import { useResponsive } from '../../hooks/useResponsive';
 
 export type AvatarProps = {
-  source: ImageSourcePropType;
+  /** Empty until the customer has a photo: the pink circle shows. */
+  source?: ImageSourcePropType;
   /** Design size in px. */
   size?: number;
   /** Ring around the photo (e.g. rgba(255,255,255,0.7) on gradient headers). */

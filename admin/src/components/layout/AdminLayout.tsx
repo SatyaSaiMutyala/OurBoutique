@@ -4,12 +4,16 @@ import { AppBar, Avatar, Box, Drawer, IconButton, ListItemIcon, Menu, MenuItem, 
 import { useTheme } from '@mui/material/styles';
 import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { signOut } from '../../store/slices/ui';
+import { useAppSelector } from '../../store/hooks';
+import { useDressCountsQuery, useGetServicesQuery, useGetSettingsQuery, useMeQuery, useMoneySummaryQuery, useOpenOrdersQuery, usePendingBoutiquesQuery } from '../../api';
+import { useSignOut } from '../../api/useAuth';
+import { useLiveUpdates } from '../../live/useLiveUpdates';
+import { useAccess } from '../../access/access';
 import { colors, gradients, SIDEBAR_WIDTH } from '../../theme';
 import { initials } from '../../utils/format';
 import { PageLoader } from './PageLoader';
 import { GlobalSearch } from './GlobalSearch';
+import { NotificationBell } from './NotificationBell';
 import { Sidebar } from './Sidebar';
 
 export function AdminLayout() {
@@ -17,8 +21,21 @@ export function AdminLayout() {
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
-  const dispatch = useAppDispatch();
   const adminName = useAppSelector(s => s.ui.adminName);
+  const signOut = useSignOut();
+  // Loaded once when the panel opens (every page reads them); each save updates them. No polling.
+  useMeQuery();
+  useGetSettingsQuery();
+  useGetServicesQuery();
+  // The Boutiques, Tailoring orders, Dresses and Money badges: loaded once, refreshed when the admin changes one (no polling).
+  // Only for the modules this admin may open (the server refuses the rest).
+  const { loaded, can } = useAccess();
+  usePendingBoutiquesQuery(undefined, { skip: !loaded || !can('boutiques') });
+  useOpenOrdersQuery(undefined, { skip: !loaded || !can('orders') });
+  useMoneySummaryQuery(undefined, { skip: !loaded || !can('money') });
+  useDressCountsQuery(undefined, { skip: !loaded || !(can('dresses') || can('dressOrders')) });
+  // …and kept current as things happen: the server says what changed over a WebSocket.
+  useLiveUpdates();
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
@@ -41,6 +58,7 @@ export function AdminLayout() {
             )}
             <GlobalSearch />
             <Box sx={{ flex: { xs: 0, sm: 1 } }} />
+            <NotificationBell />
             <Box
               component="button"
               type="button"
@@ -73,7 +91,7 @@ export function AdminLayout() {
               <MenuItem
                 onClick={() => {
                   setMenu(null);
-                  dispatch(signOut());
+                  signOut();
                 }}
               >
                 <ListItemIcon>

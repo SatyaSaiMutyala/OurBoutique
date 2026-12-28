@@ -32,13 +32,16 @@ export function couponDiscount(coupon: Coupon | undefined, stitching: number): n
  * Estimate shown while booking (Blouse × 2 → ₹1,400 + ₹100 home visit = ₹1,500), design
  * charges included. Nothing is charged at booking — the tailor confirms the final bill at the
  * home visit (and prices a custom design); then the customer pays the advance, the rest at delivery.
+ * Her rewards balance comes off the stitching left after the coupon (a "Rewards" line).
  */
-export function quote(lines: CartLine[], speed: Speed, coupon?: Coupon): Quote {
+export function quote(lines: CartLine[], speed: Speed, coupon?: Coupon, rewardsBalance = 0): Quote {
   const stitching = lines.reduce((sum, l) => sum + l.qty * l.unit.total, 0);
   return quoteOrder({
     stitching,
     fastrack: speed === 'fastrack',
     couponDiscount: couponDiscount(coupon, stitching),
+    // Her rewards come off by themselves (what fits after the coupon), like the server does.
+    rewards: rewardsBalance,
     itemsLabel: cartLabel(lines) || 'Stitching',
   });
 }

@@ -28,6 +28,7 @@ const Product = lazy(() => import('../pages/Product').then(m => ({ default: m.Pr
 const Search = lazy(() => import('../pages/Search').then(m => ({ default: m.Search })));
 const Cart = lazy(() => import('../pages/Cart').then(m => ({ default: m.Cart })));
 const Checkout = lazy(() => import('../pages/Checkout').then(m => ({ default: m.Checkout })));
+const Notifications = lazy(() => import('../pages/Notifications').then(m => ({ default: m.Notifications })));
 const Saved = lazy(() => import('../pages/Saved').then(m => ({ default: m.Saved })));
 const ShopOrder = lazy(() => import('../pages/ShopOrder').then(m => ({ default: m.ShopOrder })));
 
@@ -53,6 +54,7 @@ const ProductScreen = lazy(() => import('../mobile/screens/ProductScreen').then(
 const CartScreen = lazy(() => import('../mobile/screens/CartScreen').then(m => ({ default: m.CartScreen })));
 const CheckoutScreen = lazy(() => import('../mobile/screens/CheckoutScreen').then(m => ({ default: m.CheckoutScreen })));
 const ShopOrderScreen = lazy(() => import('../mobile/screens/ShopOrderScreen').then(m => ({ default: m.ShopOrderScreen })));
+const NotificationsScreen = lazy(() => import('../mobile/screens/NotificationsScreen').then(m => ({ default: m.NotificationsScreen })));
 const SavedScreen = lazy(() => import('../mobile/screens/SavedScreen').then(m => ({ default: m.SavedScreen })));
 const SearchScreen = lazy(() => import('../mobile/screens/SearchScreen').then(m => ({ default: m.SearchScreen })));
 
@@ -90,6 +92,7 @@ export default function AppRoutes() {
           <Route path={ROUTES.TRACK_LATEST} element={<TrackLatest />} />
           <Route path={ROUTES.CHECKOUT} element={<Adaptive desktop={Checkout} mobile={CheckoutScreen} />} />
           <Route path={ROUTES.SHOP_ORDER} element={<Adaptive desktop={ShopOrder} mobile={ShopOrderScreen} />} />
+          <Route path={ROUTES.NOTIFICATIONS} element={<Adaptive desktop={Notifications} mobile={NotificationsScreen} />} />
           <Route path={ROUTES.ACCOUNT} element={<Adaptive desktop={Account} mobile={AccountScreen} />} />
           <Route path={ROUTES.ACCOUNT_SECTION} element={<Adaptive desktop={Account} mobile={AccountScreen} />} />
         </Route>

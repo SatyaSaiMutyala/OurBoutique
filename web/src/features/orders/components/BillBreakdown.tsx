@@ -44,6 +44,12 @@ export function BillBreakdown({ order, includeItemLine }: { order: Order; includ
           <b style={{ color: colors.success }}>−{formatINR(order.discount.amount)}</b>
         </div>
       )}
+      {!!order.rewards && (
+        <div style={row}>
+          <span style={{ color: colors.textBody }}>Rewards</span>
+          <b style={{ color: colors.success }}>−{formatINR(order.rewards)}</b>
+        </div>
+      )}
       <div style={{ ...row, fontSize: 18, paddingTop: 8, borderTop: `1px dashed ${brand.cardBorder}` }}>
         <b>Total</b>
         <b>{formatINR(orderTotal(order))}</b>

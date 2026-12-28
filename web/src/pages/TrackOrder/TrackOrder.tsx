@@ -17,6 +17,7 @@ import { OrderSummaryCard } from '../../features/orders/components/OrderSummaryC
 import { RescheduleVisitDialog } from '../../features/orders/components/RescheduleVisitDialog';
 import { StatusHero } from '../../features/orders/components/StatusHero';
 import { TailorCard } from '../../features/orders/components/TailorCard';
+import { LiveTripMap } from '../../features/trips/LiveTripMap';
 import { firstName } from '../../features/orders/utils/copy';
 import { orderCrumbs } from '../../features/orders/utils/crumbs';
 import { canReschedule, useOrders } from '../../store';
@@ -91,6 +92,9 @@ export function TrackOrder() {
         <GridContainer spacing={{ xs: 2.75, md: 3.75 }}>
           <GridItem size={{ xs: 12, md: 7, lg: 8 }} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '22px' }}>
             <StatusHero order={order} onChat={chat} />
+            {order.trip && !order.trip.endedAt && (
+              <LiveTripMap orderId={order.id} boutique={boutique?.name ?? 'Your tailor'} trip={order.trip} pin={order.pin ?? null} height={340} />
+            )}
             <OrderJourney order={order} />
             <OrderMeasurementsCard order={order} />
             {order.fabric && <FabricCard fabric={order.fabric} visitCode={order.visit.code} />}

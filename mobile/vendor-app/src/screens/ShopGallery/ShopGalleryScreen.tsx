@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { AppText, Button, InfoBanner } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
@@ -17,13 +18,20 @@ export default function ShopGalleryScreen(_props: RootStackScreenProps<'ShopGall
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { gallery, addGalleryPhotos } = usePartner();
+  const [uploading, setUploading] = useState(false);
 
   const add = async () => {
-    const { uris, error } = await pickPhotos(MAX_PER_PICK);
+    if (uploading) return;
+    const { photos, error } = await pickPhotos(MAX_PER_PICK);
     if (error) return showSnackbar({ message: error, type: 'error' });
-    if (!uris.length) return;
-    addGalleryPhotos(uris);
-    showSnackbar({ message: uris.length === 1 ? 'Photo added to your gallery' : `${uris.length} photos added to your gallery`, type: 'success' });
+    if (!photos.length) return;
+    setUploading(true);
+    const { added, error: failed } = await addGalleryPhotos(photos);
+    setUploading(false);
+    const addedText = added === 1 ? 'Photo added to your gallery' : `${added} photos added to your gallery`;
+    // Some may have gone up before one failed: say both.
+    if (failed) return showSnackbar({ message: added ? `${addedText} · ${failed}` : failed, type: 'error' });
+    showSnackbar({ message: addedText, type: 'success' });
   };
 
   return (
@@ -31,7 +39,7 @@ export default function ShopGalleryScreen(_props: RootStackScreenProps<'ShopGall
       header={<GradientHeader title="Shop gallery" subtitle={`${gallery.length} photos · visible to customers`} />}
       footer={
         <StickyFooter>
-          <Button title="Add photos" variant="outline" iconLeft="image" onPress={add} />
+          <Button title="Add photos" variant="outline" iconLeft="image" onPress={add} loading={uploading} />
         </StickyFooter>
       }
     >

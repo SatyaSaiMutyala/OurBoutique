@@ -1,5 +1,7 @@
-import type { OrderStatus } from '../../contract';
-import type { BoutiqueStatus, DressOrderStatus, DressStatus, KycStatus, WithdrawalStatus } from '../../types/models';
+import { DEPOSIT_STATUS_LABELS, type DepositStatus, type OrderStatus } from '../../contract';
+import type { DressOrderStatus, DressStatus } from '../../contract';
+import type { BoutiqueStatus, KycStatus } from '../../types/models';
+import type { WithdrawalStatus } from '../../contract';
 import { DRESS_STATUS_LABEL, ORDER_STATUS_LABEL } from '../../utils/orders';
 import { StatusChip, type Tone } from './StatusChip';
 
@@ -19,7 +21,7 @@ const ORDER_TONE: Record<OrderStatus, Tone> = {
 };
 export const OrderStatusChip = ({ status }: { status: OrderStatus }) => <StatusChip label={ORDER_STATUS_LABEL[status]} tone={ORDER_TONE[status]} />;
 
-const DRESS_ORDER_TONE: Record<DressOrderStatus, Tone> = { placed: 'amber', packed: 'blue', shipped: 'orange', delivered: 'green', cancelled: 'grey' };
+const DRESS_ORDER_TONE: Record<DressOrderStatus, Tone> = { unpaid: 'grey', placed: 'amber', packed: 'blue', shipped: 'orange', delivered: 'green', cancelled: 'grey' };
 export const DressOrderStatusChip = ({ status }: { status: DressOrderStatus }) => <StatusChip label={DRESS_STATUS_LABEL[status]} tone={DRESS_ORDER_TONE[status]} />;
 
 const BOUTIQUE: Record<BoutiqueStatus, [string, Tone]> = {
@@ -29,6 +31,9 @@ const BOUTIQUE: Record<BoutiqueStatus, [string, Tone]> = {
   blocked: ['Blocked', 'red'],
 };
 export const BoutiqueStatusChip = ({ status }: { status: BoutiqueStatus }) => <StatusChip label={BOUTIQUE[status][0]} tone={BOUTIQUE[status][1]} />;
+
+const DEPOSIT_TONE: Record<DepositStatus, Tone> = { notDue: 'grey', due: 'amber', paid: 'green', waived: 'blue', refunded: 'violet' };
+export const DepositChip = ({ status }: { status: DepositStatus }) => <StatusChip label={DEPOSIT_STATUS_LABELS[status]} tone={DEPOSIT_TONE[status]} />;
 
 const DRESS: Record<DressStatus, [string, Tone]> = {
   live: ['Live', 'green'],

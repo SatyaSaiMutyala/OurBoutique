@@ -1,40 +1,72 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import SplashScreen from '../screens/Splash';
-import LoginScreen from '../screens/Login';
-import VerifyOtpScreen from '../screens/VerifyOtp';
-import SetLocationScreen from '../screens/SetLocation';
-import BoutiqueDetailScreen from '../screens/BoutiqueDetail';
-import ChooseDesignScreen from '../screens/ChooseDesign';
-import ScheduleVisitScreen from '../screens/ScheduleVisit';
-import ReviewBookingScreen from '../screens/ReviewBooking';
-import PaymentScreen from '../screens/Payment';
-import BookingConfirmedScreen from '../screens/BookingConfirmed';
-import TrackOrderScreen from '../screens/TrackOrder';
-import ConfirmDeliveryScreen from '../screens/ConfirmDelivery';
-import DeliveredRateScreen from '../screens/DeliveredRate';
-import MyMeasurementsScreen from '../screens/MyMeasurements';
-import AddressesScreen from '../screens/Addresses';
-import EditProfileScreen from '../screens/EditProfile';
-import PaymentMethodsScreen from '../screens/PaymentMethods';
-import HelpScreen from '../screens/Help';
-import OrdersScreen from '../screens/Orders';
-import RewardsScreen from '../screens/Rewards';
-import SearchScreen from '../screens/Search';
-import SavedScreen from '../screens/Saved';
-import ShopCategoryScreen from '../screens/ShopCategory';
-import ProductScreen from '../screens/Product';
-import CartScreen from '../screens/Cart';
-import CheckoutScreen from '../screens/Checkout';
-import ShopOrderScreen from '../screens/ShopOrder';
+import { loadSession } from '../services/api/session';
+import SplashScreenBase from '../screens/Splash';
+import LoginScreenBase from '../screens/Login';
+import VerifyOtpScreenBase from '../screens/VerifyOtp';
+import SetLocationScreenBase from '../screens/SetLocation';
+import BoutiqueDetailScreenBase from '../screens/BoutiqueDetail';
+import ChooseDesignScreenBase from '../screens/ChooseDesign';
+import ScheduleVisitScreenBase from '../screens/ScheduleVisit';
+import ReviewBookingScreenBase from '../screens/ReviewBooking';
+import PaymentScreenBase from '../screens/Payment';
+import BookingConfirmedScreenBase from '../screens/BookingConfirmed';
+import TrackOrderScreenBase from '../screens/TrackOrder';
+import ConfirmDeliveryScreenBase from '../screens/ConfirmDelivery';
+import DeliveredRateScreenBase from '../screens/DeliveredRate';
+import MyMeasurementsScreenBase from '../screens/MyMeasurements';
+import AddressesScreenBase from '../screens/Addresses';
+import EditProfileScreenBase from '../screens/EditProfile';
+import PaymentMethodsScreenBase from '../screens/PaymentMethods';
+import HelpScreenBase from '../screens/Help';
+import OrdersScreenBase from '../screens/Orders';
+import RewardsScreenBase from '../screens/Rewards';
+import SearchScreenBase from '../screens/Search';
+import SavedScreenBase from '../screens/Saved';
+import ShopCategoryScreenBase from '../screens/ShopCategory';
+import ProductScreenBase from '../screens/Product';
+import CartScreenBase from '../screens/Cart';
+import CheckoutScreenBase from '../screens/Checkout';
+import ShopOrderScreenBase from '../screens/ShopOrder';
 import { MainTabs } from './MainTabs';
+import { live } from '../services/config/liveConfig';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
 
+/* Every screen re-renders (keeping its state) when the admin's settings or services change. */
+const SplashScreen = live(SplashScreenBase);
+const LoginScreen = live(LoginScreenBase);
+const VerifyOtpScreen = live(VerifyOtpScreenBase);
+const SetLocationScreen = live(SetLocationScreenBase);
+const BoutiqueDetailScreen = live(BoutiqueDetailScreenBase);
+const ChooseDesignScreen = live(ChooseDesignScreenBase);
+const ScheduleVisitScreen = live(ScheduleVisitScreenBase);
+const ReviewBookingScreen = live(ReviewBookingScreenBase);
+const PaymentScreen = live(PaymentScreenBase);
+const BookingConfirmedScreen = live(BookingConfirmedScreenBase);
+const TrackOrderScreen = live(TrackOrderScreenBase);
+const ConfirmDeliveryScreen = live(ConfirmDeliveryScreenBase);
+const DeliveredRateScreen = live(DeliveredRateScreenBase);
+const MyMeasurementsScreen = live(MyMeasurementsScreenBase);
+const AddressesScreen = live(AddressesScreenBase);
+const EditProfileScreen = live(EditProfileScreenBase);
+const PaymentMethodsScreen = live(PaymentMethodsScreenBase);
+const HelpScreen = live(HelpScreenBase);
+const OrdersScreen = live(OrdersScreenBase);
+const RewardsScreen = live(RewardsScreenBase);
+const SearchScreen = live(SearchScreenBase);
+const SavedScreen = live(SavedScreenBase);
+const ShopCategoryScreen = live(ShopCategoryScreenBase);
+const ProductScreen = live(ProductScreenBase);
+const CartScreen = live(CartScreenBase);
+const CheckoutScreen = live(CheckoutScreenBase);
+const ShopOrderScreen = live(ShopOrderScreenBase);
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** Logged in (login restored from secure storage) → Home; otherwise the splash and login. */
 export function RootNavigator() {
   return (
-    <Stack.Navigator initialRouteName={Routes.Splash} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+    <Stack.Navigator initialRouteName={loadSession() ? Routes.MainTabs : Routes.Splash} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {/* Onboarding */}
       <Stack.Screen name={Routes.Splash} component={SplashScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name={Routes.Login} component={LoginScreen} />

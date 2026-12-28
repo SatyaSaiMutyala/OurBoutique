@@ -20,6 +20,7 @@ import { DeliveredItemCard } from './components/DeliveredItemCard';
 import { DeliveryChecklist } from './components/DeliveryChecklist';
 import { RatingCard } from './components/RatingCard';
 import { ScratchCardBanner } from './components/ScratchCardBanner';
+import { scratchUpTo } from '../../../data/rewards';
 import { SuccessHero } from './components/SuccessHero';
 
 const DELIVERY_CHECKLIST = ['All items received', 'Fit checked at home', 'Fabric leftovers returned'] as const;
@@ -94,7 +95,7 @@ function ConfirmStep({ order, onConfirmed }: { order: Order; onConfirmed: () => 
 /** Step 2: success card + rating; submitting confirms delivery with the rating. */
 function RateStep({ order }: { order: Order }) {
   const navigate = useNavigate();
-  const { showError, showInfo, showSuccess } = useSnackbar();
+  const { showInfo, showSuccess } = useSnackbar();
   const { confirmDelivery } = useOrders();
   const [rating, setRating] = useState(order.rating ?? RATING_DEFAULTS.rating);
   const [tags, setTags] = useState<number[]>(RATING_DEFAULTS.tags);
@@ -102,16 +103,14 @@ function RateStep({ order }: { order: Order }) {
 
   const toggleTag = (i: number) => setTags(prev => (prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]));
 
-  const submit = () => {
+  const submit = async () => {
     if (!rating) {
       showInfo('Tap a star to rate your experience');
       return;
     }
     const review = [...tags].sort((a, b) => a - b).map(i => RATING_TAGS[i]).join(', ');
-    if (!confirmDelivery(order.id, rating, review || undefined)) {
-      showError(`#${order.id} isn’t out for delivery yet`);
-      return;
-    }
+    // Not out for delivery yet, or the balance is still due: the server says so.
+    if (!(await confirmDelivery(order.id, rating, review || undefined))) return;
     navigate(paths.account('orders'), { replace: true });
     showSuccess(`Thanks for rating ${boutique}!`);
   };
@@ -122,7 +121,7 @@ function RateStep({ order }: { order: Order }) {
       header={<AppHeader title="Order delivered" subtitle={`Order #${order.id} · ${order.item}`} backTo={paths.track(order.id)} />}
       footer={
         <StickyFooter>
-          <PillButton onClick={submit} fullWidth size="lg" icon="star">
+          <PillButton onClick={() => void submit()} fullWidth size="lg" icon="star">
             Submit Rating
           </PillButton>
         </StickyFooter>
@@ -148,7 +147,7 @@ function RateStep({ order }: { order: Order }) {
         />
       </div>
       <div className={fadeUp(5)} style={{ marginTop: 14 }}>
-        <ScratchCardBanner title="You won a scratch card!" subtitle="Rate to unlock it" to={paths.account('rewards')} />
+        <ScratchCardBanner title="Win a scratch card!" subtitle={`Rate to unlock up to ${scratchUpTo()}`} to={paths.account('rewards')} />
       </div>
     </AppScreen>
   );

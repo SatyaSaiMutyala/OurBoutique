@@ -5,7 +5,8 @@ import { app } from '../../../theme';
 import { fadeInUp } from './anim';
 
 /** Our 3 best-rated partner boutiques. */
-const TOP = [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
+/** Read at render: the boutiques come from the API. */
+const topBoutiques = () => [...boutiques].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
 /** "Top Boutiques" + View All: logo · name · rating · area · "Explore Store →" (design 01/03). */
 export function TopBoutiques() {
@@ -15,7 +16,7 @@ export function TopBoutiques() {
         Top Boutiques
       </SectionTitle>
       <ul aria-label="Top boutiques" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {TOP.map((b, i) => (
+        {topBoutiques().map((b, i) => (
           <li
             key={b.id}
             className={fadeInUp(i + 1)}

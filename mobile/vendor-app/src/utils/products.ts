@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
-import { PRODUCT_LIMITS, type ShopCategoryId, type ShopOrderStatus, type Size } from '../contract';
+import { PRODUCT_LIMITS, type ShopCategoryId, type Size } from '../contract';
 import { customerPriceOf } from '../data/products';
-import type { VendorProduct } from '../types/models';
+import type { ProductOrder, ProductOrderStatus, VendorProduct } from '../types/models';
 import { formatINR } from './format';
 
 /** What the partner has typed so far (numbers stay text while editing). */
@@ -17,7 +17,7 @@ export type ProductDraft = {
   description: string;
 };
 
-export type ProductDetails = Omit<VendorProduct, 'id' | 'live'>;
+export type ProductDetails = Omit<VendorProduct, 'id' | 'live' | 'approval' | 'rejectReason' | 'photoRefs'>;
 
 export const emptyDraft: ProductDraft = {
   photos: [],
@@ -84,15 +84,30 @@ export function parseDraft(d: ProductDraft): { product: ProductDetails } | { err
   };
 }
 
-/** What customers see in "Shop Now". */
-export type ProductState = 'live' | 'soldOut' | 'hidden';
-export const productState = (p: Pick<VendorProduct, 'live' | 'stock'>): ProductState =>
-  !p.live ? 'hidden' : p.stock === 0 ? 'soldOut' : 'live';
+/** What customers see in "Shop Now" (pending / rejected: our team hasn't approved it). */
+export type ProductState = 'live' | 'soldOut' | 'hidden' | 'pending' | 'rejected';
+export const productState = (p: Pick<VendorProduct, 'live' | 'stock'> & Partial<Pick<VendorProduct, 'approval'>>): ProductState =>
+  p.approval === 'pending' ? 'pending' : p.approval === 'rejected' ? 'rejected' : !p.live ? 'hidden' : p.stock === 0 ? 'soldOut' : 'live';
 
 /** Partner-side wording of a dress order's status. */
-export const PRODUCT_ORDER_LABELS: Record<ShopOrderStatus, string> = {
+export const PRODUCT_ORDER_LABELS: Record<ProductOrderStatus, string> = {
   placed: 'Pack now',
   packed: 'Pickup requested',
   shipped: 'On the way',
   delivered: 'Delivered',
+  cancelled: 'Cancelled',
 };
+
+/** Waiting for this boutique to pack its pieces. */
+export const toPack = (o: Pick<ProductOrder, 'status' | 'packed'>) => o.status === 'placed' && !o.packed;
+
+/** The label of an order in the list: "Packed · waiting for the other boutique" when only your part is done. */
+export const productOrderLabel = (o: Pick<ProductOrder, 'status' | 'packed'>) =>
+  o.status === 'placed' && o.packed ? 'Packed' : PRODUCT_ORDER_LABELS[o.status];
+
+/** "Pink Embroidered Kurti" or "Pink Embroidered Kurti + 1 more". */
+export const productOrderTitle = (o: Pick<ProductOrder, 'lines'>) =>
+  o.lines.length > 1 ? `${o.lines[0]!.productName} + ${o.lines.length - 1} more` : (o.lines[0]?.productName ?? 'Dress');
+
+/** Pieces in the order (all sizes). */
+export const productOrderPieces = (o: Pick<ProductOrder, 'lines'>) => o.lines.reduce((n, l) => n + l.qty, 0);

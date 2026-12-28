@@ -5,6 +5,8 @@ import { Pill } from '../../components/work';
 import { Screen } from '../../components/layout';
 import { useSnackbar } from '../../components/feedback';
 import { StoreMenuRow } from '../../components/store';
+import { DepositNotice } from '../../components/orders';
+import { ResponsiveContainer } from '../../components/layout';
 import { useOrders, usePartner, useProducts } from '../../store';
 import { callPartnerSupport } from '../../utils/support';
 import { partner } from '../../data/partner';
@@ -44,9 +46,10 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   // Accepted visits still to do today (requests aren't confirmed yet).
   const visitsToday = schedule.filter(i => i.kind === 'visit' && i.order.stage === 'accepted').length;
 
-  const toggleOnline = () => {
+  const toggleOnline = async () => {
     const next = !online;
-    setOnline(next);
+    const saved = await setOnline(next);
+    if (!saved.ok) return showSnackbar({ message: saved.message, type: 'error' });
     showSnackbar({
       message: next ? 'You’re online · accepting new orders' : 'You’re offline · new orders are paused',
       type: 'info',
@@ -93,6 +96,10 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
           onPress={() => navigation.navigate(Routes.IncomingOrder, { orderId: firstRequest.id })}
         />
       ) : null}
+
+      <ResponsiveContainer>
+        <DepositNotice style={styles.deposit} />
+      </ResponsiveContainer>
 
       <ManageGrid tiles={tiles} />
 
@@ -159,4 +166,5 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
 
 const useStyles = createStyles(({ s }) => ({
   empty: { paddingHorizontal: s(16), paddingVertical: s(14) },
+  deposit: { marginHorizontal: s(16), marginTop: s(14) },
 }));

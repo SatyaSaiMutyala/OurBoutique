@@ -13,17 +13,17 @@ import type { Order } from '../../../types/models';
  */
 export function CancelBookingButton({ order }: { order: Order }) {
   const { cancelOrder } = useOrders();
-  const { showError, showSuccess } = useSnackbar();
+  const { showSuccess } = useSnackbar();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const textId = useId();
 
   if (!canCustomerCancel(order.status)) return null;
 
-  const confirm = () => {
+  const confirm = async () => {
     setOpen(false);
-    if (cancelOrder(order.id)) showSuccess('Booking cancelled');
-    else showError('This booking can no longer be cancelled — the tailor has already taken measurements.');
+    // A refusal (the tailor has already measured) shows the server's sentence.
+    if (await cancelOrder(order.id)) showSuccess('Booking cancelled');
   };
 
   return (

@@ -7,7 +7,8 @@ import type { Product } from '../../../../data/shop';
 import type { Boutique } from '../../../../types/models';
 import { formatCount } from '../../../../utils/format';
 import { AppText } from '../../../components';
-import { ProductCard, RatingLine, TagChip } from '../../../components/brand';
+import { PillButton, ProductCard, RatingLine, TagChip } from '../../../components/brand';
+import { useBoutiqueReviews } from '../../../../features/boutiques/hooks/useBoutiqueReviews';
 import { app } from '../../../theme';
 
 const CARD = {
@@ -19,10 +20,16 @@ const CARD = {
 
 /** Reviews tab — rating summary + review cards. */
 export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
+  const { reviews, loading, failed, rating = b.rating, label = b.reviewsLabel, hasMore, loadingMore, loadMore } = useBoutiqueReviews(b.id);
   return (
     <div style={{ padding: `14px ${app.brand.gutter}px`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <RatingLine rating={b.rating} reviews={b.reviewsLabel} />
-      {b.reviews.map((r, i) => (
+      <RatingLine rating={rating} reviews={label} />
+      {!reviews.length && (
+        <AppText size={13.5} color={app.brand.textMuted}>
+          {loading ? 'Loading reviews…' : failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet.'}
+        </AppText>
+      )}
+      {reviews.map((r, i) => (
         <article key={r.id} className={`fu d${i + 1}`} style={{ ...CARD, padding: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <img src={r.avatar} alt="" style={{ width: 38, height: 38, borderRadius: 19, objectFit: 'cover', display: 'block' }} />
@@ -42,6 +49,11 @@ export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
           </AppText>
         </article>
       ))}
+      {hasMore && (
+        <PillButton variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Loading…' : 'Show more reviews'}
+        </PillButton>
+      )}
     </div>
   );
 }

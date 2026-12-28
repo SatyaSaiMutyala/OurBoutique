@@ -8,12 +8,13 @@ import { Routes } from '../../navigation/routes';
 import type { MainTabScreenProps } from '../../navigation/types';
 import { brand, createStyles } from '../../theme';
 
-const TRENDING = products.slice(0, 4);
 
 /** Shop Now tab: hero · actions · Shop by Category · custom promo · Trending Now · top boutiques. */
 export default function ShopScreen({ navigation }: MainTabScreenProps<'Shop'>) {
   const styles = useStyles();
   const openCategory = (categoryId: string) => navigation.navigate(Routes.ShopCategory, { categoryId });
+  // The shop's dresses as loaded (most popular first).
+  const TRENDING = products.slice(0, 4);
   return (
     <Screen header={<AppHeader transparent />} scrollHeader contentStyle={styles.content}>
       <HeroCard ctaLabel="Explore Now" onPress={() => openCategory('all')} />

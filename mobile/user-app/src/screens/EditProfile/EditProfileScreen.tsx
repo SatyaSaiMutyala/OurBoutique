@@ -4,7 +4,6 @@ import { PillButton } from '../../components/brand';
 import { AppText, Avatar, Icon, Section, TextField } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
-import { currentUser } from '../../data/user';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useAccount } from '../../store';
 import { brand, createStyles } from '../../theme';
@@ -20,7 +19,10 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
     if (!name.trim()) {
       showSnackbar({ message: 'Please enter your name', type: 'error' });
       return;
@@ -29,7 +31,10 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
       showSnackbar({ message: 'Please enter a valid email address', type: 'error' });
       return;
     }
-    updateProfile({ name: name.trim(), email: email.trim() });
+    setSaving(true);
+    const saved = await updateProfile({ name: name.trim(), email: email.trim() });
+    setSaving(false);
+    if (!saved) return;
     showSnackbar({ message: 'Profile updated', type: 'success' });
     navigation.goBack();
   };
@@ -46,7 +51,7 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
     >
       <Section variant="page" first contentStyle={styles.form}>
         <View style={styles.avatar}>
-          <Avatar source={currentUser.avatar} size={84} borderColor={brand.pinkCard} borderWidth={3} />
+          <Avatar source={profile.avatar} size={84} borderColor={brand.pinkCard} borderWidth={3} />
         </View>
         <TextField
           label="Full name"

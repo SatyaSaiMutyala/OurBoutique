@@ -4,9 +4,11 @@ export const Routes = {
   Splash: 'Splash',
   Login: 'Login',
   VerifyOtp: 'VerifyOtp',
+  BusinessDetails: 'BusinessDetails',
   Onboarding: 'Onboarding',
   KycDocuments: 'KycDocuments',
   PricesBank: 'PricesBank',
+  BankAccount: 'BankAccount',
   Approved: 'Approved',
   // Tabs
   MainTabs: 'MainTabs',
@@ -23,6 +25,8 @@ export const Routes = {
   UpdateStage: 'UpdateStage',
   DeliveryHandover: 'DeliveryHandover',
   OrderDelivered: 'OrderDelivered',
+  /** The live trip to the customer: the visit, or the delivery the boutique makes itself. */
+  Trip: 'Trip',
   // Store & profile
   ShopGallery: 'ShopGallery',
   Reviews: 'Reviews',

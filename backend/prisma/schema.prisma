@@ -1,0 +1,1185 @@
+// OurBoutique database — Phase 0 (accounts, login, devices, notifications, uploads, activity log)
+// Phase 1 (platform settings, services, types and design levels), Phase 2 (customer profile,
+// addresses, saved boutiques) and Phase 3 (boutiques, their prices, gallery, free bookings, deposit).
+// Later phases add orders, payments, wallets and dresses.
+// Local: MySQL on this Mac. Production: MySQL 8 on the AWS server. Same schema.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+/// Who an account belongs to. Used by sessions, devices, notifications, uploads and the activity log.
+enum ActorType {
+  customer
+  partner
+  admin
+}
+
+/// Which app asked for an OTP.
+enum OtpApp {
+  customer
+  partner
+}
+
+enum CustomerStatus {
+  active
+  blocked
+}
+
+/// pending = signed up, waiting for admin approval · active · rejected · blocked
+enum PartnerStatus {
+  pending
+  active
+  rejected
+  blocked
+}
+
+/// Same names as the admin panel: superAdmin · manager · support
+enum AdminRole {
+  superAdmin
+  manager
+  support
+}
+
+enum DevicePlatform {
+  ios
+  android
+  web
+}
+
+model Customer {
+  id             String         @id @default(cuid())
+  /// +91XXXXXXXXXX
+  phone          String         @unique @db.VarChar(16)
+  name           String?        @db.VarChar(80)
+  email          String?        @db.VarChar(120)
+  /// Where she lives (shown in the admin panel and on her account). Her visit addresses are in customer_addresses.
+  area           String?        @db.VarChar(80)
+  city           String?        @db.VarChar(60)
+  /// "PRIYA100": a friend types it on her first booking (referral reward, Phase 9).
+  referralCode   String?        @unique @db.VarChar(16)
+  /// Rewards that come off her next booking (scratch cards, referrals) — the sum of reward_entries.
+  rewardsBalance Int            @default(0)
+  status         CustomerStatus @default(active)
+  /// Her "Notifications" switch (app): off = no push; the in-app list still fills.
+  pushOn         Boolean        @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  addresses      CustomerAddress[]
+  savedBoutiques SavedBoutique[]
+  orders         Order[]
+  dressOrders    DressOrder[]
+  scratchCards   ScratchCard[]
+  rewardEntries  RewardEntry[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("customers")
+}
+
+enum AddressLabel {
+  Home
+  Work
+  Other
+}
+
+/// A saved address the tailor visits (Account → Addresses). One of them is the default.
+model CustomerAddress {
+  id         String       @id @default(cuid())
+  customerId String
+  label      AddressLabel @default(Home)
+  /// "Flat 302" (optional)
+  flat       String?      @db.VarChar(80)
+  line1      String       @db.VarChar(200)
+  area       String       @db.VarChar(80)
+  city       String       @db.VarChar(60)
+  pincode    String       @db.Char(6)
+  /// Her pin on the map (Google). The boutique's trip ends within 200 m of it.
+  latitude   Float?
+  longitude  Float?
+  isDefault  Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
+
+/// A boutique the customer hearted.
+model SavedBoutique {
+  customerId String
+  boutiqueId String   @db.VarChar(40)
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  boutique Boutique @relation(fields: [boutiqueId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, boutiqueId])
+  @@index([customerId, createdAt])
+  @@map("saved_boutiques")
+}
+
+/// A boutique owner's login (the partner app). Its status is the boutique's: pending → active (approved) · rejected · blocked.
+model PartnerAccount {
+  id          String        @id @default(cuid())
+  phone       String        @unique @db.VarChar(16)
+  name        String?       @db.VarChar(80)
+  status      PartnerStatus @default(pending)
+  lastLoginAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  boutique Boutique?
+
+  @@index([status])
+  @@map("partner_accounts")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  name         String    @db.VarChar(80)
+  email        String    @unique @db.VarChar(120)
+  passwordHash String    @db.VarChar(100)
+  role         AdminRole @default(support)
+  /// Module access where it differs from the role's template ({ "money": "edit", "orders": "view" });
+  /// null = the template. See contract/adminAccess.ts.
+  access       Json?
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  /// Wrong passwords in a row; at ADMIN_LOGIN_MAX_FAILS the account waits until `lockedUntil`.
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admin_users")
+}
+
+/// One OTP sent to a phone. The code is stored hashed; it expires and allows a few attempts.
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String    @db.VarChar(16)
+  app        OtpApp
+  codeHash   String    @db.VarChar(100)
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, app, createdAt])
+  @@map("otp_codes")
+}
+
+/// A signed-in device. Holds the refresh token (hashed); rotated on every refresh, revoked on logout.
+model Session {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique @db.Char(64)
+  actorType  ActorType
+  actorId    String    @db.VarChar(32)
+  userAgent  String?   @db.VarChar(255)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+
+  @@index([actorType, actorId])
+  @@map("sessions")
+}
+
+/// Push token of a phone (or browser) — Firebase Cloud Messaging.
+model Device {
+  id         String         @id @default(cuid())
+  token      String         @unique @db.VarChar(255)
+  platform   DevicePlatform
+  actorType  ActorType
+  actorId    String         @db.VarChar(32)
+  lastSeenAt DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+
+  @@index([actorType, actorId])
+  @@map("devices")
+}
+
+/// In-app notification list. Push is sent to the account's devices at the same time.
+model Notification {
+  id        String    @id @default(cuid())
+  actorType ActorType
+  actorId   String    @db.VarChar(32)
+  title     String    @db.VarChar(120)
+  body      String    @db.VarChar(500)
+  /// Where the app should open, e.g. { "screen": "TrackOrder", "orderId": "MB1045" }
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([actorType, actorId, createdAt])
+  @@map("notifications")
+}
+
+/// Who an admin's broadcast goes to.
+enum BroadcastAudience {
+  customers
+  boutiques
+  everyone
+}
+
+/// A message the admin sent to everyone's phones (admin → Send notification), sent once, never scheduled.
+model Broadcast {
+  id         String            @id @default(cuid())
+  audience   BroadcastAudience
+  title      String            @db.VarChar(60)
+  body       String            @db.VarChar(200)
+  /// Accounts it went to.
+  reach      Int
+  sentById   String            @db.VarChar(32)
+  sentByName String            @db.VarChar(80)
+  createdAt  DateTime          @default(now())
+
+  @@index([createdAt])
+  @@map("broadcasts")
+}
+
+/// A stored photo or file (local folder now, S3 later).
+model Upload {
+  id        String    @id @default(cuid())
+  /// Path inside the bucket / uploads folder, e.g. "boutique-gallery/2026/12/ck….webp"
+  key       String    @unique @db.VarChar(255)
+  url       String    @db.VarChar(500)
+  mime      String    @db.VarChar(60)
+  size      Int
+  width     Int?
+  height    Int?
+  /// What it is for: boutique-gallery, dress-photo, reference-photo, banner, avatar, document
+  purpose   String    @db.VarChar(40)
+  ownerType ActorType
+  ownerId   String    @db.VarChar(32)
+  createdAt DateTime  @default(now())
+
+  @@index([ownerType, ownerId])
+  @@index([purpose, createdAt])
+  @@map("uploads")
+}
+
+/// Who did what — shown on the admin panel's Activity log.
+model ActivityLog {
+  id         String    @id @default(cuid())
+  actorType  ActorType
+  actorId    String    @db.VarChar(32)
+  actorName  String    @db.VarChar(80)
+  /// "boutique.approve", "withdrawal.reject", "settings.update", …
+  action     String    @db.VarChar(60)
+  entityType String?   @db.VarChar(40)
+  entityId   String?   @db.VarChar(40)
+  /// Plain sentence for the admin: "Approved Swarna Designers"
+  summary    String    @db.VarChar(300)
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorType, actorId])
+  @@map("activity_logs")
+}
+
+/**
+ * ─── Phase 1 ───────────────────────────────────────────────
+ */
+
+/// included = no extra charge · extra = the boutique's charge · quote = priced at the home visit
+enum DesignKind {
+  included
+  extra
+  quote
+}
+
+/// The rules of the whole platform (admin → Settings). Always exactly one row, id "platform".
+model PlatformSetting {
+  id                        String   @id @default("platform") @db.VarChar(20)
+  commissionPct             Int
+  advancePct                Int
+  homeVisitFee              Int
+  freeVisitFrom             Int
+  fastrackFee               Int
+  designChangeFrom          Int
+  cashOnDelivery            Boolean
+  vendorSelfSignup          Boolean
+  dressApproval             Boolean
+  /// Our own delivery partners. Off: the boutique makes the home visit and the delivery itself
+  deliveryPartners          Boolean  @default(false)
+  withdrawalsPerWeek        Int
+  defaultDressCommissionPct Int
+  serviceRadiusKm           Int
+  /// A new boutique's first bookings without our commission (0 = none)
+  freeBookings              Int      @default(3)
+  /// Take the commission on those first bookings anyway
+  commissionOnFreeBookings  Boolean  @default(false)
+  /// ₹ a boutique pays once its free bookings are used up (0 = no deposit)
+  securityDeposit           Int      @default(2000)
+  /// ["10:00 AM", "12:00 PM", …]
+  visitSlots                Json
+  /// Google Maps key for the route line and address search in the apps and website ("" = none)
+  mapsKey                   String   @default("") @db.VarChar(200)
+  referralReward            Int
+  scratchMin                Int
+  scratchMax                Int
+  updatedAt                 DateTime @updatedAt
+
+  @@map("platform_settings")
+}
+
+/// A tailoring service customers can book (Blouse, Kurthi, …). The id is a readable slug.
+model Service {
+  id           String        @id @db.VarChar(60)
+  name         String        @db.VarChar(60)
+  /// Photo URL (an upload). Empty: the apps show their own picture for the service.
+  image        String?       @db.VarChar(500)
+  active       Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  subServices  SubService[]
+  designLevels DesignLevel[]
+
+  @@index([active, sortOrder])
+  @@map("services")
+}
+
+/// A type of a service (Kurthi → Anarkali Kurthi). Ids are unique across services and types: a booked item is one of them.
+model SubService {
+  id        String   @id @db.VarChar(60)
+  serviceId String   @db.VarChar(60)
+  name      String   @db.VarChar(60)
+  /// Photo URL (an upload). Empty: the apps show the service's picture.
+  image     String?  @db.VarChar(500)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, sortOrder])
+  @@map("sub_services")
+}
+
+/// A design level of a service (Basic · Medium · Heavy · Custom / Bridal). `key` is unique within its service.
+model DesignLevel {
+  id          String     @id @default(cuid())
+  serviceId   String     @db.VarChar(60)
+  key         String     @db.VarChar(60)
+  name        String     @db.VarChar(60)
+  description String     @default("") @db.VarChar(160)
+  kind        DesignKind
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  service     Service    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, key])
+  @@index([serviceId, sortOrder])
+  @@map("design_levels")
+}
+
+/**
+ * ─── Phase 3 ───────────────────────────────────────────────
+ */
+
+/// notDue = still in its free bookings · due = free bookings used up, not paid · paid · waived by the admin · refunded (boutique left)
+enum DepositStatus {
+  notDue
+  due
+  paid
+  waived
+  refunded
+}
+
+enum DepositMethod {
+  cash
+  bank
+  upi
+  razorpay
+  wallet
+}
+
+/// A boutique (one per partner account). The id is a readable slug ("sri-vani"); approval lives on the partner account.
+model Boutique {
+  id                 String         @id @db.VarChar(40)
+  partnerId          String         @unique
+  /// "TLR2456": the partner ID shown in the partner app
+  code               String         @unique @db.VarChar(12)
+  name               String         @db.VarChar(80)
+  ownerName          String         @db.VarChar(80)
+  email              String?        @db.VarChar(120)
+  /// "Blouse specialist"
+  tagline            String?        @db.VarChar(80)
+  about              String?        @db.VarChar(1000)
+  address            String         @db.VarChar(200)
+  area               String         @db.VarChar(80)
+  city               String         @default("Hyderabad") @db.VarChar(60)
+  pincode            String?        @db.Char(6)
+  latitude           Float?
+  longitude          Float?
+  /// Year the boutique started
+  since              Int?
+  opensAt            String         @default("10:00 AM") @db.VarChar(8)
+  closesAt           String         @default("8:00 PM") @db.VarChar(8)
+  /// Weekdays the shop is shut: ["Sun"]
+  closedOn           Json
+  /// Specialities: ["Maggam", "Bridal"]
+  tags               Json
+  /// Cover photo: an upload URL, or "asset:…" for a picture bundled in the apps (sample data)
+  image              String?        @db.VarChar(500)
+  ownerAvatar        String?        @db.VarChar(500)
+  /// Offers 24-hour express stitching
+  fastrack           Boolean        @default(false)
+  /// The tailor can visit the same day
+  sameDayVisit       Boolean        @default(true)
+  /// Taking new orders (the partner app's Home switch)
+  online             Boolean        @default(false)
+  deliveryDaysMin    Int            @default(3)
+  deliveryDaysMax    Int            @default(4)
+  /// "₹100 off" badge
+  offer              String?        @db.VarChar(40)
+  rating             Float          @default(0)
+  reviewsCount       Int            @default(0)
+  ordersDone         Int            @default(0)
+  onTimePct          Int?
+  /// % added on top of this boutique's dress prices (empty: the platform default)
+  dressCommissionPct Int?
+  /// Bookings accepted on the platform (Phase 4 counts them)
+  bookingsDone       Int            @default(0)
+  /// Free bookings still left (copied from the setting at approval; the admin can change it)
+  freeBookingsLeft   Int            @default(0)
+  depositAmount      Int            @default(0)
+  depositStatus      DepositStatus  @default(notDue)
+  depositPaidOn      DateTime?
+  depositMethod      DepositMethod?
+  depositNote        String?        @db.VarChar(200)
+  /// Rupees we owe the boutique now (earnings in, withdrawals out). Below 0: it owes us (cash it kept).
+  walletBalance      Int            @default(0)
+  /// Where withdrawals go (the partner app's "Bank account"; the admin can change it)
+  bankHolder         String?        @db.VarChar(80)
+  bankName           String?        @db.VarChar(80)
+  bankAccount        String?        @db.VarChar(18)
+  bankIfsc           String?        @db.Char(11)
+  /// SEO (admin → SEO): the Google title / description of its page (empty: built from its details)
+  seoTitle           String?        @db.VarChar(70)
+  seoDescription     String?        @db.VarChar(300)
+  /// Keep its page out of Google
+  seoNoindex         Boolean        @default(false)
+  rejectReason       String?        @db.VarChar(300)
+  approvedAt         DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  partner       PartnerAccount         @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  prices        BoutiquePrice[]
+  designCharges BoutiqueDesignCharge[]
+  photos        BoutiquePhoto[]
+  savedBy       SavedBoutique[]
+  orders        Order[]
+  payments      Payment[]
+  walletEntries WalletEntry[]
+  withdrawals   Withdrawal[]
+  dresses       Dress[]
+  dressLines    DressOrderLine[]
+
+  @@index([area])
+  @@index([depositStatus])
+  @@index([createdAt])
+  @@map("boutiques")
+}
+
+/// "Starting from" price of one bookable item (a service, or a type of a service) at a boutique. No row: not offered.
+model BoutiquePrice {
+  boutiqueId String   @db.VarChar(40)
+  /// A service id or a type id (they never repeat)
+  itemId     String   @db.VarChar(60)
+  price      Int
+  updatedAt  DateTime @updatedAt
+
+  boutique Boutique @relation(fields: [boutiqueId], references: [id], onDelete: Cascade)
+
+  @@id([boutiqueId, itemId])
+  @@map("boutique_prices")
+}
+
+/// A boutique's extra charge for an "extra" design level of a service (Medium +₹200).
+model BoutiqueDesignCharge {
+  boutiqueId String   @db.VarChar(40)
+  serviceId  String   @db.VarChar(60)
+  /// The design level's key ("medium")
+  levelKey   String   @db.VarChar(60)
+  amount     Int
+  updatedAt  DateTime @updatedAt
+
+  boutique Boutique @relation(fields: [boutiqueId], references: [id], onDelete: Cascade)
+
+  @@id([boutiqueId, serviceId, levelKey])
+  @@map("boutique_design_charges")
+}
+
+/// A photo in the boutique's gallery (shown on the boutique page).
+model BoutiquePhoto {
+  id         String   @id @default(cuid())
+  boutiqueId String   @db.VarChar(40)
+  /// An upload URL, or "asset:…" (sample data)
+  url        String   @db.VarChar(500)
+  /// The upload it came from (removed with it)
+  uploadId   String?  @unique
+  caption    String   @default("") @db.VarChar(120)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  boutique Boutique @relation(fields: [boutiqueId], references: [id], onDelete: Cascade)
+
+  @@index([boutiqueId, sortOrder])
+  @@map("boutique_photos")
+}
+
+/**
+ * ─── Phase 4: tailoring orders ────────────────────────────────
+ */
+
+/// Same names and order as shared/contract ORDER_STATUSES.
+enum OrderStatus {
+  request
+  accepted
+  awaitingPayment
+  fabricCollected
+  cutting
+  stitching
+  qualityCheck
+  ready
+  outForDelivery
+  delivered
+  rejected
+  cancelled
+}
+
+enum BalanceMethod {
+  online
+  cash
+}
+
+enum OrderActor {
+  customer
+  partner
+  admin
+  system
+}
+
+enum HandoverBy {
+  self
+  agent
+}
+
+/// A tailoring booking "MB1045". Prices are worked out on the server from the boutique's rate card
+/// (shared/contract quoteOrder) and kept on the order, so a later price change never alters the bill.
+model Order {
+  /// "MB1045" (its visit code is "TV1045")
+  id              String         @id @db.VarChar(12)
+  number          Int            @unique
+  customerId      String
+  boutiqueId      String         @db.VarChar(40)
+  status          OrderStatus    @default(request)
+  fastrack        Boolean        @default(false)
+  couponCode      String?        @db.VarChar(24)
+  couponDiscount  Int            @default(0)
+  /// Booked with a friend's referral code: that friend (a customer id) is rewarded at delivery
+  referrerId      String?        @db.VarChar(32)
+  /// Her rewards balance used on this booking (paid by us, like the coupon)
+  rewardsUsed     Int            @default(0)
+  /// YYYY-MM-DD, India time
+  visitDate       String         @db.Char(10)
+  /// "4:00 PM"
+  visitTime       String         @db.VarChar(8)
+  /// The address as it was when booked (her saved address may change later)
+  visitAddress    String         @db.VarChar(300)
+  visitArea       String?        @db.VarChar(80)
+  /// The address's map pin as it was when booked (null: an address without a pin)
+  visitLat        Float?
+  visitLng        Float?
+  referencePhoto  String?        @db.VarChar(500)
+  notes           String?        @db.VarChar(500)
+  /**
+   * The bill (contract quoteOrder)
+   */
+  stitching       Int
+  homeVisit       Int
+  fastrackFee     Int
+  visitWaiver     Int
+  customerTotal   Int
+  advance         Int
+  balance         Int
+  /// The tailor has measured and priced any custom design: the bill can't change any more
+  billFinal       Boolean        @default(false)
+  /// The boutique's Nth accepted booking (free bookings: commission 0)
+  bookingNo       Int?
+  commissionPct   Int
+  commission      Int
+  partnerEarning  Int
+  /// The tailor's measurements (contract OrderMeasurements)
+  measurements    Json?
+  fabricNote      String?        @db.VarChar(300)
+  advancePaidAt   DateTime?
+  advanceMethod   String?        @db.VarChar(40)
+  balanceMethod   BalanceMethod?
+  balancePaidAt   DateTime?
+  handoverBy      HandoverBy?
+  deliveryAgentId String?
+  handoverAt      DateTime?
+  deliveredAt     DateTime?
+  rating          Int?
+  review          String?        @db.VarChar(1000)
+  reviewedAt      DateTime?
+  /// Hidden by the team: not shown and not counted in the boutique's rating
+  reviewHidden    Boolean        @default(false)
+  cancelReason    String?        @db.VarChar(300)
+  cancelledBy     OrderActor?
+  refunded        Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  boutique      Boutique       @relation(fields: [boutiqueId], references: [id], onDelete: Restrict)
+  deliveryAgent DeliveryAgent? @relation(fields: [deliveryAgentId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  events        OrderEvent[]
+  trips         OrderTrip[]
+  payments      Payment[]
+  refunds       Refund[]
+  walletEntry   WalletEntry?
+
+  @@index([customerId, createdAt])
+  @@index([boutiqueId, status])
+  @@index([status])
+  @@index([createdAt])
+  @@index([couponCode])
+  @@index([referrerId])
+  @@index([boutiqueId, reviewedAt])
+  @@index([reviewedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String     @id @default(cuid())
+  orderId       String     @db.VarChar(12)
+  /// Bookable item ("blouse", "anarkali") and its service ("kurthi")
+  itemId        String     @db.VarChar(60)
+  serviceId     String     @db.VarChar(60)
+  name          String     @db.VarChar(80)
+  person        String     @db.VarChar(40)
+  designLevelId String     @db.VarChar(60)
+  designName    String     @db.VarChar(80)
+  designKind    DesignKind
+  itemPrice     Int
+  /// Design charge, or the tailor's quote for a custom design (set at the visit)
+  designCharge  Int
+  awaitingQuote Boolean    @default(false)
+  sortOrder     Int        @default(0)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+/// Every status change of an order (the tracking timeline).
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String      @db.VarChar(12)
+  status    OrderStatus
+  by        OrderActor
+  actorId   String?     @db.VarChar(40)
+  note      String?     @db.VarChar(300)
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+/// Our delivery partners: they take finished orders (and later dress parcels) to customers.
+model DeliveryAgent {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(80)
+  /// +91XXXXXXXXXX
+  phone     String   @unique @db.VarChar(16)
+  area      String   @db.VarChar(80)
+  /// "Bike · TS09 EK 4521"
+  vehicle   String   @db.VarChar(60)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders      Order[]
+  dressOrders DressOrder[]
+
+  @@index([active])
+  @@map("delivery_agents")
+}
+
+enum PaymentPart {
+  advance
+  balance
+  /// The boutique's security deposit (no order)
+  deposit
+  /// A ready-made dress order, paid up front
+  dress
+}
+
+/// razorpay = Razorpay checkout · test = local test checkout (PAYMENTS_DRIVER=test) · cash = collected
+/// at the door · manual = recorded by an admin (paid some other way)
+enum PaymentGateway {
+  razorpay
+  test
+  cash
+  manual
+}
+
+enum PaymentStatus {
+  created
+  paid
+  failed
+}
+
+enum RefundStatus {
+  pending
+  processed
+  failed
+}
+
+/// One try at paying the advance or the balance of an order. A Razorpay order is made first
+/// (`created`); the checkout's signature or the Razorpay webhook marks it `paid`.
+model Payment {
+  id               String         @id @default(cuid())
+  /// Empty for a boutique's security deposit
+  orderId          String?        @db.VarChar(12)
+  /// The boutique that paid (security deposit)
+  boutiqueId       String?        @db.VarChar(40)
+  /// A dress order's payment
+  dressOrderId     String?        @db.VarChar(12)
+  part             PaymentPart
+  /// Rupees
+  amount           Int
+  gateway          PaymentGateway
+  status           PaymentStatus  @default(created)
+  /// Razorpay "order_…" (or "order_test_…")
+  gatewayOrderId   String?        @unique @db.VarChar(60)
+  /// Razorpay "pay_…"
+  gatewayPaymentId String?        @unique @db.VarChar(60)
+  /// "UPI", "Card", "Netbanking", "Wallet", "Cash"
+  method           String?        @db.VarChar(40)
+  failureReason    String?        @db.VarChar(300)
+  /// Rupees given back so far (pending and processed refunds)
+  refunded         Int            @default(0)
+  /// The admin who recorded a manual or cash payment
+  recordedBy       String?        @db.VarChar(40)
+  createdAt        DateTime       @default(now())
+  paidAt           DateTime?
+  updatedAt        DateTime       @updatedAt
+
+  order      Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  boutique   Boutique?   @relation(fields: [boutiqueId], references: [id], onDelete: Restrict)
+  dressOrder DressOrder? @relation(fields: [dressOrderId], references: [id], onDelete: Restrict)
+  refunds    Refund[]
+
+  @@index([orderId, part])
+  @@index([dressOrderId])
+  @@index([boutiqueId, part])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+/// Money given back to the customer for a payment (a cancelled order, or an admin's refund).
+model Refund {
+  id              String       @id @default(cuid())
+  paymentId       String
+  /// Empty for a deposit refund
+  orderId         String?      @db.VarChar(12)
+  /// Rupees
+  amount          Int
+  status          RefundStatus @default(pending)
+  /// Razorpay "rfnd_…"
+  gatewayRefundId String?      @unique @db.VarChar(60)
+  reason          String       @db.VarChar(300)
+  failureReason   String?      @db.VarChar(300)
+  /// The admin who gave it
+  byAdminId       String?      @db.VarChar(40)
+  createdAt       DateTime     @default(now())
+  processedAt     DateTime?
+  updatedAt       DateTime     @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("refunds")
+}
+
+/**
+ * ─── Phase 6: boutique wallets and withdrawals ───────────────
+ */
+
+enum WalletEntryKind {
+  /// A delivered order's earning (the cash balance it kept is taken off)
+  earning
+  /// Asked to be paid to the bank (out of the wallet at once)
+  withdrawal
+  /// A rejected withdrawal, back in the wallet
+  withdrawalReturned
+  /// The security deposit taken from the wallet (or given back to it)
+  deposit
+  /// Changed by an admin, with a note
+  adjustment
+}
+
+/// Every change to a boutique's wallet, with the balance after it (the wallet's history).
+model WalletEntry {
+  id           String          @id @default(cuid())
+  boutiqueId   String          @db.VarChar(40)
+  kind         WalletEntryKind
+  /// Rupees: + into the wallet, − out of it
+  amount       Int
+  balanceAfter Int
+  /// The delivered order (one earning per order)
+  orderId      String?         @unique @db.VarChar(12)
+  /// A delivered dress order (one earning per boutique in it)
+  dressOrderId String?         @db.VarChar(12)
+  withdrawalId String?         @db.VarChar(12)
+  note         String?         @db.VarChar(200)
+  byAdminId    String?         @db.VarChar(40)
+  createdAt    DateTime        @default(now())
+
+  boutique   Boutique    @relation(fields: [boutiqueId], references: [id], onDelete: Restrict)
+  order      Order?      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  dressOrder DressOrder? @relation(fields: [dressOrderId], references: [id], onDelete: Restrict)
+  withdrawal Withdrawal? @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+
+  @@unique([dressOrderId, boutiqueId])
+  @@index([boutiqueId, createdAt])
+  @@index([kind, createdAt])
+  @@map("wallet_entries")
+}
+
+enum WithdrawalStatus {
+  requested
+  paid
+  rejected
+}
+
+/// A boutique asking for its wallet in the bank. The money leaves the wallet when it asks; an admin pays it (bank reference) or rejects it (money back).
+model Withdrawal {
+  /// "WD1001"
+  id           String           @id @db.VarChar(12)
+  number       Int              @unique
+  boutiqueId   String           @db.VarChar(40)
+  amount       Int
+  status       WithdrawalStatus @default(requested)
+  /// The bank account as it was when asked
+  bankHolder   String           @db.VarChar(80)
+  bankName     String           @db.VarChar(80)
+  bankAccount  String           @db.VarChar(18)
+  bankIfsc     String           @db.Char(11)
+  /// Bank reference (UTR) once paid
+  reference    String?          @db.VarChar(40)
+  rejectReason String?          @db.VarChar(300)
+  byAdminId    String?          @db.VarChar(40)
+  requestedAt  DateTime         @default(now())
+  settledAt    DateTime?
+  updatedAt    DateTime         @updatedAt
+
+  boutique Boutique      @relation(fields: [boutiqueId], references: [id], onDelete: Restrict)
+  entries  WalletEntry[]
+
+  @@index([boutiqueId, requestedAt])
+  @@index([status, requestedAt])
+  @@map("withdrawals")
+}
+
+/**
+ * ─── Phase 7: ready-made dresses ─────────────────────────────
+ */
+
+enum DressApproval {
+  pending
+  approved
+  rejected
+}
+
+/// A boutique's ready-made dress for "Shop Now". Customers see it when approved, `live` and in a live boutique.
+model Dress {
+  id           String        @id @db.VarChar(60)
+  boutiqueId   String        @db.VarChar(40)
+  name         String        @db.VarChar(60)
+  /// kurtis | salwar-suits | lehengas | western-dresses | gowns
+  categoryId   String        @db.VarChar(30)
+  /// The boutique's price (customers pay it + the boutique's dress commission)
+  vendorPrice  Int
+  mrp          Int
+  /// ["S", "M", "L"]
+  sizes        Json
+  stock        Int           @default(0)
+  fabric       String        @default("") @db.VarChar(60)
+  description  String        @default("") @db.VarChar(1000)
+  /// [{ url, uploadId }] (url "asset:product/<key>" for sample photos), first is the cover
+  photos       Json
+  /// The partner's show / hide switch
+  live         Boolean       @default(true)
+  approval     DressApproval @default(approved)
+  rejectReason String?       @db.VarChar(300)
+  rating       Float         @default(0)
+  reviewsCount Int           @default(0)
+  /// Pieces sold in paid orders (cancelled ones are taken off)
+  sold         Int           @default(0)
+  /// SEO (admin → SEO): the Google title / description of its page (empty: built from its details)
+  seoTitle       String?     @db.VarChar(70)
+  seoDescription String?     @db.VarChar(300)
+  seoNoindex     Boolean     @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  boutique Boutique         @relation(fields: [boutiqueId], references: [id], onDelete: Cascade)
+  lines    DressOrderLine[]
+
+  @@index([boutiqueId, createdAt])
+  @@index([categoryId])
+  @@index([approval, live])
+  @@map("dresses")
+}
+
+enum DressOrderStatus {
+  unpaid
+  placed
+  packed
+  shipped
+  delivered
+  cancelled
+}
+
+/// A customer's order of ready-made dresses ("SO2043"), paid up front. Lines can be from several boutiques.
+model DressOrder {
+  id           String           @id @db.VarChar(12)
+  number       Int              @unique
+  customerId   String
+  status       DressOrderStatus @default(unpaid)
+  /// Rupees the customer pays (free delivery)
+  total        Int
+  mrpTotal     Int
+  /// Our part: total − what the boutiques get
+  commission   Int
+  /// What the boutiques get in all
+  earning      Int
+  /// "Home — Flat 302, Pearl Plaza, Road No. 36, Jubilee Hills, Hyderabad 500033"
+  address      String           @db.VarChar(300)
+  area         String           @db.VarChar(80)
+  /// "UPI", "Card" once paid
+  paidWith     String?          @db.VarChar(40)
+  agentId      String?
+  placedAt     DateTime?
+  packedAt     DateTime?
+  shippedAt    DateTime?
+  deliveredAt  DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?          @db.VarChar(300)
+  /// customer | admin | system
+  cancelledBy  String?          @db.VarChar(20)
+  /// Rupees given back
+  refunded     Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  customer      Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  agent         DeliveryAgent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  lines         DressOrderLine[]
+  payments      Payment[]
+  walletEntries WalletEntry[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("dress_orders")
+}
+
+/// One dress in an order, with a copy of its name, photo and prices (later edits don't change it).
+model DressOrderLine {
+  id          String    @id @default(cuid())
+  orderId     String    @db.VarChar(12)
+  dressId     String?   @db.VarChar(60)
+  boutiqueId  String    @db.VarChar(40)
+  name        String    @db.VarChar(60)
+  photo       String?   @db.VarChar(500)
+  size        String    @db.VarChar(4)
+  qty         Int
+  /// Customer price of one
+  price       Int
+  /// The boutique's price of one
+  vendorPrice Int
+  /// When the boutique packed it
+  packedAt    DateTime?
+  sortOrder   Int       @default(0)
+
+  order    DressOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dress    Dress?     @relation(fields: [dressId], references: [id], onDelete: SetNull)
+  boutique Boutique   @relation(fields: [boutiqueId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([boutiqueId, orderId])
+  @@index([dressId])
+  @@map("dress_order_lines")
+}
+
+/**
+ * ── Phase 9: offers, content and reviews ───────────────────────────
+ */
+
+/// A code customers type while booking (contract Coupon). Uses are counted from orders.coupon_code.
+model Coupon {
+  code           String   @id @db.VarChar(15)
+  title          String   @db.VarChar(40)
+  description    String   @default("") @db.VarChar(120)
+  flat           Int?
+  percent        Int?
+  maxOff         Int?
+  minOrder       Int?
+  firstOrderOnly Boolean  @default(false)
+  /// Last day it works, YYYY-MM-DD (India time)
+  validTill      String?  @db.Char(10)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([active])
+  @@map("coupons")
+}
+
+/// One per delivered order she rates; the amount is drawn when it's made and shown once she scratches it.
+model ScratchCard {
+  id          String    @id @default(cuid())
+  customerId  String
+  orderId     String    @unique @db.VarChar(12)
+  amount      Int
+  scratchedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@map("scratch_cards")
+}
+
+enum RewardEntryKind {
+  scratch
+  referral
+  used
+  returned
+  adjustment
+}
+
+/// Every move of a customer's rewards balance (+ won, − used on a booking), with the balance after it.
+model RewardEntry {
+  id           String          @id @default(cuid())
+  customerId   String
+  kind         RewardEntryKind
+  amount       Int
+  balanceAfter Int
+  orderId      String?         @db.VarChar(12)
+  note         String?         @db.VarChar(200)
+  createdAt    DateTime        @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@index([orderId])
+  @@map("reward_entries")
+}
+
+/// One row per App content section (contract AppContent): banners, shopCategories, looks, …
+model AppContentSection {
+  section   String   @id @db.VarChar(32)
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("app_content")
+}
+
+/// The website's SEO (admin → SEO; contract SeoSettings). Always exactly one row, id "site".
+model SeoSetting {
+  id                 String   @id @default("site") @db.VarChar(10)
+  siteName           String   @db.VarChar(60)
+  titleSeparator     String   @default(" · ") @db.VarChar(5)
+  defaultDescription String   @db.VarChar(300)
+  shareImage         String   @default("") @db.VarChar(500)
+  siteUrl            String   @default("") @db.VarChar(200)
+  allowIndexing      Boolean  @default(true)
+  googleVerification String   @default("") @db.VarChar(100)
+  bingVerification   String   @default("") @db.VarChar(100)
+  analyticsId        String   @default("") @db.VarChar(20)
+  robotsExtra        String   @default("") @db.VarChar(2000)
+  /// { home: { title, description, image, noindex }, … } (contract SEO_PAGES)
+  pages              Json
+  updatedAt          DateTime @updatedAt
+
+  @@map("seo_settings")
+}
+
+/// An old website address sent on to a new one (admin → SEO → Redirects).
+model SeoRedirect {
+  id        String   @id @default(cuid())
+  /// "/old-page" (lower case, no trailing slash: contract normalisePath)
+  fromPath  String   @unique @db.VarChar(300)
+  /// "/boutiques/sri-vani" or a full https:// address
+  toPath    String   @db.VarChar(500)
+  /// 301 (moved for good) or 302 (for now)
+  permanent Boolean  @default(true)
+  hits      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("seo_redirects")
+}
+
+enum TripKind {
+  /// The boutique on its way to the customer's home: the visit (fabric + measurements)
+  visit
+  /// The boutique bringing the finished order
+  delivery
+}
+
+/**
+ * One trip of the boutique to the customer (see realtime/trips.ts). While it is open the partner app
+ * sends its location every few seconds and the customer sees it on the map. It ends when the boutique
+ * reaches her (within 200 m), when the order moves on or is cancelled, or after 6 hours at most.
+ */
+model OrderTrip {
+  id           String    @id @default(cuid())
+  orderId      String    @db.VarChar(12)
+  kind         TripKind
+  startedAt    DateTime  @default(now())
+  /// Within 200 m of her pin
+  reachedAt    DateTime?
+  endedAt      DateTime?
+  /// reached · moved (the order moved on) · cancelled · stopped (the boutique ended it) · timeUp
+  endReason    String?   @db.VarChar(20)
+  /// The newest point saved (sent more often than saved; see realtime/trips.ts)
+  lastLat      Float?
+  lastLng      Float?
+  lastAccuracy Float?
+  lastAt       DateTime?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, endedAt])
+  @@map("order_trips")
+}

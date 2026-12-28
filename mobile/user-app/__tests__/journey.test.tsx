@@ -1,21 +1,22 @@
 /**
  * Client-demo journeys, driven by taps through the real navigator:
  *  - a new booking walks EVERY status: request → accepted → measured → paid → stitching stages
- *    → out for delivery → delivered → rated → scratch card in Rewards
+ *    → out for delivery → delivered → rated → scratch card in Rewards (the boutique's steps are
+ *    made in the fake API, as the partner app would; she pulls to refresh to see each one)
  *  - review step with coupon (no platform fee), visit address picker, category → pre-selected service
  *  - account: saved boutiques, edit profile, addresses, payment methods, help, logout
  */
 import { fireEvent, screen } from '@testing-library/react-native';
-import { DEMO_PARTNER_ACCEPTS_AFTER_MS, quoteOrder } from '../src/contract';
-import { DEMO_VISIT_DONE_AFTER_MS, DEMO_WORK_STEP_MS } from '../src/store/demo';
+import { CUSTOMER_MEASUREMENTS, quoteOrder, WORK_STATUSES } from '../src/contract';
 import { formatINR } from '../src/utils/format';
 import { setDevice } from './helpers/device';
-import { renderApp, settle, stackState, tabState } from './helpers/renderApp';
+import { partnerStep } from './helpers/fakeOrders';
+import { pullToRefresh, renderApp, stackState, tabState } from './helpers/renderApp';
 import { labelled, seen, tap, tapTab, type, unseen } from './helpers/ui';
 
 jest.useFakeTimers();
 
-/** Blouse × 2 at Sri Vani with FIRST100: ₹1,400 + ₹100 visit − ₹100 coupon. */
+/** Blouse × 2 at Sri Vani with BRIDE (FIRST100 is for a first booking; Priya has booked before): ₹1,400 + ₹100 visit − ₹100 coupon. */
 const WITH_COUPON = quoteOrder({ stitching: 1400, couponDiscount: 100, itemsLabel: 'Blouse × 2' });
 
 /** Tailoring → Sri Vani → Continue → Design → Visit → Review. */
@@ -41,8 +42,8 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     const view = await renderApp(tabState('Home'));
     await bookToReview();
 
-    await applyCoupon('first100');
-    seen('FIRST100 applied'); // snackbar
+    await applyCoupon('bride');
+    seen('BRIDE applied'); // snackbar
     seen(formatINR(WITH_COUPON.customerTotal));
     unseen(/platform fee/i);
     seen('Basic Design · As per reference photo');
@@ -54,7 +55,7 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     // The new booking is in My Orders as a request — checked before the demo accept.
     await tap('Track Order', 300);
     seen('Waiting for Sri Vani Boutique to accept');
-    seen('FIRST100');
+    seen('BRIDE');
     await tap('Back', 300);
     seen('My Orders');
     seen('Blouse × 2 · Sri Vani');
@@ -63,14 +64,15 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     seen('Order #MB1045');
 
     // Boutique accepts → home visit scheduled.
-    await settle(DEMO_PARTNER_ACCEPTS_AFTER_MS);
+    partnerStep('MB1045', { type: 'partnerAccept' });
+    await pullToRefresh();
     seen(/Tailor visit ·/);
     unseen('Your measurements');
 
     // Tailor measures at the visit → payment due, measurements read-only on the order.
-    await settle(DEMO_VISIT_DONE_AFTER_MS);
+    partnerStep('MB1045', { type: 'partnerSubmitMeasurements' }, { measurements: { takenBy: 'Lakshmi Devi', takenOn: 'Wed, 3 Dec · 4:00 PM', people: [{ person: 'Priya', values: [...CUSTOMER_MEASUREMENTS.MB1024!.people[0]!.values] }] } });
+    await pullToRefresh();
     seen('Measurements done');
-    seen(/took your measurements/); // snackbar
     seen('Your measurements');
     await tap(`Pay ${formatINR(WITH_COUPON.advance)} advance`);
     seen('Pay advance');
@@ -80,10 +82,15 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     seen(/Fabric collected · 10%/);
 
     // Partner works through the stages and hands over.
-    for (const stage of [/Cutting · 30%/, /Stitching · 60%/, /Quality check · 85%/, /Ready for delivery/, /Arriving in ~20 mins/]) {
-      await settle(DEMO_WORK_STEP_MS);
+    const stages = [/Cutting · 30%/, /Stitching · 60%/, /Quality check · 85%/, /Ready for delivery/];
+    for (const [i, stage] of stages.entries()) {
+      partnerStep('MB1045', { type: 'partnerSetWorkStatus', status: WORK_STATUSES[i + 1]! });
+      await pullToRefresh();
       seen(stage);
     }
+    partnerStep('MB1045', { type: 'partnerHandover' }, { delivery: { by: 'agent', agent: { id: 'ag-ramesh', name: 'Ramesh', phone: '9700011223', area: 'Jubilee Hills', vehicle: 'Bike', active: true }, at: new Date().toISOString() } });
+    await pullToRefresh();
+    seen(/Arriving in ~20 mins/);
 
     // Balance at delivery, online.
     await tap(`Pay ${formatINR(WITH_COUPON.balance)} balance`);
@@ -110,7 +117,7 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     const view = await renderApp(tabState('Home'));
     await bookToReview();
     await applyCoupon('BOGUS');
-    seen('BOGUS is not a valid coupon');
+    seen('That coupon code isn’t valid. Please check it and try again.'); // the server's message
     await applyCoupon('MAGGAM150');
     seen('MAGGAM150 applied');
     await tap('Remove coupon MAGGAM150');
@@ -218,7 +225,8 @@ describe.each(['phone', 'tablet'] as const)('demo journeys on %s', device => {
     await tap('Back');
 
     await tap('Notifications, on');
-    seen('WhatsApp & app updates off');
+    seen('Order updates turned off · you still see them in the app.');
+    seen('Order updates on your phone off');
 
     await tap('Help & support');
     seen('Frequently asked questions');

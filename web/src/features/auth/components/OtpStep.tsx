@@ -2,26 +2,33 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
-import { DEMO_OTP, LOGIN_COPY, OTP_LENGTH, OTP_RESEND_SECONDS, OTP_SEND_DELAY_MS } from '../../../data/auth';
+import { LOGIN_COPY, OTP_LENGTH } from '../../../data/auth';
+import type { OtpSent } from '../../../services/api/api';
 import { brand, colors, fonts } from '../../../theme/tokens';
 import { formatPhone } from '../../../utils/format';
 import { OtpInputs } from './OtpInputs';
 
 type Props = {
   phone: string;
+  /** What the API said when it sent the code (resend wait; the test code on test servers). */
+  sent: OtpSent;
   onChangeNumber: () => void;
-  onVerified: () => void;
+  /** Checks the code with the API; false = wrong (the snackbar already says why). */
+  onVerify: (code: string) => Promise<boolean>;
+  /** Sends a new code; null when it couldn't be sent. */
+  onResend: () => Promise<OtpSent | null>;
 };
 
 /** Covers the wiggle part (0–50%) of the 2.2s `shake` keyframes. */
 const SHAKE_MS = 1100;
 const empty = () => Array.from({ length: OTP_LENGTH }, () => '');
 
-/** Step 2: 4-digit OTP with resend countdown; wrong code → error snackbar + shake. */
-export function OtpStep({ phone, onChangeNumber, onVerified }: Props) {
+/** Step 2: 4-digit OTP with resend countdown; wrong code → the server's message in the snackbar + shake. */
+export function OtpStep({ phone, sent, onChangeNumber, onVerify, onResend }: Props) {
   const { showError, showSuccess } = useSnackbar();
   const [digits, setDigits] = useState<string[]>(empty);
-  const [seconds, setSeconds] = useState(OTP_RESEND_SECONDS);
+  const [seconds, setSeconds] = useState(sent.resendInSeconds);
+  const [testOtp, setTestOtp] = useState(sent.testOtp);
   const [shaking, setShaking] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const timers = useRef<number[]>([]);
@@ -39,38 +46,36 @@ export function OtpStep({ phone, onChangeNumber, onVerified }: Props) {
 
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
-  const verify = (code: string) => {
+  const verify = async (code: string) => {
     if (verifying) return;
     if (code.length < OTP_LENGTH) {
       showError(`Enter the ${OTP_LENGTH}-digit OTP`);
       return;
     }
     setVerifying(true);
-    later(() => {
-      setVerifying(false);
-      if (code === DEMO_OTP) {
-        onVerified();
-        return;
-      }
-      showError(LOGIN_COPY.otpError);
-      setDigits(empty());
-      setShaking(true);
-      later(() => setShaking(false), SHAKE_MS);
-    }, OTP_SEND_DELAY_MS);
+    const ok = await onVerify(code);
+    if (ok) return;
+    setVerifying(false);
+    setDigits(empty());
+    setShaking(true);
+    later(() => setShaking(false), SHAKE_MS);
   };
 
   const change = (next: string[]) => {
     setDigits(next);
-    if (next.every(Boolean)) verify(next.join(''));
+    if (next.every(Boolean)) void verify(next.join(''));
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    verify(digits.join(''));
+    void verify(digits.join(''));
   };
 
-  const resend = () => {
-    setSeconds(OTP_RESEND_SECONDS);
+  const resend = async () => {
+    const again = await onResend();
+    if (!again) return;
+    setSeconds(again.resendInSeconds);
+    setTestOtp(again.testOtp);
     setDigits(empty());
     showSuccess(`OTP sent again to ${formatPhone(phone)}`);
   };
@@ -108,28 +113,30 @@ export function OtpStep({ phone, onChangeNumber, onVerified }: Props) {
         ) : (
           <>
             Didn’t get it?{' '}
-            <button type="button" onClick={resend} style={linkButton}>
+            <button type="button" onClick={() => void resend()} style={linkButton}>
               Resend OTP
             </button>
           </>
         )}
       </div>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          p: '10px 14px',
-          borderRadius: '12px',
-          background: colors.amberTint,
-          color: colors.amberText,
-          fontSize: 13.5,
-          fontWeight: 600,
-        }}
-      >
-        <Icon name="info" size={17} color={colors.amberText} />
-        Demo OTP: {DEMO_OTP}
-      </Box>
+      {testOtp && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            p: '10px 14px',
+            borderRadius: '12px',
+            background: colors.amberTint,
+            color: colors.amberText,
+            fontSize: 13.5,
+            fontWeight: 600,
+          }}
+        >
+          <Icon name="info" size={17} color={colors.amberText} />
+          Demo OTP: {testOtp}
+        </Box>
+      )}
       <Button type="submit" size="xl" fullWidth shine disabled={verifying}>
         {verifying ? (
           <>

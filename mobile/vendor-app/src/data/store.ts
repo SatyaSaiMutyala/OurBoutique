@@ -1,12 +1,14 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { IconName } from '../components/common';
 import { images } from '../assets/images';
+import { APP_CONTENT, phoneDigits } from '../contract';
 import { partner } from './partner';
 
 /** Store profile stats strip (design 18 · "My store"). */
 export type StoreStat = { value: string; label: string };
 
-export const storeStats: StoreStat[] = [
+/** Read at render: the rating comes from the API. */
+export const storeStats = (): StoreStat[] => [
   { value: `${partner.rating}★`, label: partner.reviewsLabel },
   { value: '1,240', label: 'Orders' },
   { value: '98%', label: 'On time' },
@@ -47,7 +49,8 @@ export const galleryPhotos: GalleryPhoto[] = [
 ];
 
 /** Menu groups, in design order (each group is a white block with 8px gap between). */
-export const storeMenuGroups: StoreMenuItem[][] = [
+/** Read at render: the area comes from the API. */
+export const storeMenuGroups = (): StoreMenuItem[][] => [
   [
     { key: 'prices', title: 'Services & prices', subtitle: '5 styles · 3 extras', icon: 'rupee' },
     { key: 'products', title: 'My products', icon: 'hanger' },
@@ -74,5 +77,7 @@ export const storeMenuGroups: StoreMenuItem[][] = [
   ],
 ];
 
-/** Partner support helpline (dummy). */
-export const PARTNER_SUPPORT_PHONE = '18001234567';
+/** Partner support helpline — the admin's (App content → Support). Read at use. */
+export const partnerSupportPhone = () => APP_CONTENT.support.partnerPhone;
+/** The number to dial ("1800 123 4567" → "18001234567"). */
+export const partnerSupportDial = () => phoneDigits(APP_CONTENT.support.partnerPhone);

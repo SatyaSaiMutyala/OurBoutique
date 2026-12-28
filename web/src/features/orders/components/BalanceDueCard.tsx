@@ -31,15 +31,13 @@ const button = (primary: boolean) =>
 export function BalanceDueCard({ order, compact = false }: { order: Order; compact?: boolean }) {
   const navigate = useNavigate();
   const { payBalance } = useOrders();
-  const { showError, showInfo } = useSnackbar();
+  const { showInfo } = useSnackbar();
   const { advance, balance } = orderSplit(order);
   if (order.status !== 'outForDelivery' && !order.balance) return null;
 
-  const chooseCash = () => {
-    if (!payBalance(order.id, 'Cash', 'cash')) {
-      showError('Cash isn’t available for this order. Please pay online.');
-      return;
-    }
+  const chooseCash = async () => {
+    // Cash turned off by the admin, or nothing due: the server says so.
+    if (!(await payBalance(order.id, 'Cash', 'cash'))) return;
     showInfo(`Cash chosen · give ${formatINR(balance)} to the delivery partner, then confirm below`);
   };
 

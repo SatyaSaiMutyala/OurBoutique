@@ -6,11 +6,12 @@ import { useSnackbar } from '../../components/feedback';
 import { GradientHeader, Screen, StickyFooter } from '../../components/layout';
 import { Pill } from '../../components/work';
 import { Routes } from '../../navigation/routes';
+import { withOrder } from '../../components/orders';
 import type { RootStackScreenProps } from '../../navigation/types';
-import { useOrder, useOrders } from '../../store';
+import { useOrders } from '../../store';
 import { colors, createStyles } from '../../theme';
-import type { OrderStage } from '../../types/models';
-import { STAGE_LABELS, WORK_STAGES, workStageIndex } from '../../utils/orders';
+import type { OrderStage, VendorOrder } from '../../types/models';
+import { WORK_STAGES, workStageIndex } from '../../utils/orders';
 import { ProgressPhotos } from './components/ProgressPhotos';
 import { StageRow } from './components/StageRow';
 
@@ -24,11 +25,10 @@ function currentIndex(stage: OrderStage) {
 }
 
 /** Update stage (design 14): progress photos, stage picker, WhatsApp notify toggle. */
-export default function UpdateStageScreen({ navigation, route }: RootStackScreenProps<'UpdateStage'>) {
+function UpdateStageContent({ navigation, order }: RootStackScreenProps<'UpdateStage'> & { order: VendorOrder }) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { setWorkStage } = useOrders();
-  const order = useOrder(route.params.orderId);
   const firstName = order.customer.firstName;
   const awaitingPayment = order.stage === 'awaitingPayment';
 
@@ -47,18 +47,22 @@ export default function UpdateStageScreen({ navigation, route }: RootStackScreen
   const cta =
     picked === READY_INDEX ? (order.stage === 'ready' || order.stage === 'outForDelivery' ? 'Go to Handover' : 'Mark Ready for Delivery') : 'Save stage';
 
-  const onSubmit = () => {
+  const [saving, setSaving] = useState(false);
+  const onSubmit = async () => {
     if (awaitingPayment) return blocked();
+    if (saving) return;
     // Already handed over → just reopen the handover screen.
     if (order.stage === 'outForDelivery' || order.stage === 'delivered') {
       navigation.replace(Routes.DeliveryHandover, { orderId: order.id });
       return;
     }
     const stage = WORK_STAGES[picked]?.key;
-    if (!stage || !setWorkStage(order.id, stage)) {
-      showSnackbar({ message: `Stage can’t be updated · order is ${STAGE_LABELS[order.stage].toLowerCase()}`, type: 'error' });
-      return;
-    }
+    if (!stage) return;
+    setSaving(true);
+    // The server's reason shows when it can't move (already at that stage, the order moved on).
+    const ok = await setWorkStage(order.id, stage);
+    setSaving(false);
+    if (!ok) return;
     if (picked === READY_INDEX) {
       if (notify) showSnackbar({ message: `${firstName} notified · order is ready for delivery`, type: 'success' });
       // Replace so "back" from the handover returns to where the stage was opened from.
@@ -132,3 +136,6 @@ const useStyles = createStyles(({ s }) => ({
   notify: { flexDirection: 'row', alignItems: 'center', gap: s(12), paddingVertical: s(12), paddingHorizontal: s(16) },
   notifyText: { flex: 1 },
 }));
+
+/** Waits for the order (the boutique's list loads after login) before showing it. */
+export default withOrder(UpdateStageContent);

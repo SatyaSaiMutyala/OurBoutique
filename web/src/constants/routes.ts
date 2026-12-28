@@ -26,6 +26,8 @@ export const ROUTES = {
   SEARCH: '/search',
   /** Saved (wishlisted) dresses. */
   SAVED: '/saved',
+  /** Her notifications (signed in). */
+  NOTIFICATIONS: '/notifications',
   NOT_FOUND: '*',
 } as const;
 
@@ -64,6 +66,7 @@ export const paths = {
   checkout: '/checkout',
   shopOrder: (orderId: string) => `/shop/orders/${orderId}`,
   saved: '/saved',
+  notifications: '/notifications',
   search: (q?: string) => (q ? `/search?q=${encodeURIComponent(q)}` : '/search'),
   login: (redirectTo?: string) => (redirectTo ? `/login?next=${encodeURIComponent(redirectTo)}` : '/login'),
 } as const;

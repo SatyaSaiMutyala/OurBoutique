@@ -1,8 +1,12 @@
+import { useSyncExternalStore } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { images } from '../assets/images';
+import { deliveryDaysLabel, reviewsLabel, setRateCard, type BoutiqueCard } from '../contract';
 import type { Boutique, Tailor } from '../types/models';
+import { coverSource, photoSource } from './boutiqueAssets';
 
-export const boutiques: Boutique[] = [
+/** The sample boutiques (before Phase 3). Sample orders still point at them until orders come from the API; the tests serve them as the API. */
+export const SAMPLE_BOUTIQUES: Boutique[] = [
   {
     id: 'sri-vani',
     name: 'Sri Vani Boutique',
@@ -113,9 +117,83 @@ export const boutiques: Boutique[] = [
   },
 ];
 
-/** Ids match `shared/contract/fixtures.ts` (boutiqueId). */
-export const findBoutique = (id: string) => boutiques.find(b => b.id === id);
-export const getBoutique = (id: string) => findBoutique(id) ?? boutiques[0];
+/* ─── Live catalogue (GET /api/boutiques) ─────────────────────── */
+
+/**
+ * Boutiques customers can book right now, from the API (BoutiqueSync loads them at start, on return to
+ * the foreground and on pull-to-refresh). The array is updated in place: read it at use time.
+ */
+export const boutiques: Boutique[] = [];
+
+/* Screens that list boutiques re-render when the catalogue changes (useBoutiqueCatalogue). */
+let version = 0;
+const listeners = new Set<() => void>();
+/** Re-renders the screens that list boutiques. Call it after a render that applied new data (in an effect), never during one. */
+export function notifyBoutiquesChanged() {
+  version += 1;
+  listeners.forEach(l => l());
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+/** Subscribes the screen to catalogue changes; returns a number that changes with it (use it in memo deps). */
+export const useBoutiqueCatalogue = () => useSyncExternalStore(subscribe, () => version);
+
+/** Owner, since, orders done… of each live boutique (the About tab). */
+export type BoutiqueOwnerInfo = { owner: string; ownerAvatar?: ImageSourcePropType; since: number; ordersDone: number; onTimePct: number };
+const ownerInfo = new Map<string, BoutiqueOwnerInfo>();
+export const liveBoutiqueInfo = (id: string) => ownerInfo.get(id);
+
+/** The API's boutique → what the screens show (same shape as before). */
+export function toBoutique(card: BoutiqueCard): Boutique {
+  setRateCard(card.id, card.rateCard);
+  ownerInfo.set(card.id, {
+    owner: card.ownerName,
+    ownerAvatar: photoSource(card.ownerAvatar),
+    since: card.since ?? new Date().getFullYear(),
+    ordersDone: card.ordersDone,
+    onTimePct: card.onTimePct ?? 0,
+  });
+  return {
+    id: card.id,
+    name: card.name,
+    tagline: card.tagline ?? '',
+    address: card.address,
+    area: card.area,
+    tags: card.tags,
+    categories: card.styles,
+    homeVisitToday: card.sameDayVisit,
+    rating: card.rating,
+    reviews: reviewsLabel(card.reviewsCount),
+    distanceKm: card.distanceKm ?? 0,
+    priceFrom: card.priceFrom ?? 0,
+    visit: card.sameDayVisit ? 'Visit today' : 'Visit tomorrow',
+    deliveryDays: deliveryDaysLabel(card.deliveryDays),
+    image: photoSource(card.image) ?? images.boutiques.shopInside,
+    cover: coverSource(card.image),
+    offer: card.offer ?? undefined,
+    fastrack: card.fastrack,
+  };
+}
+
+/** A fresh list from the API replaces the catalogue (then notifyBoutiquesChanged). */
+export function applyBoutiques(cards: BoutiqueCard[]) {
+  boutiques.splice(0, boutiques.length, ...cards.map(toBoutique));
+}
+
+/** A boutique's page from the API updates its entry (or adds one the list didn't have). */
+export function applyBoutique(card: BoutiqueCard): Boutique {
+  const next = toBoutique(card);
+  const i = boutiques.findIndex(b => b.id === card.id);
+  if (i >= 0) boutiques[i] = next;
+  else boutiques.push(next);
+  return next;
+}
+
+/** Live boutiques first; sample orders may still name one that isn't live (until Phase 4). Ids match `shared/contract/fixtures.ts`. */
+export const findBoutique = (id: string) => boutiques.find(b => b.id === id) ?? SAMPLE_BOUTIQUES.find(b => b.id === id);
+export const getBoutique = (id: string) => findBoutique(id) ?? boutiques[0] ?? SAMPLE_BOUTIQUES[0]!;
 
 /** Tailor who visits for each boutique. */
 export const boutiqueTailors: Record<string, Tailor> = {
@@ -131,6 +209,6 @@ export const tailorFor = (boutiqueId: string): Tailor => boutiqueTailors[boutiqu
 
 /** "Tailor at work" photos for our first three boutiques, the boutique's own photo after that. */
 export function tailorPhoto(b: Boutique): ImageSourcePropType {
-  const i = boutiques.findIndex(x => x.id === b.id);
+  const i = SAMPLE_BOUTIQUES.findIndex(x => x.id === b.id);
   return (i >= 0 ? images.v2.tailors[i] : undefined) ?? b.image;
 }

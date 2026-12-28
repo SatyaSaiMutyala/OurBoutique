@@ -46,10 +46,3 @@ export const savedPaymentMethods: SavedPaymentMethod[] = [
   { id: 'gpay', label: 'Google Pay', sub: 'priya@okhdfc', short: 'G', tint: '#E8F0FE', tone: '#1A73E8' },
   { id: 'card', label: 'Credit / Debit card', sub: 'Visa ending 4417', short: '▭', tint: '#FCD9EA', tone: '#6E0A5E' },
 ];
-
-export type RewardEntry = { id: string; title: string; date: string; amount: number };
-
-export const rewardHistory: RewardEntry[] = [
-  { id: 'r1', title: 'Scratch card · Order #MB0987', date: '18 Nov', amount: 25 },
-  { id: 'r2', title: 'Referral · Sneha joined with PRIYA100', date: '9 Nov', amount: 100 },
-];

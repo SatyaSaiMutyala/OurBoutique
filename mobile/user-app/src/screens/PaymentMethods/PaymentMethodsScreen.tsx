@@ -6,7 +6,7 @@ import { PillButton } from '../../components/brand';
 import { AppText, Icon, Section } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen } from '../../components/layout';
-import { PAYMENT_NOTE, UPI_PATTERN } from '../../data/account';
+import { paymentNote, UPI_PATTERN } from '../../data/account';
 import { Routes } from '../../navigation/routes';
 import { useAccount } from '../../store';
 import { brand, colors, createStyles } from '../../theme';
@@ -34,7 +34,7 @@ export default function PaymentMethodsScreen() {
       <FadeInUp index={1} style={styles.note}>
         <Icon name="shieldCheck" size={18} color="success" />
         <AppText size={13} weight="semibold" color="success" style={styles.flex}>
-          {PAYMENT_NOTE}
+          {paymentNote()}
         </AppText>
       </FadeInUp>
 

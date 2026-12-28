@@ -1,9 +1,13 @@
+import { ApiProvider } from '@reduxjs/toolkit/query/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@mui/material';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { SnackbarProvider } from '../../components/feedback';
 import AppRoutes from '../../routes/AppRoutes';
+import { api } from '../../services/api/api';
+import { AccountSync } from '../../services/account/AccountSync';
+import { BoutiqueSync } from '../../services/boutiques/BoutiqueSync';
 import { AppStoreProvider } from '../../store';
 import theme from '../../theme';
 import { LocationProbe } from '../LocationProbe';
@@ -55,7 +59,7 @@ describe('phone UI · shop bag, checkout and order', () => {
     expect(screen.getByRole('link', { name: /Shop Now/ })).toHaveAttribute('href', '/shop');
   });
 
-  it('checks out: address + payment → Pay → order #SO2041, bag emptied', async () => {
+  it('checks out: address + payment → Pay → order #SO2043, bag emptied', async () => {
     const user = userEvent.setup();
     renderApp('/cart');
     await user.click(await screen.findByRole('link', { name: /Checkout/ }));
@@ -75,8 +79,8 @@ describe('phone UI · shop bag, checkout and order', () => {
 
 
     await user.click(screen.getByRole('button', { name: /Pay Rs\. 2,398/ }));
-    await waitFor(() => expect(location()).toBe('/shop/orders/SO2041'));
-    expect(await screen.findByRole('heading', { level: 1, name: '#SO2041' })).toBeInTheDocument();
+    await waitFor(() => expect(location()).toBe('/shop/orders/SO2043'));
+    expect(await screen.findByRole('heading', { level: 1, name: '#SO2043' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { name: 'Order placed!' })).toBeInTheDocument();
     expect(screen.getByText('Paid Rs. 2,398 with Google Pay')).toBeInTheDocument();
@@ -92,17 +96,23 @@ describe('phone UI · shop bag, checkout and order', () => {
   it('redirects /checkout with an empty bag to /cart', async () => {
     const user = userEvent.setup();
     render(
-      <ThemeProvider theme={theme}>
-        <SnackbarProvider>
-          <AppStoreProvider>
-            <MemoryRouter initialEntries={['/cart']}>
-              <AppRoutes />
-              <LocationProbe />
-              <Link to="/checkout">Go to checkout</Link>
-            </MemoryRouter>
-          </AppStoreProvider>
-        </SnackbarProvider>
-      </ThemeProvider>,
+      <ApiProvider api={api}>
+        <ThemeProvider theme={theme}>
+          <SnackbarProvider>
+            <AppStoreProvider>
+              <MemoryRouter initialEntries={['/cart']}>
+                <BoutiqueSync>
+                  <AccountSync>
+                    <AppRoutes />
+                  </AccountSync>
+                </BoutiqueSync>
+                <LocationProbe />
+                <Link to="/checkout">Go to checkout</Link>
+              </MemoryRouter>
+            </AppStoreProvider>
+          </SnackbarProvider>
+        </ThemeProvider>
+      </ApiProvider>,
     );
     await user.click(await screen.findByRole('button', { name: 'Remove Pink Embroidered Kurti from bag' }));
     await user.click(screen.getByRole('button', { name: 'Remove Blue Flared Western Dress from bag' }));
@@ -118,10 +128,10 @@ describe('phone UI · shop bag, checkout and order', () => {
 
   it('renders ShopOrderCard as a link to the order', () => {
     const order: ShopOrder = {
-      id: 'SO2041',
+      id: 'SO2043',
       lines: [
-        { productId: 'pink-embroidered-kurti', size: 'M', qty: 2 },
-        { productId: 'blue-flared-western', size: 'S', qty: 1 },
+        { productId: 'pink-embroidered-kurti', name: 'Pink Embroidered Kurti', image: 'pink.jpg', size: 'M', qty: 2, price: 799 },
+        { productId: 'blue-flared-western', name: 'Blue Flared Western Dress', image: 'blue.jpg', size: 'S', qty: 1, price: 1599 },
       ],
       total: 3197,
       mrpTotal: 6197,
@@ -129,15 +139,19 @@ describe('phone UI · shop bag, checkout and order', () => {
       paidWith: 'PhonePe UPI',
       placedOn: 'Wed, 17 Dec · 10:30 AM',
       status: 'placed',
+      stepOn: { placed: 'Wed, 17 Dec · 10:30 AM' },
+      cancelReason: null,
+      refunded: 0,
+      canCancel: true,
     };
     render(
       <MemoryRouter>
         <ShopOrderCard order={order} />
       </MemoryRouter>,
     );
-    const link = screen.getByRole('link', { name: 'Order #SO2041, 3 items, Rs. 3,197' });
-    expect(link).toHaveAttribute('href', '/shop/orders/SO2041');
-    expect(within(link).getByText('#SO2041 · 3 items')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Order #SO2043, 3 items, Rs. 3,197' });
+    expect(link).toHaveAttribute('href', '/shop/orders/SO2043');
+    expect(within(link).getByText('#SO2043 · 3 items')).toBeInTheDocument();
     expect(within(link).getByText('Placed')).toBeInTheDocument();
     expect(within(link).getByText('Pink Embroidered Kurti + 1 more')).toBeInTheDocument();
     expect(within(link).getByText('Wed, 17 Dec · 10:30 AM')).toBeInTheDocument();

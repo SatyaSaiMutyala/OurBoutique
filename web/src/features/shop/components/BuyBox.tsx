@@ -39,11 +39,22 @@ export function BuyBox({ product }: { product: Product }) {
   const boutique = findBoutique(product.boutiqueId);
   const category = findShopCategory(product.categoryId);
 
+  /** Size chosen and enough pieces left (the server checks again at checkout). */
+  const canBuy = () => {
+    const problem =
+      product.stock === 0
+        ? `${product.name} is sold out right now.`
+        : !size
+          ? 'Please select a size'
+          : qty > product.stock
+            ? `Only ${product.stock} ${product.stock === 1 ? 'piece' : 'pieces'} left · lower the quantity.`
+            : null;
+    if (problem) showError(problem);
+    return !problem;
+  };
+
   const addToBag = () => {
-    if (!size) {
-      showError('Please select a size');
-      return false;
-    }
+    if (!canBuy() || !size) return false;
     add(product.id, size, qty);
     return true;
   };
@@ -198,7 +209,7 @@ export function BuyBox({ product }: { product: Product }) {
           shine
           style={{ flex: '1 1 200px' }}
           onClick={() => {
-            if (!size) return showError('Please select a size');
+            if (!canBuy() || !size) return;
             navigate(buyNowPath(product.id, size, qty));
           }}
         >

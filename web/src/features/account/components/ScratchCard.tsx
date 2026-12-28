@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
-import { paths } from '../../../constants/routes';
-import { SCRATCH_CARD } from '../../../data/account';
-import { useOrders } from '../../../store';
+import { useSnackbar } from '../../../components/feedback';
+import { referralAmount, scratchUpTo, wonMessage } from '../../../data/rewards';
+import { failureMessage } from '../../../services/api/baseQuery';
+import { useGetRewardsQuery, useScratchCardMutation } from '../../../services/api/api';
 import { colors, fonts, gradients, shadows } from '../../../theme/tokens';
 import { formatINR } from '../../../utils/format';
 
@@ -33,56 +33,67 @@ const TILE: CSSProperties = {
 const WHITE_TILE: CSSProperties = { ...TILE, background: colors.white, color: colors.primaryDeep };
 
 /**
- * Violet "Scratch card waiting!" card. While order #MB1024 is out for delivery the whole card
- * links to its rate-&-confirm page; once rated (or no longer pending) the hidden tile is revealed.
+ * Violet "Scratch card waiting!" card. A card she hasn't scratched yet is the first tile (tap to
+ * scratch); the ones she has scratched sit next to it. Every delivered order she rates gives one.
  */
 export function ScratchCard({ className = 'fu d3' }: { className?: string }) {
-  const { getOrder } = useOrders();
-  const order = getOrder(SCRATCH_CARD.orderId);
-  const pending = order?.status === 'outForDelivery';
-  const [first, second] = SCRATCH_CARD.revealedTiles;
+  const { showSuccess, showError } = useSnackbar();
+  const { data } = useGetRewardsQuery();
+  const [scratch, scratching] = useScratchCardMutation();
+  const cards = data?.cards ?? [];
+  const waiting = cards.find(c => !c.scratched);
+  const won = cards.filter(c => c.scratched);
+  const latest = won[0];
+  const tiles = won.slice(waiting ? 0 : 1, waiting ? 2 : 3);
 
-  const body = (
-    <>
-      <b style={{ fontFamily: fonts.heading, fontSize: 20 }}>{pending ? 'Scratch card waiting!' : `You won ${formatINR(SCRATCH_CARD.wonAmount)}!`}</b>
+  const reveal = async () => {
+    if (!waiting) return;
+    try {
+      const next = await scratch({ id: waiting.id }).unwrap();
+      showSuccess(wonMessage(next.cards.find(c => c.id === waiting.id)?.amount ?? 0));
+    } catch (e) {
+      showError(failureMessage(e));
+    }
+  };
+
+  return (
+    <div className={`${className} shine`} style={CARD}>
+      <b style={{ fontFamily: fonts.heading, fontSize: 20 }}>
+        {waiting ? 'Scratch card waiting!' : latest ? `You won ${formatINR(latest.amount)}!` : 'Win a scratch card'}
+      </b>
       <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>
-        {pending
-          ? `Rate order #${SCRATCH_CARD.orderId} to unlock up to ${formatINR(SCRATCH_CARD.maxReward)}.`
-          : `Added to your rewards for rating order #${SCRATCH_CARD.orderId}.`}
+        {waiting
+          ? `For rating order #${waiting.orderId} · tap to win up to ${scratchUpTo()}.`
+          : latest
+            ? `Added to your rewards for rating order #${latest.orderId}.`
+            : `Rate a delivered order to win up to ${scratchUpTo()}. Refer a friend for ${referralAmount()}.`}
       </div>
-      <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-        {pending ? (
-          <span className="bob" style={{ ...TILE, background: 'rgba(255,255,255,0.2)', color: colors.white }}>
+      <div style={{ display: 'flex', gap: 10, marginTop: 16 }} aria-live="polite">
+        {waiting ? (
+          <button
+            type="button"
+            onClick={() => void reveal()}
+            disabled={scratching.isLoading}
+            className="bob press"
+            aria-label={`Scratch the card for order #${waiting.orderId}`}
+            style={{ ...TILE, border: 0, background: 'rgba(255,255,255,0.2)', color: colors.white, cursor: 'pointer', font: 'inherit', fontWeight: 700 }}
+          >
             ? ? ?
-          </span>
-        ) : (
+          </button>
+        ) : latest ? (
           <span className="pop" style={{ ...WHITE_TILE, boxShadow: '0 0 0 3px rgba(255,209,92,0.9)' }}>
-            {formatINR(SCRATCH_CARD.wonAmount)}
+            {formatINR(latest.amount)}
             <span style={{ fontSize: 11, fontWeight: 600, color: colors.textMuted }}>New</span>
           </span>
+        ) : (
+          <span style={{ ...TILE, background: 'rgba(255,255,255,0.2)', color: colors.white }}>? ? ?</span>
         )}
-        <span style={WHITE_TILE}>{formatINR(first)}</span>
-        <span style={WHITE_TILE}>{formatINR(second)}</span>
+        {tiles.map(c => (
+          <span key={c.id} style={WHITE_TILE}>
+            {formatINR(c.amount)}
+          </span>
+        ))}
       </div>
-    </>
-  );
-
-  const cls = `${className} shine`;
-  if (pending) {
-    return (
-      <Link
-        to={paths.delivered(SCRATCH_CARD.orderId)}
-        className={`${cls} press`}
-        style={{ ...CARD, color: colors.white }}
-        aria-label={`Scratch card waiting: rate order #${SCRATCH_CARD.orderId} to unlock up to ${formatINR(SCRATCH_CARD.maxReward)}`}
-      >
-        {body}
-      </Link>
-    );
-  }
-  return (
-    <div className={cls} style={CARD}>
-      {body}
     </div>
   );
 }

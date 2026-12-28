@@ -18,14 +18,32 @@
  * the partner's earning. When the balance is paid in cash, the partner keeps that cash, so their wallet
  * gets only the rest of the earning (`walletCredit`).
  */
-import { PLATFORM_SETTINGS } from './settings';
+import { PLATFORM_SETTINGS, type PlatformSettings } from './settings';
 
-export const HOME_VISIT_FEE = PLATFORM_SETTINGS.homeVisitFee;
-export const FREE_VISIT_FROM = PLATFORM_SETTINGS.freeVisitFrom;
-export const FASTRACK_FEE = PLATFORM_SETTINGS.fastrackFee;
-export const COMMISSION_RATE = PLATFORM_SETTINGS.commissionPct / 100;
-export const ADVANCE_RATE = PLATFORM_SETTINGS.advancePct / 100;
-export const ADVANCE_PCT = PLATFORM_SETTINGS.advancePct;
+/*
+ * The admin's current numbers. They start as the defaults and are replaced when an app loads the
+ * settings from the API (`applyAppConfig` in config.ts). They are `let` on purpose: every import
+ * sees the new value, so code must read them when it runs, not copy them into a constant at load.
+ */
+export let HOME_VISIT_FEE = PLATFORM_SETTINGS.homeVisitFee;
+export let FREE_VISIT_FROM = PLATFORM_SETTINGS.freeVisitFrom;
+export let FASTRACK_FEE = PLATFORM_SETTINGS.fastrackFee;
+export let COMMISSION_RATE = PLATFORM_SETTINGS.commissionPct / 100;
+export let ADVANCE_RATE = PLATFORM_SETTINGS.advancePct / 100;
+export let ADVANCE_PCT = PLATFORM_SETTINGS.advancePct;
+/** "40%" */
+export let advanceLabel = `${ADVANCE_PCT}%`;
+
+/** Used by `applyAppConfig` only. */
+export function setPricingSettings(s: PlatformSettings) {
+  HOME_VISIT_FEE = s.homeVisitFee;
+  FREE_VISIT_FROM = s.freeVisitFrom;
+  FASTRACK_FEE = s.fastrackFee;
+  COMMISSION_RATE = s.commissionPct / 100;
+  ADVANCE_RATE = s.advancePct / 100;
+  ADVANCE_PCT = s.advancePct;
+  advanceLabel = `${ADVANCE_PCT}%`;
+}
 
 export type PriceLine = { label: string; amount: number };
 
@@ -36,6 +54,8 @@ export type OrderQuote = {
   orderValue: number;
   visitWaiver: number;
   discount: number;
+  /** Her rewards (scratch cards, referral) used on this booking — after the coupon, at most the stitching left. */
+  rewards: number;
   customerTotal: number;
   /** Paid after measurements. */
   advance: number;
@@ -53,20 +73,33 @@ export type QuoteInput = {
   fastrack?: boolean;
   /** Coupon amount already worked out (capped at stitching). */
   couponDiscount?: number;
+  /** Her rewards balance to use (the quote takes what fits: stitching − coupon). Paid by us, like coupons. */
+  rewards?: number;
   /** Label of the stitching line, e.g. "Blouse × 2". */
   itemsLabel?: string;
 };
 
-export function quoteOrder({ stitching, fastrack = false, couponDiscount = 0, itemsLabel = 'Stitching' }: QuoteInput): OrderQuote {
+/**
+ * The numbers a quote uses. The apps leave it out (the admin's current values); the server passes the
+ * settings it read, and an order's own commission % once the boutique has accepted it (free bookings: 0).
+ */
+export type QuoteRates = Pick<PlatformSettings, 'homeVisitFee' | 'freeVisitFrom' | 'fastrackFee' | 'commissionPct' | 'advancePct'>;
+
+export function quoteOrder({ stitching, fastrack = false, couponDiscount = 0, rewards: rewardsBalance = 0, itemsLabel = 'Stitching' }: QuoteInput, rates?: QuoteRates): OrderQuote {
+  const visitFee = rates ? rates.homeVisitFee : HOME_VISIT_FEE;
+  const freeFrom = rates ? rates.freeVisitFrom : FREE_VISIT_FROM;
+  const fastrackPrice = rates ? rates.fastrackFee : FASTRACK_FEE;
+  const commissionRate = rates ? rates.commissionPct / 100 : COMMISSION_RATE;
   const hasItems = stitching > 0;
-  const homeVisit = hasItems ? HOME_VISIT_FEE : 0;
-  const fastrackFee = hasItems && fastrack ? FASTRACK_FEE : 0;
+  const homeVisit = hasItems ? visitFee : 0;
+  const fastrackFee = hasItems && fastrack ? fastrackPrice : 0;
   const orderValue = stitching + homeVisit + fastrackFee;
-  const visitWaiver = stitching >= FREE_VISIT_FROM ? homeVisit : 0;
+  const visitWaiver = stitching >= freeFrom ? homeVisit : 0;
   const discount = Math.max(0, Math.min(couponDiscount, stitching));
-  const commission = Math.round(orderValue * COMMISSION_RATE);
-  const customerTotal = orderValue - visitWaiver - discount;
-  const { advance, balance } = splitPayment(customerTotal);
+  const rewards = Math.max(0, Math.min(Math.floor(rewardsBalance), stitching - discount));
+  const commission = Math.round(orderValue * commissionRate);
+  const customerTotal = orderValue - visitWaiver - discount - rewards;
+  const { advance, balance } = splitPayment(customerTotal, rates?.advancePct);
 
   const customerLines: PriceLine[] = [
     { label: itemsLabel, amount: stitching },
@@ -81,6 +114,7 @@ export function quoteOrder({ stitching, fastrack = false, couponDiscount = 0, it
     orderValue,
     visitWaiver,
     discount,
+    rewards,
     customerTotal,
     advance,
     balance,
@@ -91,8 +125,8 @@ export function quoteOrder({ stitching, fastrack = false, couponDiscount = 0, it
 }
 
 /** Advance (after measurements) and balance (at delivery) of a customer total. */
-export function splitPayment(customerTotal: number): { advance: number; balance: number } {
-  const advance = Math.round(customerTotal * ADVANCE_RATE);
+export function splitPayment(customerTotal: number, advancePct?: number): { advance: number; balance: number } {
+  const advance = Math.round(customerTotal * (advancePct === undefined ? ADVANCE_RATE : advancePct / 100));
   return { advance, balance: customerTotal - advance };
 }
 
@@ -107,4 +141,3 @@ export const walletCredit = (q: Pick<OrderQuote, 'partnerEarning' | 'balance'>, 
   balanceMethod === 'cash' ? q.partnerEarning - q.balance : q.partnerEarning;
 
 /** "40% now · ₹600" helpers for copy. */
-export const advanceLabel = `${ADVANCE_PCT}%`;

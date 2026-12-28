@@ -9,6 +9,8 @@ export { StatusHero } from './StatusHero';
 export type { StatusHeroProps } from './StatusHero';
 export { OrderNotice } from './OrderNotice';
 export { RescheduleSheet } from './RescheduleSheet';
+export { withOrder } from './WithOrder';
+export { OrderCardShimmer } from './OrderCardShimmer';
 export { PayButton } from './PayButton';
 export type { PayButtonProps } from './PayButton';
 export { VisitCodeCard } from './VisitCodeCard';

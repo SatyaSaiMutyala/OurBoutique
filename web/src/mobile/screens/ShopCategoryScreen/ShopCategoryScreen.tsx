@@ -8,7 +8,8 @@ import { app } from '../../theme';
 import { fadeInUp } from '../HomeScreen/components/anim';
 
 const ALL = 'all';
-const CHIPS = [{ id: ALL, name: 'All' }, ...SHOP_CATEGORIES.map(c => ({ id: c.id as string, name: c.name }))];
+/** Read at render: the admin's categories. */
+const chips = () => [{ id: ALL, name: 'All' }, ...SHOP_CATEGORIES.map(c => ({ id: c.id as string, name: c.name }))];
 
 /** Horizontal category switcher under the title row (current one in plum). */
 function CategoryChips({ current }: { current: string }) {
@@ -18,7 +19,7 @@ function CategoryChips({ current }: { current: string }) {
         className="no-scrollbar"
         style={{ listStyle: 'none', margin: 0, padding: '2px 14px 10px', display: 'flex', gap: 8, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
       >
-        {CHIPS.map(c => {
+        {chips().map(c => {
           const on = c.id === current;
           return (
             <li key={c.id} style={{ flex: '0 0 auto' }}>

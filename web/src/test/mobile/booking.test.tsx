@@ -124,16 +124,22 @@ describe('phone booking (app screens)', () => {
     const input = screen.getByRole('textbox', { name: 'Coupon code' });
     await user.type(input, 'bogus');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(await screen.findByText('BOGUS is not a valid coupon')).toBeInTheDocument();
+    expect(await screen.findByText('That coupon code isn’t valid. Please check it and try again.')).toBeInTheDocument();
 
+    // The server knows Priya has booked before.
     await user.clear(input);
     await user.type(input, 'first100');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(await screen.findByText('FIRST100 applied')).toBeInTheDocument();
+    expect(await screen.findByText('This coupon is only for your first booking.')).toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, 'bride');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText('BRIDE applied')).toBeInTheDocument();
     expect(screen.getByText(/You save ₹100/)).toBeInTheDocument();
     expect(screen.getByText('Estimated total').nextElementSibling).toHaveTextContent('₹1,400');
 
-    await user.click(screen.getByRole('button', { name: 'Remove coupon FIRST100' }));
+    await user.click(screen.getByRole('button', { name: 'Remove coupon BRIDE' }));
     expect(await screen.findByText('Coupon removed')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Coupon code' })).toBeInTheDocument();
 

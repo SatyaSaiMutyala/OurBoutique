@@ -22,11 +22,14 @@ export type DesignLevel = {
   kind: DesignKind;
 };
 
-export type SubService = { id: string; name: string };
+/** `image`: the admin's photo (an upload); empty → the service's photo, then the app's own picture. */
+export type SubService = { id: string; name: string; image?: string | null };
 
 export type ServiceDef = {
   id: string;
   name: string;
+  /** The admin's photo (an upload); empty → the app's own picture for the service. */
+  image?: string | null;
   /** Empty: the service itself is booked. */
   subServices: SubService[];
   /** Empty: no design choice for this service. */
@@ -43,7 +46,8 @@ export const STANDARD_DESIGN_LEVELS: DesignLevel[] = [
   { id: 'custom', name: 'Custom / Bridal Design', description: 'Special embroidery & complex patterns', kind: 'quote' },
 ];
 
-export const SERVICES: ServiceDef[] = [
+/** The starting services (a new database is seeded with these). */
+export const DEFAULT_SERVICES: readonly ServiceDef[] = [
   { id: 'blouse', name: 'Blouse', subServices: [], designLevels: STANDARD_DESIGN_LEVELS, active: true },
   {
     id: 'kurthi',
@@ -63,14 +67,40 @@ export const SERVICES: ServiceDef[] = [
   { id: 'gown', name: 'Gown', subServices: [], designLevels: STANDARD_DESIGN_LEVELS, active: true },
 ];
 
-export type ServiceItem = { id: string; name: string; serviceId: string };
+/** `image`: the admin's photo for it (the type's, else its service's), null → the app's own picture. */
+export type ServiceItem = { id: string; name: string; serviceId: string; image: string | null };
 
-/** Everything a customer can book, in admin order (sub-services replace their service). */
-export const SERVICE_ITEMS: ServiceItem[] = SERVICES.filter(s => s.active).flatMap(s =>
-  s.subServices.length
-    ? s.subServices.map(sub => ({ id: sub.id, name: sub.name, serviceId: s.id }))
-    : [{ id: s.id, name: s.name, serviceId: s.id }],
-);
+/**
+ * The current services: the defaults, then the admin's list once an app has loaded it from the API
+ * (`applyAppConfig`). Customers see only active ones. The array is updated in place: read it at use time.
+ */
+export const SERVICES: ServiceDef[] = DEFAULT_SERVICES.map(s => ({ ...s }));
+
+const itemsOf = (list: readonly ServiceDef[]): ServiceItem[] =>
+  list
+    .filter(s => s.active)
+    .flatMap(s =>
+      s.subServices.length
+        ? s.subServices.map(sub => ({ id: sub.id, name: sub.name, serviceId: s.id, image: sub.image || s.image || null }))
+        : [{ id: s.id, name: s.name, serviceId: s.id, image: s.image || null }],
+    );
+
+/** Everything a customer can book, in admin order (sub-services replace their service). Updated with SERVICES. */
+export const SERVICE_ITEMS: ServiceItem[] = itemsOf(SERVICES);
+
+/** Used by `applyAppConfig` only: replaces the services in place (every import keeps the same array). */
+export function setServices(list: readonly ServiceDef[]) {
+  const next = list.map(s => ({
+    id: s.id,
+    name: s.name,
+    image: s.image ?? null,
+    active: s.active,
+    subServices: s.subServices.map(t => ({ id: t.id, name: t.name, image: t.image ?? null })),
+    designLevels: s.designLevels.map(l => ({ id: l.id, name: l.name, description: l.description, kind: l.kind })),
+  }));
+  SERVICES.splice(0, SERVICES.length, ...next);
+  SERVICE_ITEMS.splice(0, SERVICE_ITEMS.length, ...itemsOf(next));
+}
 
 export const findServiceItem = (itemId: string) => SERVICE_ITEMS.find(i => i.id === itemId);
 export const findService = (serviceId: string) => SERVICES.find(s => s.id === serviceId);
@@ -129,6 +159,11 @@ export const RATE_CARDS: Record<string, RateCard> = {
 };
 
 export const rateCardOf = (boutiqueId: string): RateCard => RATE_CARDS[boutiqueId] ?? shifted(700);
+
+/** The apps call this with each boutique's prices from the API, so `rateCardOf` gives the live card. */
+export function setRateCard(boutiqueId: string, card: RateCard) {
+  RATE_CARDS[boutiqueId] = { prices: { ...card.prices }, designCharges: Object.fromEntries(Object.entries(card.designCharges).map(([id, levels]) => [id, { ...levels }])) };
+}
 
 export type PiecePrice = {
   /** Starting-from price of the item. */

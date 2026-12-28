@@ -8,7 +8,6 @@ import { AppText, Section } from '../../components/common';
 import { ConfirmSheet, useSnackbar } from '../../components/feedback';
 import { AppHeader, Screen } from '../../components/layout';
 import { accountMenuGroups, type AccountMenuKey, type AccountShortcutKey } from '../../data/account';
-import { currentUser } from '../../data/user';
 import { useGoToTab } from '../../navigation/goToTab';
 import { Routes } from '../../navigation/routes';
 import type { MainTabScreenProps } from '../../navigation/types';
@@ -66,10 +65,12 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
         };
       case 'notifications':
         return {
-          subtitle: `WhatsApp & app updates ${notificationsOn ? 'on' : 'off'}`,
+          subtitle: `Order updates on your phone ${notificationsOn ? 'on' : 'off'}`,
           trailing: <RowSwitch on={notificationsOn} />,
           accessibilityLabel: `Notifications, ${notificationsOn ? 'on' : 'off'}`,
-          onPress: () => showSnackbar({ message: `Order updates turned ${toggleNotifications() ? 'on' : 'off'}`, type: 'success' }),
+          onPress: () => {
+            toggleNotifications();
+          },
         };
       case 'language':
         return { onPress: () => info('The app is in English for now — Telugu and Hindi are coming soon') };
@@ -92,7 +93,7 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
   return (
     <Screen header={<AppHeader title="My Account" showBack={false} />} gutter>
       <FadeInUp style={styles.profile}>
-        <ProfileHeader name={profile.name} phone={profile.phone} avatar={currentUser.avatar} onEdit={() => navigation.navigate(Routes.EditProfile)} />
+        <ProfileHeader name={profile.name} phone={profile.phone} avatar={profile.avatar} onEdit={() => navigation.navigate(Routes.EditProfile)} />
       </FadeInUp>
       <AccountShortcuts onPress={onShortcut} />
 

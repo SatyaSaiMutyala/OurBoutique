@@ -1,20 +1,22 @@
-import { Image, View } from 'react-native';
-import type { CartItem } from '../../store/ShopProvider';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import { brand, createStyles } from '../../theme';
 import { formatINR } from '../../utils/format';
 import { rs } from '../../utils/money';
 import { BrandCard } from '../brand';
 import { AppText, PressableScale } from '../common';
 
+/** A bag item, or a piece of a placed order (`product.id` empty once the dress is gone; no MRP kept). */
+export type OrderLineItem = { product: { id: string; name: string; image: ImageSourcePropType }; size: string; qty: number; lineTotal: number; lineMrp?: number };
+
 /** Dresses of an order: photo · name · size & qty · price (checkout summary, order page). */
-export function OrderLines({ items, showMrp, onOpen }: { items: CartItem[]; showMrp?: boolean; onOpen?: (productId: string) => void }) {
+export function OrderLines({ items, showMrp, onOpen }: { items: OrderLineItem[]; showMrp?: boolean; onOpen?: (productId: string) => void }) {
   const styles = useStyles();
   return (
     <BrandCard style={styles.card}>
       {items.map((item, i) => (
         <PressableScale
-          key={`${item.product.id}-${item.size}`}
-          disabled={!onOpen}
+          key={`${item.product.id}-${item.size}-${i}`}
+          disabled={!onOpen || !item.product.id}
           accessibilityLabel={`${item.product.name}, size ${item.size}, quantity ${item.qty}, ${rs(item.lineTotal)}`}
           onPress={() => onOpen?.(item.product.id)}
           activeScale={0.99}
@@ -33,7 +35,7 @@ export function OrderLines({ items, showMrp, onOpen }: { items: CartItem[]; show
             <AppText size={15} weight="bold" color={brand.text}>
               {rs(item.lineTotal)}
             </AppText>
-            {showMrp ? (
+            {showMrp && item.lineMrp !== undefined ? (
               <AppText size={12} color={brand.textMuted} strike>
                 {formatINR(item.lineMrp)}
               </AppText>

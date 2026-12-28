@@ -9,7 +9,13 @@ import { newId } from './accountUtils';
 import { AddressDialog } from './AddressDialog';
 import { Panel } from './Panel';
 
-type Props = { addresses: Address[]; onChange: (next: Address[]) => void };
+type Props = {
+  addresses: Address[];
+  /** Adds (isNew) or updates; null when it couldn't be saved (the snackbar says why). */
+  onSave: (address: Address, isNew: boolean) => Promise<Address | null>;
+  onSetDefault: (id: string) => Promise<boolean>;
+  onRemove: (id: string) => Promise<boolean>;
+};
 
 type Editing = { address: Address; isNew: boolean } | null;
 
@@ -28,27 +34,24 @@ const textButton = {
 const blank = (): Address => ({ id: newId('addr'), label: 'Home', line1: '', area: '', city: 'Hyderabad', pincode: '' });
 
 /** /account/addresses — saved addresses with Add / Edit / Set default / Delete. */
-export function AddressesSection({ addresses, onChange }: Props) {
+export function AddressesSection({ addresses, onSave, onSetDefault, onRemove }: Props) {
   const { showSuccess } = useSnackbar();
   const [editing, setEditing] = useState<Editing>(null);
 
-  const save = (a: Address) => {
-    const exists = addresses.some(x => x.id === a.id);
-    // The first address ever saved becomes the default.
-    const next = exists ? addresses.map(x => (x.id === a.id ? a : x)) : [...addresses, { ...a, isDefault: addresses.length === 0 }];
-    onChange(next);
-    showSuccess(exists ? 'Address updated' : 'Address added');
+  // Saved to the account; the first address ever saved becomes the default (the API decides).
+  const save = async (a: Address) => {
+    const isNew = !addresses.some(x => x.id === a.id);
+    if (!(await onSave(a, isNew))) return;
+    showSuccess(isNew ? 'Address added' : 'Address updated');
     setEditing(null);
   };
 
-  const setDefault = (id: string) => {
-    onChange(addresses.map(a => ({ ...a, isDefault: a.id === id })));
-    showSuccess('Default address updated');
+  const setDefault = async (id: string) => {
+    if (await onSetDefault(id)) showSuccess('Default address updated');
   };
 
-  const remove = (id: string) => {
-    onChange(addresses.filter(a => a.id !== id));
-    showSuccess('Address deleted');
+  const remove = async (id: string) => {
+    if (await onRemove(id)) showSuccess('Address deleted');
   };
 
   return (

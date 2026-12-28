@@ -1,45 +1,79 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { currentUser, savedAddresses, userEmail, visitAddressOf } from '../data/user';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { ImageSourcePropType } from 'react-native';
+import { useDispatch } from 'react-redux';
+import type { QueryCacheKey } from '@reduxjs/toolkit/query';
+import { useSnackbar } from '../components/feedback';
+import { currentUser, homeAddress, visitAddressOf } from '../data/user';
 import { paymentMethods, upiMethod, type PaymentMethod } from '../data/payments';
-import { scratchCards as seedScratchCards, type ScratchCardReward } from '../data/rewards';
+import { navigationRef } from '../navigation/navigationRef';
+import { Routes } from '../navigation/routes';
+import {
+  api,
+  useAddAddressMutation,
+  useLogoutMutation,
+  useRemoveAddressMutation,
+  useSetBoutiqueSavedMutation,
+  useUpdateAddressMutation,
+  useUpdateProfileMutation,
+  type ApiAddress,
+  type ApiProfile,
+  type LoginResult,
+} from '../services/api/api';
+import { failureMessage, setSessionEndHandler } from '../services/api/baseQuery';
+import { clearSession, loadSession, saveSession } from '../services/api/session';
+import { savedPush } from '../services/push/push';
+import { formatPhone } from '../utils/format';
 import type { Address } from '../types/models';
 
-export type Profile = { name: string; phone: string; email: string };
+export type Profile = {
+  name: string;
+  /** "+91 98765 43210" */
+  phone: string;
+  email: string;
+  /** "PRIYA100": friends join with it. */
+  referralCode: string;
+  /** Her photo (the sample customer's for now); empty = the pink circle. */
+  avatar?: ImageSourcePropType;
+  /** Won rewards not used yet (rupees); they come off her next booking by themselves. */
+  rewardsBalance: number;
+};
 
-/** Boutiques saved with the heart on the boutique page (demo starts with two). */
-const SEED_SAVED_BOUTIQUES = ['sri-vani', 'manju-fashion-hub'];
-
-/** Reward a rated order unlocks (unscratched until the customer scratches it on Rewards). */
-const RATING_REWARD = { value: '₹75', label: 'Cashback', amount: 75 } as const;
 
 type AccountContextValue = {
+  /** Logged in (the login is kept while the app is open). */
+  signedIn: boolean;
+  /** After the OTP is verified: keeps the tokens and loads her profile, addresses and saved boutiques. */
+  signIn: (result: LoginResult) => Promise<void>;
   profile: Profile;
-  updateProfile: (patch: Partial<Profile>) => void;
+  /** Saves name / email to the account; false when it couldn't (the snackbar says why). */
+  updateProfile: (patch: Partial<Pick<Profile, 'name' | 'email'>>) => Promise<boolean>;
   addresses: Address[];
-  /** Address the tailor visits for new bookings. */
+  /** Address the tailor visits for new bookings (her default address). */
   selectedAddress: Address;
   /** "Flat 402, Pearl Plaza, Road No. 36, Jubilee Hills" for the selected address. */
   visitAddress: string;
+  /** Makes it the default (visit) address. */
   selectAddress: (id: string) => void;
-  /** Adds (no id) or updates an address; returns its id. `select` makes it the visit address (default true). */
-  saveAddress: (address: Omit<Address, 'id'> & { id?: string }, select?: boolean) => string;
+  /**
+   * Adds (no id) or updates an address; resolves to its id, or null when it couldn't be saved.
+   * `select` makes it the visit address (default true).
+   */
+  saveAddress: (address: Omit<Address, 'id'> & { id?: string }, select?: boolean) => Promise<string | null>;
   /** The selected address cannot be deleted. */
-  deleteAddress: (id: string) => void;
+  deleteAddress: (id: string) => Promise<boolean>;
   savedBoutiqueIds: string[];
   isSaved: (boutiqueId: string) => boolean;
-  /** Toggles the heart; returns true when the boutique is now saved. */
+  /** Toggles the heart (saved to the account); returns true when the boutique is now saved. */
   toggleSavedBoutique: (boutiqueId: string) => boolean;
-  scratchCards: ScratchCardReward[];
-  revealScratchCard: (id: string) => ScratchCardReward | undefined;
-  /** A rated order unlocks one scratch card (once per order). */
-  addScratchCard: (orderId: string) => void;
   /** Account → Payment methods. */
   savedMethods: PaymentMethod[];
   addUpi: (upiId: string) => void;
   removeMethod: (id: string) => void;
+  /** Order updates on her phone (saved on her account; the server stops pushing when off). */
   notificationsOn: boolean;
-  toggleNotifications: () => boolean;
-  /** Logout clears the session-only edits back to the demo account. */
+  /** Turns them on/off on the server; the snackbar says which (or why it couldn't). */
+  toggleNotifications: () => Promise<void>;
+  /** Logout: ends the session on the server and forgets the account here. */
   resetAccount: () => void;
 };
 
@@ -48,33 +82,149 @@ const SEED_METHODS = paymentMethods.filter(m => m.id !== 'netbanking');
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-const seedProfile = (): Profile => ({ name: currentUser.name, phone: currentUser.phone, email: userEmail });
+/** The pinned map spot a new address starts from (until the map search is live). */
+const NEW_ADDRESS: Address = { ...homeAddress, id: '', flat: '' };
 
-/** Customer profile, addresses, saved boutiques, rewards and preferences (UI-only phase — in memory). */
+const NO_ADDRESSES: Address[] = [];
+const NO_IDS: string[] = [];
+
+const toAddress = (a: ApiAddress): Address => ({ id: a.id, label: a.label, area: a.area, line1: a.line1, city: a.city, pincode: a.pincode, flat: a.flat ?? '', latitude: a.latitude ?? null, longitude: a.longitude ?? null });
+
+const toProfile = (p: ApiProfile | undefined): Profile => ({
+  name: p?.name ?? '',
+  phone: p ? `+91 ${formatPhone(p.phone)}` : '',
+  email: p?.email ?? '',
+  referralCode: p?.referralCode ?? '',
+  rewardsBalance: p?.rewardsBalance ?? 0,
+  // The sample customer keeps her photo until photo upload reaches the account.
+  avatar: p && `+91 ${formatPhone(p.phone)}` === currentUser.phone ? currentUser.avatar : undefined,
+});
+
+/** Cached account data, removed at logout so the next login starts clean. */
+const forgetAccountData = () =>
+  (['getProfile', 'getAddresses', 'getSavedBoutiques', 'listMyOrders', 'listMyDressOrders', 'getRewards'] as const).map(endpointName =>
+    api.internalActions.removeQueryResult({ queryCacheKey: `${endpointName}(undefined)` as QueryCacheKey }),
+  );
+
+/**
+ * The customer's account. Profile, addresses and saved boutiques come from the API (loaded once at
+ * login; each change is saved there), and so is the order-updates switch (rewards: the Rewards screen
+ * loads them when opened). Payment methods stay on the phone until their phase. This provider is the only subscriber, so screens never call again.
+ */
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<Profile>(seedProfile);
-  const [addresses, setAddresses] = useState<Address[]>(savedAddresses);
-  const [selectedId, setSelectedId] = useState(savedAddresses[0].id);
-  const [savedBoutiqueIds, setSavedBoutiqueIds] = useState<string[]>(SEED_SAVED_BOUTIQUES);
-  const [scratchCards, setScratchCards] = useState<ScratchCardReward[]>(seedScratchCards);
+  const dispatch = useDispatch();
+  const { showSnackbar } = useSnackbar();
+  const [signedIn, setSignedIn] = useState(() => loadSession() !== null);
+  const skip = !signedIn;
+  const profileQuery = api.endpoints.getProfile.useQuery(undefined, { skip });
+  const addressesQuery = api.endpoints.getAddresses.useQuery(undefined, { skip });
+  const savedQuery = api.endpoints.getSavedBoutiques.useQuery(undefined, { skip });
+  const [saveProfile] = useUpdateProfileMutation();
+  const [addAddress] = useAddAddressMutation();
+  const [patchAddress] = useUpdateAddressMutation();
+  const [removeAddress] = useRemoveAddressMutation();
+  const [setSaved] = useSetBoutiqueSavedMutation();
+  const [logout] = useLogoutMutation();
+
   const [savedMethods, setSavedMethods] = useState<PaymentMethod[]>(SEED_METHODS);
-  const [notificationsOn, setNotificationsOn] = useState(true);
 
-  const updateProfile = useCallback((patch: Partial<Profile>) => setProfile(prev => ({ ...prev, ...patch })), []);
+  const fail = useCallback((e: unknown) => showSnackbar({ message: failureMessage(e), type: 'error' }), [showSnackbar]);
 
-  const saveAddress = useCallback((address: Omit<Address, 'id'> & { id?: string }, select = true) => {
-    const id = address.id ?? `a${Date.now()}`;
-    const next: Address = { ...address, id };
-    setAddresses(prev => (prev.some(a => a.id === id) ? prev.map(a => (a.id === id ? next : a)) : [...prev, next]));
-    if (select) setSelectedId(id);
-    return id;
-  }, []);
+  const profile = useMemo(() => toProfile(signedIn ? profileQuery.data : undefined), [signedIn, profileQuery.data]);
+  const addresses = useMemo(() => (signedIn && addressesQuery.data ? addressesQuery.data.map(toAddress) : NO_ADDRESSES), [signedIn, addressesQuery.data]);
+  const defaultId = signedIn ? addressesQuery.data?.find(a => a.isDefault)?.id : undefined;
+  const savedBoutiqueIds = signedIn && savedQuery.data ? savedQuery.data : NO_IDS;
+
+  // One snackbar when the account can't be loaded (an ended login is handled below).
+  const loadError = [profileQuery.error, addressesQuery.error, savedQuery.error].find(e => e && !['session_expired', 'account_blocked'].includes((e as { code?: string }).code ?? ''));
+  const loadFailed = !!loadError;
+  useEffect(() => {
+    if (loadFailed) fail(loadError);
+    // Once per failure, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadFailed]);
+
+  const forget = useCallback(() => {
+    clearSession();
+    setSignedIn(false);
+    forgetAccountData().forEach(a => dispatch(a));
+    setSavedMethods(SEED_METHODS);
+  }, [dispatch]);
+
+  // Blocked by the team or logged out everywhere: back to Login with the reason.
+  useEffect(() => {
+    setSessionEndHandler(message => {
+      forget();
+      showSnackbar({ message, type: 'error' });
+      if (navigationRef.isReady()) navigationRef.reset({ index: 0, routes: [{ name: Routes.Login }] });
+    });
+    return () => setSessionEndHandler(() => undefined);
+  }, [forget, showSnackbar]);
+
+  const signIn = useCallback(
+    async (result: LoginResult) => {
+      saveSession({ accessToken: result.accessToken, refreshToken: result.refreshToken });
+      // Load before the next screen shows (it starts from her name and address).
+      const loads = [api.endpoints.getProfile, api.endpoints.getAddresses, api.endpoints.getSavedBoutiques].map(e => dispatch(e.initiate(undefined, { forceRefetch: true }) as never) as { unsubscribe: () => void; unwrap: () => Promise<unknown> });
+      await Promise.allSettled(loads.map(l => l.unwrap()));
+      setSignedIn(true);
+      loads.forEach(l => l.unsubscribe());
+    },
+    [dispatch],
+  );
+
+  const updateProfile = useCallback(
+    async (patch: Partial<Pick<Profile, 'name' | 'email'>>) => {
+      try {
+        await saveProfile(patch).unwrap();
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
+    [saveProfile, fail],
+  );
+
+  const saveAddress = useCallback(
+    async (address: Omit<Address, 'id'> & { id?: string }, select = true) => {
+      // The map pin goes with the address (both or neither, as the API checks).
+      const pinned = typeof address.latitude === 'number' && typeof address.longitude === 'number';
+      const pin = pinned ? { latitude: address.latitude, longitude: address.longitude } : address.id ? {} : { latitude: null, longitude: null };
+      const body = { label: address.label, flat: address.flat.trim() || null, line1: address.line1.trim(), area: address.area.trim(), city: address.city.trim(), pincode: address.pincode.trim(), ...pin };
+      try {
+        const saved = address.id
+          ? await patchAddress({ id: address.id, ...body, ...(select ? { isDefault: true } : {}) }).unwrap()
+          : await addAddress({ ...body, ...(select ? { isDefault: true } : {}) }).unwrap();
+        return saved.id;
+      } catch (e) {
+        fail(e);
+        return null;
+      }
+    },
+    [addAddress, patchAddress, fail],
+  );
+
+  const selectAddress = useCallback(
+    (id: string) => {
+      if (id === defaultId) return;
+      patchAddress({ id, isDefault: true }).unwrap().catch(fail);
+    },
+    [defaultId, patchAddress, fail],
+  );
 
   const deleteAddress = useCallback(
-    (id: string) => {
-      if (id !== selectedId) setAddresses(prev => prev.filter(a => a.id !== id));
+    async (id: string) => {
+      if (id === defaultId) return false;
+      try {
+        await removeAddress({ id }).unwrap();
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
     },
-    [selectedId],
+    [defaultId, removeAddress, fail],
   );
 
   const addUpi = useCallback((upiId: string) => setSavedMethods(prev => [...prev, upiMethod(upiId)]), []);
@@ -85,62 +235,50 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const toggleSavedBoutique = useCallback(
     (boutiqueId: string) => {
       const nowSaved = !savedBoutiqueIds.includes(boutiqueId);
-      setSavedBoutiqueIds(prev => (nowSaved ? [...prev, boutiqueId] : prev.filter(id => id !== boutiqueId)));
+      // The heart turns at once; if the call fails it turns back and the snackbar says why.
+      setSaved({ boutiqueId, saved: nowSaved }).unwrap().catch(fail);
       return nowSaved;
     },
-    [savedBoutiqueIds],
+    [savedBoutiqueIds, setSaved, fail],
   );
 
-  const revealScratchCard = useCallback(
-    (id: string) => {
-      const card = scratchCards.find(c => c.id === id);
-      setScratchCards(prev => prev.map(c => (c.id === id ? { ...c, revealed: true } : c)));
-      return card;
-    },
-    [scratchCards],
-  );
-
-  const addScratchCard = useCallback(
-    (orderId: string) =>
-      setScratchCards(prev =>
-        prev.some(c => c.orderId === orderId && c.id === `rate-${orderId}`)
-          ? prev
-          : [{ id: `rate-${orderId}`, ...RATING_REWARD, orderId, revealed: false }, ...prev],
-      ),
-    [],
-  );
-
-  const toggleNotifications = useCallback(() => {
+  const notificationsOn = signedIn ? (profileQuery.data?.pushOn ?? true) : true;
+  const toggleNotifications = useCallback(async () => {
     const next = !notificationsOn;
-    setNotificationsOn(next);
-    return next;
-  }, [notificationsOn]);
+    try {
+      await saveProfile({ pushOn: next }).unwrap();
+      showSnackbar({ message: next ? 'Order updates turned on.' : 'Order updates turned off · you still see them in the app.', type: next ? 'success' : 'info' });
+    } catch (e) {
+      fail(e);
+    }
+  }, [notificationsOn, saveProfile, showSnackbar, fail]);
 
   const resetAccount = useCallback(() => {
-    setProfile(seedProfile());
-    setAddresses(savedAddresses);
-    setSelectedId(savedAddresses[0].id);
-    setSavedMethods(SEED_METHODS);
-  }, []);
+    const session = loadSession();
+    // Ends the session on the server too; the app forgets it either way.
+    // …and this phone stops getting her pushes.
+    if (session) logout({ refreshToken: session.refreshToken, ...(savedPush.token ? { deviceToken: savedPush.token } : {}) }).catch(() => undefined);
+    savedPush.token = null;
+    forget();
+  }, [logout, forget]);
 
-  const selectedAddress = addresses.find(a => a.id === selectedId) ?? addresses[0];
+  const selectedAddress = addresses.find(a => a.id === defaultId) ?? addresses[0] ?? NEW_ADDRESS;
 
   const value = useMemo(
     () => ({
+      signedIn,
+      signIn,
       profile,
       updateProfile,
       addresses,
       selectedAddress,
       visitAddress: visitAddressOf(selectedAddress),
-      selectAddress: setSelectedId,
+      selectAddress,
       saveAddress,
       deleteAddress,
       savedBoutiqueIds,
       isSaved,
       toggleSavedBoutique,
-      scratchCards,
-      revealScratchCard,
-      addScratchCard,
       savedMethods,
       addUpi,
       removeMethod,
@@ -149,18 +287,18 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       resetAccount,
     }),
     [
+      signedIn,
+      signIn,
       profile,
       updateProfile,
       addresses,
       selectedAddress,
+      selectAddress,
       saveAddress,
       deleteAddress,
       savedBoutiqueIds,
       isSaved,
       toggleSavedBoutique,
-      scratchCards,
-      revealScratchCard,
-      addScratchCard,
       savedMethods,
       addUpi,
       removeMethod,

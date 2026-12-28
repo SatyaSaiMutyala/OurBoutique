@@ -1,41 +1,89 @@
-import { Image, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Image, View } from 'react-native';
 import { FadeInUp } from '../../../components/animations';
-import { BrandCard, ProductCard, RatingLine, TagChip } from '../../../components/brand';
+import { BrandCard, PillButton, ProductCard, RatingLine, TagChip } from '../../../components/brand';
 import { AppText, Icon } from '../../../components/common';
 import { ResponsiveGrid } from '../../../components/layout';
-import { boutiqueAbout, boutiqueInfo, boutiqueReviews } from '../../../data/boutiqueInfo';
+import { boutiqueAbout, boutiqueInfo } from '../../../data/boutiqueInfo';
+import { useBoutiqueReviews } from '../../../hooks/useBoutiqueReviews';
 import type { Product } from '../../../data/shop';
-import { brand, createStyles } from '../../../theme';
+import { brand, colors, createStyles } from '../../../theme';
 import type { Boutique } from '../../../types/models';
 
-/** Reviews tab — rating summary + review cards. */
+/** Grey review outlines that softly fade in and out while the reviews load. */
+function ReviewShimmer() {
+  const styles = useStyles();
+  const v = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 650, useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0.45, duration: 650, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [v]);
+  return (
+    <View accessibilityLabel="Loading reviews" accessibilityRole="progressbar" style={styles.shimmerList}>
+      {[0, 1].map(i => (
+        <Animated.View key={i} style={[styles.shimmer, { opacity: v }]} />
+      ))}
+    </View>
+  );
+}
+
+/** Reviews tab — rating summary + review cards (GET /boutiques/:id/reviews, "Show more" for the next 15). */
 export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
   const styles = useStyles();
+  const { reviews, loading, failed, retry, rating, label, hasMore, loadingMore, loadMore } = useBoutiqueReviews(b.id);
   return (
     <View style={styles.panel}>
-      <RatingLine rating={b.rating} reviews={b.reviews} />
-      {boutiqueReviews.map((r, i) => (
-        <FadeInUp key={r.id} index={i + 1}>
-          <BrandCard style={styles.review}>
-            <View style={styles.row}>
-              <Image source={r.avatar} style={styles.avatar} />
-              <View>
-                <AppText size={14.5} weight="bold" color={brand.heading}>
-                  {r.name}
-                </AppText>
-                <View accessible accessibilityLabel={`${r.rating} out of 5 stars`} style={styles.stars}>
-                  {Array.from({ length: r.rating }, (_, k) => (
-                    <Icon key={k} name="star" size={12} color={brand.star} fill={brand.star} strokeWidth={1} />
-                  ))}
+      <RatingLine rating={rating ?? b.rating} reviews={label ?? b.reviews} />
+      {loading ? (
+        <ReviewShimmer />
+      ) : failed ? (
+        <View style={styles.note}>
+          <AppText size={13.5} color={brand.textMuted} align="center">
+            We couldn’t load the reviews.
+          </AppText>
+          <PillButton title="Try again" variant="outline" size="sm" onPress={() => { retry(); }} />
+        </View>
+      ) : reviews.length ? (
+        <>
+          {reviews.map((r, i) => (
+            <FadeInUp key={r.id} index={Math.min(i + 1, 9)}>
+              <BrandCard style={styles.review}>
+                <View style={styles.row}>
+                  <View style={styles.avatar}>
+                    <AppText size={13.5} weight="bold" color={brand.magenta}>
+                      {r.initials}
+                    </AppText>
+                  </View>
+                  <View>
+                    <AppText size={14.5} weight="bold" color={brand.heading}>
+                      {r.name}
+                    </AppText>
+                    <View accessible accessibilityLabel={`${r.rating} out of 5 stars`} style={styles.stars}>
+                      {Array.from({ length: r.rating }, (_, k) => (
+                        <Icon key={k} name="star" size={12} color={brand.star} fill={brand.star} strokeWidth={1} />
+                      ))}
+                    </View>
+                  </View>
                 </View>
-              </View>
-            </View>
-            <AppText size={13.5} lineHeight={19} color={brand.text} style={styles.reviewText}>
-              {r.text}
-            </AppText>
-          </BrandCard>
-        </FadeInUp>
-      ))}
+                <AppText size={13.5} lineHeight={19} color={brand.text} style={styles.reviewText}>
+                  {r.text}
+                </AppText>
+              </BrandCard>
+            </FadeInUp>
+          ))}
+          {hasMore ? <PillButton title={loadingMore ? 'Loading…' : 'Show more reviews'} variant="outline" disabled={loadingMore} onPress={loadMore} /> : null}
+        </>
+      ) : (
+        <AppText size={13.5} color={brand.textMuted} align="center" style={styles.note}>
+          No reviews yet — be the first after your order is delivered.
+        </AppText>
+      )}
     </View>
   );
 }
@@ -98,7 +146,10 @@ const useStyles = createStyles(({ s }) => ({
   panel: { paddingVertical: s(14), paddingHorizontal: s(brand.gutter), gap: s(12) },
   review: { padding: s(14), borderRadius: s(14) },
   row: { flexDirection: 'row', alignItems: 'center', gap: s(10) },
-  avatar: { width: s(38), height: s(38), borderRadius: s(19) },
+  avatar: { width: s(38), height: s(38), borderRadius: s(19), alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tintPink },
+  note: { alignItems: 'center', gap: s(10), paddingVertical: s(18) },
+  shimmerList: { gap: s(12) },
+  shimmer: { height: s(96), borderRadius: s(14), backgroundColor: colors.surfaceDisabled },
   stars: { flexDirection: 'row', gap: s(2) },
   reviewText: { marginTop: s(8) },
   owner: { flexDirection: 'row', alignItems: 'center', gap: s(12), padding: s(12), borderRadius: s(14) },

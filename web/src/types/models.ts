@@ -5,7 +5,7 @@
  * known) the customer pays an advance (the admin's %, 40% now); the balance is paid at delivery,
  * online or in cash (when the admin allows cash). Lifecycle + pricing: docs/ORDER_FLOW.md.
  */
-import type { BalanceMethod, OrderMeasurements, OrderStatus } from '../contract';
+import type { BalanceMethod, MapPin, OrderMeasurements, OrderStatus, TripView } from '../contract';
 
 export type User = {
   id: string;
@@ -27,6 +27,9 @@ export type Address = {
   city: string;
   pincode: string;
   isDefault?: boolean;
+  /** Where the door is on the map (the pin she placed); the boutique's trip ends here. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type StyleCategory = {
@@ -139,9 +142,15 @@ export type Order = {
   /** Customer bill lines (`quoteOrder().customerLines`): final after measurements, an estimate before. */
   bill: BillLine[];
   discount?: { code: string; amount: number };
+  /** Her rewards used on this booking (paid by us). */
+  rewards?: number;
   speed: Speed;
   bookedOn: string;
   visit: { date: string; time: string; code: string; address: string };
+  /** Her door on the map, as booked (null: the address has no pin). */
+  pin?: MapPin | null;
+  /** The boutique's trip to her (live on her map while it is open). */
+  trip?: TripView | null;
   tailor: { name: string; phone: string; avatar: string };
   fabric?: { type: string; colour: string; quantity: string; photos: string[] };
   measuredOn?: string;

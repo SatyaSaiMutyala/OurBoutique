@@ -14,7 +14,6 @@ import {
   type OrderStatus,
 } from '../contract';
 import { seedOrders } from '../data/orders';
-import { initialState } from '../store/state';
 import { orderTotal } from '../utils/orders';
 
 /** The web's sample orders must be the same demo world as the customer app and partner app. */
@@ -47,7 +46,6 @@ describe('seed data matches the shared contract', () => {
   });
 
   it('numbers new bookings from the contract', () => {
-    expect(initialState.nextOrderNumber).toBe(NEXT_ORDER_NUMBER);
     expect(orderIdFor(NEXT_ORDER_NUMBER)).toBe('MB1045');
     expect(visitCodeFor('MB1045')).toBe('TV1045');
   });

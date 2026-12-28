@@ -1,17 +1,18 @@
 import { SHOP_ORDER_STEPS, type ShopOrderStatus } from '../../../../data/shop';
 import { app } from '../../../theme';
 
-const TONE: Record<ShopOrderStatus, { bg: string; fg: string }> = {
+const TONE: Record<ShopOrderStatus | 'cancelled', { bg: string; fg: string }> = {
   placed: { bg: app.brand.tagBg, fg: app.brand.tagText },
   packed: { bg: app.colors.warningTint, fg: app.colors.warning },
   shipped: { bg: app.colors.infoTint, fg: app.colors.infoText },
   delivered: { bg: app.colors.successTint, fg: app.colors.success },
+  cancelled: { bg: app.colors.dangerTint, fg: app.brand.textMuted },
 };
 
-const shopStatusLabel = (s: ShopOrderStatus) => (s === 'placed' ? 'Placed' : (SHOP_ORDER_STEPS.find(x => x.status === s)?.label ?? s));
+const shopStatusLabel = (s: ShopOrderStatus | 'cancelled') => (s === 'placed' ? 'Placed' : s === 'cancelled' ? 'Cancelled' : (SHOP_ORDER_STEPS.find(x => x.status === s)?.label ?? s));
 
 /** Small status pill of a shop order ("Placed", "Shipped"…). */
-export function ShopStatusPill({ status }: { status: ShopOrderStatus }) {
+export function ShopStatusPill({ status }: { status: ShopOrderStatus | 'cancelled' }) {
   const t = TONE[status];
   return (
     <span

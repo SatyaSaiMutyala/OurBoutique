@@ -5,6 +5,7 @@ import { FadeInUp } from '../../components/animations';
 import { AppText, type TabItem } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
 import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
+import { OrderCardShimmer } from '../../components/orders';
 import { ShopOrderCard } from '../../components/shop';
 import { profileMeasurements } from '../../contract';
 import { savedMeasurementsSummary } from '../../data/account';
@@ -33,7 +34,7 @@ export default function OrdersScreen({ navigation, route }: RootStackScreenProps
   const styles = useStyles();
   const goToTab = useGoToTab();
   const { showSnackbar } = useSnackbar();
-  const { orders } = useOrders();
+  const { orders, loading } = useOrders();
   const { orders: shopOrders } = useShop();
   const kind = route.params?.tab ?? 'tailoring';
   const [filter, setFilter] = useState<OrdersFilter>('all');
@@ -95,7 +96,9 @@ export default function OrdersScreen({ navigation, route }: RootStackScreenProps
           <FadeInUp index={1} style={styles.gap}>
             <AppTabs accessibilityLabel="Order filter" tabs={filters} value={filter} onChange={setFilter} />
           </FadeInUp>
-          {visible.length ? (
+          {loading ? (
+            <OrderCardShimmer />
+          ) : visible.length ? (
             <ResponsiveGrid key={filter} columns={COLUMNS} gap={12} style={styles.gap}>
               {visible.map((order, i) => (
                 <FadeInUp key={order.id} index={i + 2}>

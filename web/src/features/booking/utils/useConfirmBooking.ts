@@ -1,27 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '../../../constants/routes';
 import { useBooking } from '../../../store';
 
-/** Short "Confirming…" pause before the booking is created (feels like a request). */
-const CONFIRM_DELAY_MS = 900;
-
-/** Confirm-booking action: spinner state → confirmBooking() → order confirmed page. */
+/** Confirm-booking action: spinner while the booking is sent → order confirmed page (stays on the page if it failed). */
 export function useConfirmBooking() {
   const { confirmBooking } = useBooking();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
+  const sending = useRef(false);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const confirm = useCallback(() => {
-    if (timer.current !== undefined) return;
+  const confirm = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
     setConfirming(true);
-    timer.current = window.setTimeout(() => {
-      const order = confirmBooking();
-      navigate(paths.orderConfirmed(order.id), { replace: true });
-    }, CONFIRM_DELAY_MS);
+    const order = await confirmBooking();
+    sending.current = false;
+    if (order) navigate(paths.orderConfirmed(order.id), { replace: true });
+    else setConfirming(false);
   }, [confirmBooking, navigate]);
 
   return { confirming, confirm };
