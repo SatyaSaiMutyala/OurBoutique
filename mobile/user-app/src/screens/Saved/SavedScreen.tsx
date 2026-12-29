@@ -2,6 +2,8 @@ import { View } from 'react-native';
 import { TailorRow } from '../../components/boutiques';
 import { EmptyState, PillButton, ProductCard } from '../../components/brand';
 import { AppText } from '../../components/common';
+import { Shimmer, ShimmerGroup } from '../../components/feedback/Shimmer';
+import { TailorRowSkeleton } from '../../components/feedback/skeletons';
 import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
 import { boutiques as allBoutiques, useBoutiqueCatalogue } from '../../data/boutiques';
 import { products as allProducts } from '../../data/shop';
@@ -16,7 +18,7 @@ const plural = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? 
 export default function SavedScreen({ navigation }: RootStackScreenProps<'Saved'>) {
   const styles = useStyles();
   const { wishlist } = useShop();
-  const { savedBoutiqueIds } = useAccount();
+  const { savedBoutiqueIds, savedLoading } = useAccount();
   useBoutiqueCatalogue();
   const products = wishlist.flatMap(id => allProducts.find(p => p.id === id) ?? []);
   const boutiques = savedBoutiqueIds.flatMap(id => allBoutiques.find(b => b.id === id) ?? []);
@@ -39,7 +41,13 @@ export default function SavedScreen({ navigation }: RootStackScreenProps<'Saved'
         </View>
       ) : null}
 
-      {boutiques.length ? (
+      {savedLoading && !boutiques.length ? (
+        <ShimmerGroup label="Loading saved boutiques">
+          <Shimmer w={150} h={16} r={6} style={styles.title} />
+          <TailorRowSkeleton />
+          <TailorRowSkeleton divider />
+        </ShimmerGroup>
+      ) : boutiques.length ? (
         <View>
           <AppText family="serif" weight="bold" size={18} color={brand.heading} style={styles.title}>
             Saved boutiques
@@ -56,7 +64,7 @@ export default function SavedScreen({ navigation }: RootStackScreenProps<'Saved'
         </View>
       ) : null}
 
-      {!products.length ? (
+      {!products.length && !savedLoading ? (
         <EmptyState
           icon="heart"
           title="No saved dresses yet"

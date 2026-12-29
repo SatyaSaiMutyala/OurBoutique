@@ -86,7 +86,7 @@ export default function CustomersPage() {
         onLimit={limit => list.set({ limit })}
         onRowClick={c => navigate(`/customers/${c.id}`)}
         empty={list.active ? 'No customers match. Try a different search.' : 'No customers yet. They appear here when they log in to the app or website.'}
-        loading={customers.isFetching && !customers.data}
+        loading={customers.isFetching && !customers.currentData}
       />
       {open && (
         <CustomerFormDialog

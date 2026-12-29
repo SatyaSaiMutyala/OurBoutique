@@ -86,9 +86,9 @@ export default function OrdersScreen({ navigation, route }: MainTabScreenProps<'
   }, [requestedTab, navigation]);
 
   const tabs: TabItem<OrdersTab>[] = [
-    { key: 'new', label: `New (${counts.new})` },
-    { key: 'active', label: `Active (${counts.active})` },
-    { key: 'completed', label: `Completed (${counts.completed})` },
+    { key: 'new', label: loading ? 'New' : `New (${counts.new})` },
+    { key: 'active', label: loading ? 'Active' : `Active (${counts.active})` },
+    { key: 'completed', label: loading ? 'Completed' : `Completed (${counts.completed})` },
   ];
   const visible = orders.filter(IN_TAB[tab]);
   const columns = select<number>(COLUMNS);
@@ -102,7 +102,7 @@ export default function OrdersScreen({ navigation, route }: MainTabScreenProps<'
     <>
       <GradientHeader
         title="Orders"
-        subtitle={`${counts.new} new · ${counts.active} active · ${counts.completed} completed`}
+        subtitle={loading ? 'Loading your orders…' : `${counts.new} new · ${counts.active} active · ${counts.completed} completed`}
         showBack={false}
       />
       <FadeInUp distance={0}>

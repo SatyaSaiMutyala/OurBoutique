@@ -5,17 +5,20 @@ import { colors, createStyles } from '../../../theme';
 import { AppText, GradientView, PressableScale } from '../../../components/common';
 import { FadeInUp, FadeIn } from '../../../components/animations';
 import { ResponsiveContainer } from '../../../components/layout';
+import { Shimmer } from '../../../components/feedback';
 
 export type BalanceHeaderProps = {
   balance: string;
   payoutLine: string;
   onWithdraw: () => void;
+  /** The wallet is loading for the first time: shimmer for the balance and the payout line. */
+  loading?: boolean;
   /** Chart rendered under the balance, inside the gradient. */
   children?: ReactNode;
 };
 
 /** Gradient money header: wallet balance · Withdraw · withdrawals left this week · earnings chart. */
-export function BalanceHeader({ balance, payoutLine, onWithdraw, children }: BalanceHeaderProps) {
+export function BalanceHeader({ balance, payoutLine, onWithdraw, loading, children }: BalanceHeaderProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
@@ -26,18 +29,26 @@ export function BalanceHeader({ balance, payoutLine, onWithdraw, children }: Bal
             Wallet balance
           </AppText>
           <View style={styles.balanceRow}>
-            <AppText size={36} weight="bold" color="white" numberOfLines={1} adjustsFontSizeToFit style={styles.balance}>
-              {balance}
-            </AppText>
+            {loading ? (
+              <Shimmer w={150} h={36} onDark style={styles.balanceLoading}/>
+            ) : (
+              <AppText size={36} weight="bold" color="white" numberOfLines={1} adjustsFontSizeToFit style={styles.balance}>
+                {balance}
+              </AppText>
+            )}
             <PressableScale style={styles.withdraw} onPress={onWithdraw} accessibilityLabel="Withdraw">
               <AppText size={14} weight="bold" color="primary">
                 Withdraw
               </AppText>
             </PressableScale>
           </View>
-          <AppText size={12.5} color="white85" style={styles.payout} numberOfLines={1}>
-            {payoutLine}
-          </AppText>
+          {loading ? (
+            <Shimmer w={220} h={12} onDark style={styles.payoutLoading} />
+          ) : (
+            <AppText size={12.5} color="white85" style={styles.payout} numberOfLines={1}>
+              {payoutLine}
+            </AppText>
+          )}
         </FadeIn>
         <FadeInUp>{children}</FadeInUp>
       </ResponsiveContainer>
@@ -52,4 +63,6 @@ const useStyles = createStyles(({ s }) => ({
   balance: { flexShrink: 1 },
   withdraw: { paddingVertical: s(9), paddingHorizontal: s(16), borderRadius: s(10), backgroundColor: colors.surface },
   payout: { marginTop: s(2) },
+  balanceLoading: { marginVertical: s(5) },
+  payoutLoading: { marginTop: s(5), marginBottom: s(2) },
 }));

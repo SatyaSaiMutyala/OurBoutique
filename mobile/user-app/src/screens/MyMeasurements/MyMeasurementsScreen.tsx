@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { FadeInUp } from '../../components/animations';
 import { AppText, Avatar, Icon, Section } from '../../components/common';
+import { Shimmer, ShimmerGroup } from '../../components/feedback/Shimmer';
 import { AppHeader, ResponsiveGrid, Screen } from '../../components/layout';
 import { measurementRows, measurementSummary, profileMeasurements } from '../../contract';
 import { takenAtVisitLabel } from '../../data/account';
@@ -30,13 +31,33 @@ function PersonAvatar({ person }: { person: string }) {
 /** Every person the tailors measured at home visits, all values, read-only (contract `profileMeasurements`). */
 export default function MyMeasurementsScreen({ navigation }: RootStackScreenProps<'MyMeasurements'>) {
   const styles = useStyles();
-  const { orders } = useOrders();
+  const { orders, loading } = useOrders();
   const people = useMemo(() => profileMeasurements(orders), [orders]);
-  const subtitle = people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'} · taken by your tailor` : 'Taken at your home visit';
+  const subtitle = loading ? 'Loading…' : people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'} · taken by your tailor` : 'Taken at your home visit';
 
   return (
     <Screen header={<AppHeader title="My measurements" subtitle={subtitle} />} tabBar={Routes.Account} gutter>
-      {people.length === 0 ? (
+      {loading ? (
+        <Section variant="page" first animateIndex={null}>
+          <ShimmerGroup label="Loading your measurements">
+            <View style={styles.person}>
+              <Shimmer h={50} circle />
+              <View style={[styles.flex, styles.loadingTitle]}>
+                <Shimmer w="45%" h={16} r={6} />
+                <Shimmer w="70%" h={11} />
+              </View>
+            </View>
+            <ResponsiveGrid columns={VALUE_COLUMNS} gap={8}>
+              {Array.from({ length: 6 }, (_, i) => (
+                <View key={i} style={[styles.value, styles.loadingValue]}>
+                  <Shimmer w="55%" h={10} />
+                  <Shimmer w="35%" h={14} />
+                </View>
+              ))}
+            </ResponsiveGrid>
+          </ShimmerGroup>
+        </Section>
+      ) : people.length === 0 ? (
         <Section variant="page" first animateIndex={1} contentStyle={styles.empty}>
           <Icon name="ruler" size={20} color={brand.plum} />
           <AppText size={14} color={brand.text} style={styles.flex}>
@@ -118,4 +139,6 @@ const useStyles = createStyles(({ s }) => ({
     borderColor: brand.cardBorder,
     backgroundColor: brand.pinkCard,
   },
+  loadingTitle: { gap: s(7) },
+  loadingValue: { gap: s(8) },
 }));

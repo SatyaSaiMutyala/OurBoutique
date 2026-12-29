@@ -22,6 +22,8 @@ import { PhotoViewer } from './components/PhotoViewer';
 import { PromoStrip } from './components/PromoStrip';
 import { ServiceItem } from './components/ServiceItem';
 import { StatsStrip, type StatItem } from './components/StatsStrip';
+import { ShimmerGroup } from '../../components/feedback/Shimmer';
+import { BoutiqueDetailSkeleton } from '../../components/feedback/skeletons';
 
 type Props = RootStackScreenProps<'BoutiqueDetail'>;
 
@@ -29,7 +31,15 @@ type Props = RootStackScreenProps<'BoutiqueDetail'>;
 export default function BoutiqueDetailScreen(props: Props) {
   const goToTab = useGoToTab();
   const { boutique, photos, loading } = useBoutiquePage(props.route.params.boutiqueId);
-  if (loading) return <Screen header={<AppHeader title="" />} />;
+  if (loading) {
+    return (
+      <Screen header={<AppHeader title="" />}>
+        <ShimmerGroup label="Loading the boutique">
+          <BoutiqueDetailSkeleton />
+        </ShimmerGroup>
+      </Screen>
+    );
+  }
   if (!boutique) {
     return (
       <Screen header={<AppHeader title="Boutique not found" />}>

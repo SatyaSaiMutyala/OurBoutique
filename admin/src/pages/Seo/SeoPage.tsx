@@ -40,7 +40,7 @@ export default function SeoPage() {
             <Button variant="contained" onClick={() => void seo.refetch()}>Try again</Button>
           </SectionCard>
         ) : (
-          <PageLoader />
+          <PageLoader kind="formBody" />
         )
       ) : (
         <>

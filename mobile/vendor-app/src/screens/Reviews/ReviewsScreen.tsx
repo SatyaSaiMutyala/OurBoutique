@@ -3,7 +3,7 @@ import { AppText, Avatar, Button, Icon, PressableScale } from '../../components/
 import { FadeInUp } from '../../components/animations';
 import { GradientHeader, Screen } from '../../components/layout';
 import { Pill } from '../../components/work';
-import { OrderCardShimmer } from '../../components/orders';
+import { ReviewCardsSkeleton } from '../../components/feedback';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useReviews } from '../../store';
@@ -16,7 +16,7 @@ export default function ReviewsScreen({ navigation }: RootStackScreenProps<'Revi
 
   return (
     <Screen header={<GradientHeader title="Reviews" subtitle={subtitle} />} onRefresh={reload}>
-      {loading ? <OrderCardShimmer label="Loading reviews" /> : null}
+      {loading ? <ReviewCardsSkeleton /> : null}
       {failed ? (
         <View style={styles.note}>
           <AppText size={13.5} color="textMuted" align="center">

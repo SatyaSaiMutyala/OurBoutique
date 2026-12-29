@@ -99,7 +99,7 @@ export default function AdminsPage() {
         </Grid>
         <Grid size={12}>
           <ListToolbar {...list} total={admins.data?.meta.total ?? 0} noun="admins" searchPlaceholder="Search name or email…" />
-          <DataTable columns={columns} rows={users} rowKey={u => u.id} total={admins.data?.meta.total ?? 0} page={params.page} limit={params.limit} onPage={page => list.set({ page })} onLimit={limit => list.set({ limit })} onRowClick={u => setForm({ ...u, password: '' })} loading={admins.isFetching && !admins.data} />
+          <DataTable columns={columns} rows={users} rowKey={u => u.id} total={admins.data?.meta.total ?? 0} page={params.page} limit={params.limit} onPage={page => list.set({ page })} onLimit={limit => list.set({ limit })} onRowClick={u => setForm({ ...u, password: '' })} loading={admins.isFetching && !admins.currentData} />
         </Grid>
         {can('activity') && <Grid size={12}>
           <SectionCard title="Activity log" subtitle="Every change made in the admin panel, newest first." padded={false}>
@@ -116,7 +116,7 @@ export default function AdminsPage() {
               limit={15}
               onPage={setLogPage}
               onLimit={() => undefined}
-              loading={activity.isFetching && !activity.data}
+              loading={activity.isFetching && !activity.currentData}
             />
           </SectionCard>
         </Grid>}

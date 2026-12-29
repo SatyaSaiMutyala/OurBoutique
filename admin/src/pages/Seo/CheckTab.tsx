@@ -25,7 +25,7 @@ export function CheckTab({ onOpen }: { onOpen: (tab: string) => void }) {
         <Button variant="contained" onClick={() => void check.refetch()}>Try again</Button>
       </SectionCard>
     ) : (
-      <PageLoader />
+      <PageLoader kind="statsBody" />
     );
   }
   const { issues, errors, warnings, sitemapUrl, robotsUrl } = check.data;

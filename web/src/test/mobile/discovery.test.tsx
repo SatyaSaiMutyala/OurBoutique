@@ -27,7 +27,9 @@ describe('phone UI · discovery screens', () => {
   it('home header search opens the search screen', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    await user.click(await screen.findByRole('link', { name: 'Search' }));
+    // The home screen (not its loading shimmer, which has the same logo bar) is open.
+    await screen.findByRole('link', { name: 'Book Tailor' });
+    await user.click(screen.getByRole('link', { name: 'Search' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Search' })).toBeInTheDocument();
     expect(location()).toBe('/search');
   });

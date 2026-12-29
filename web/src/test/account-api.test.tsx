@@ -77,7 +77,10 @@ describe('account data from the API', () => {
     renderApp('/');
     expect(await screen.findByText('We can’t reach our servers right now. Please try again in a moment.')).toBeInTheDocument();
     await new Promise(r => setTimeout(r, 600));
-    expect(calls).toEqual(['GET /config', 'GET /boutiques?limit=100', 'GET /dresses?limit=100', 'GET /me/profile', 'GET /me/addresses', 'GET /me/saved-boutiques', 'GET /me/orders?limit=100', 'GET /me/dress-orders?limit=100', 'GET /notifications/unread-count']);
+    // Each startup call once (they run side by side, so in any order) — none repeated.
+    expect([...calls].sort()).toEqual(
+      ['GET /config', 'GET /boutiques?limit=100', 'GET /dresses?limit=100', 'GET /me/profile', 'GET /me/addresses', 'GET /me/saved-boutiques', 'GET /me/orders?limit=100', 'GET /me/dress-orders?limit=100', 'GET /notifications/unread-count'].sort(),
+    );
   });
 
   it('adds, makes default and deletes addresses on the server', async () => {

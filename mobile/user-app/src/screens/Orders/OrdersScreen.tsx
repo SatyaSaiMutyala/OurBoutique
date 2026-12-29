@@ -35,7 +35,7 @@ export default function OrdersScreen({ navigation, route }: RootStackScreenProps
   const goToTab = useGoToTab();
   const { showSnackbar } = useSnackbar();
   const { orders, loading } = useOrders();
-  const { orders: shopOrders } = useShop();
+  const { orders: shopOrders, ordersLoading: shopLoading } = useShop();
   const kind = route.params?.tab ?? 'tailoring';
   const [filter, setFilter] = useState<OrdersFilter>('all');
 
@@ -80,10 +80,15 @@ export default function OrdersScreen({ navigation, route }: RootStackScreenProps
     }
   };
 
+  // No "0 orders" while they are still loading.
   const subtitle =
     kind === 'tailoring'
-      ? `${orders.length} orders · ${formatINR(totalSpent)} spent`
-      : `${shopOrders.length} dress order${shopOrders.length === 1 ? '' : 's'}`;
+      ? loading
+        ? 'Loading your orders…'
+        : `${orders.length} orders · ${formatINR(totalSpent)} spent`
+      : shopLoading
+        ? 'Loading your orders…'
+        : `${shopOrders.length} dress order${shopOrders.length === 1 ? '' : 's'}`;
 
   return (
     <Screen header={<AppHeader title="My Orders" subtitle={subtitle} />} tabBar={Routes.Account} gutter>
@@ -122,6 +127,8 @@ export default function OrdersScreen({ navigation, route }: RootStackScreenProps
             <SavedMeasurementsRow subtitle={measured} onView={() => navigation.navigate(Routes.MyMeasurements)} />
           </FadeInUp>
         </>
+      ) : shopLoading ? (
+        <OrderCardShimmer />
       ) : shopOrders.length ? (
         <View style={styles.shop}>
           <ResponsiveGrid columns={COLUMNS} gap={12}>

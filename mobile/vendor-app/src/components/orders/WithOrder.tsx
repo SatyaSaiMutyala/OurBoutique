@@ -4,31 +4,36 @@ import { useOrders } from '../../store/OrdersProvider';
 import { colors, createStyles } from '../../theme';
 import type { VendorOrder } from '../../types/models';
 import { AppText, Icon } from '../common';
+import { OrderDetailSkeleton } from '../feedback/skeletons';
 import { GradientHeader, Screen } from '../layout';
 
 type OrderRoute = { route: { params?: { orderId?: string } } };
 
-/** While the orders load (or the order isn't the boutique's): the header and a short message, never a blank screen. */
+/** While the orders load: the header and the order's shape in shimmer; when it isn't the boutique's: a short message. */
 function OrderUnavailable({ loading }: { loading: boolean }) {
   const styles = useStyles();
   return (
     <Screen header={<GradientHeader title="Order" />}>
-      <View style={styles.root}>
-        <Icon name={loading ? 'loader' : 'clipboard'} size={30} color="primary" strokeWidth={1.8} />
-        <AppText size={17} weight="bold" align="center" accessibilityRole="header">
-          {loading ? 'Loading the order…' : 'Order not found'}
-        </AppText>
-        <AppText size={13.5} color="textMuted" align="center">
-          {loading ? 'One moment while we fetch the latest status.' : 'Pull down to refresh, or open it again from Orders.'}
-        </AppText>
-      </View>
+      {loading ? (
+        <OrderDetailSkeleton />
+      ) : (
+        <View style={styles.root}>
+          <Icon name="clipboard" size={30} color="primary" strokeWidth={1.8} />
+          <AppText size={17} weight="bold" align="center" accessibilityRole="header">
+            Order not found
+          </AppText>
+          <AppText size={13.5} color="textMuted" align="center">
+            Pull down to refresh, or open it again from Orders.
+          </AppText>
+        </View>
+      )}
     </Screen>
   );
 }
 
 /**
  * An order screen gets the order from the route's `orderId` (the newest order when none is given).
- * Until the orders have loaded, the screen shows a short message instead.
+ * Until the orders have loaded, the screen shows a shimmer in the order's shape instead.
  */
 export function withOrder<P extends OrderRoute>(Content: ComponentType<P & { order: VendorOrder }>) {
   function OrderScreen(props: P) {

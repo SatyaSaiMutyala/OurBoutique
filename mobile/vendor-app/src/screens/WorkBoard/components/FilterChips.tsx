@@ -3,7 +3,8 @@ import { AppText, PressableScale } from '../../../components/common';
 import { ResponsiveContainer } from '../../../components/layout';
 import { colors, createStyles } from '../../../theme';
 
-export type FilterChip<K extends string> = { key: K; label: string; count: number };
+/** `count` is left out while the orders load (the chip shows just its name). */
+export type FilterChip<K extends string> = { key: K; label: string; count?: number };
 
 type Props<K extends string> = {
   chips: FilterChip<K>[];
@@ -20,7 +21,7 @@ export function FilterChips<K extends string>({ chips, value, onChange }: Props<
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {chips.map(chip => {
             const selected = chip.key === value;
-            const label = `${chip.label} ${chip.count}`;
+            const label = chip.count === undefined ? chip.label : `${chip.label} ${chip.count}`;
             return (
               <PressableScale
                 key={chip.key}

@@ -3,7 +3,7 @@ import { createStyles } from '../../theme';
 import { AppText, Section } from '../../components/common';
 import { Pill } from '../../components/work';
 import { Screen } from '../../components/layout';
-import { useSnackbar } from '../../components/feedback';
+import { ScheduleRowsSkeleton, useSnackbar } from '../../components/feedback';
 import { StoreMenuRow } from '../../components/store';
 import { DepositNotice } from '../../components/orders';
 import { ResponsiveContainer } from '../../components/layout';
@@ -21,10 +21,10 @@ type ScheduleItem = { order: VendorOrder; kind: 'visit' | 'delivery' };
 export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { orders, wallet } = useOrders();
+  const { orders, loading: ordersLoading, wallet, walletLoading } = useOrders();
   const { online, setOnline } = usePartner();
 
-  const { products, liveCount, toPackCount } = useProducts();
+  const { products, loading: productsLoading, liveCount, toPackCount } = useProducts();
 
   const requests = useMemo(() => orders.filter(o => o.stage === 'request'), [orders]);
   const firstRequest = requests[0];
@@ -80,6 +80,7 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
           partner={partner}
           todayEarnings={wallet.todayEarnings}
           monthEarnings={wallet.monthEarnings}
+          earningsLoading={walletLoading}
           online={online}
           onToggleOnline={toggleOnline}
           hasNewRequest={!!firstRequest}
@@ -112,16 +113,18 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
       >
         <StoreMenuRow
           title="My products"
+          subtitleLoading={productsLoading}
           subtitle={`${liveCount} of ${products.length} on sale · we deliver`}
           icon="hanger"
           onPress={() => navigation.navigate(Routes.MyProducts, { tab: 'products' })}
         />
         <StoreMenuRow
           title="Dress orders"
+          subtitleLoading={productsLoading}
           subtitle={toPackCount ? `${toPackCount} waiting to be packed` : 'Nothing to pack right now'}
           icon="truck"
           divider
-          trailing={toPackCount ? <Pill label={`${toPackCount} new`} tone="accent" /> : undefined}
+          trailing={!productsLoading && toPackCount ? <Pill label={`${toPackCount} new`} tone="accent" /> : undefined}
           onPress={() => navigation.navigate(Routes.MyProducts, { tab: 'orders' })}
         />
       </Section>
@@ -133,7 +136,9 @@ export default function HomeScreen({ navigation }: MainTabScreenProps<'Home'>) {
         padded={false}
         animateIndex={4}
       >
-        {schedule.length === 0 ? (
+        {ordersLoading ? (
+          <ScheduleRowsSkeleton />
+        ) : schedule.length === 0 ? (
           <AppText size={13} color="textMuted" style={styles.empty}>
             No visits or deliveries left for today
           </AppText>

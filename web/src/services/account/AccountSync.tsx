@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useDispatch } from 'react-redux';
 import { useLocation } from 'react-router-dom';
-import { PageLoader, useSnackbar } from '../../components/feedback';
+import { useSnackbar } from '../../components/feedback';
+import { StartupStage } from '../startup/StartupGate';
 import { forgetAccountData } from '../../store/account';
 import { useStore } from '../../store/context';
 import { useGetAddressesQuery, useGetProfileQuery, useGetSavedBoutiquesQuery, useListMyDressOrdersQuery, useListMyOrdersQuery, useUnreadNotificationsQuery } from '../api/api';
@@ -72,6 +73,5 @@ export function AccountSync({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   if (skip && ready) setReady(false);
   if (!skip && !loading && !ready) setReady(true);
-  if (!skip && !ready) return <PageLoader />;
-  return children;
+  return <StartupStage loading={!skip && !ready}>{children}</StartupStage>;
 }

@@ -1,5 +1,5 @@
 import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
-import { Badge, Box, Button, CircularProgress, IconButton, Popover, Stack, Typography } from '@mui/material';
+import { Badge, Box, Button, IconButton, Popover, Skeleton, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useListNotificationsQuery, useReadAllNotificationsMutation, useReadNotificationMutation, useUnreadNotificationsQuery } from '../../api';
@@ -77,10 +77,16 @@ export function NotificationBell() {
           </Button>
         </Stack>
         <Box sx={{ overflowY: 'auto', overscrollBehavior: 'contain' }}>
-          {list.isFetching && !list.data ? (
-            <Stack sx={{ alignItems: 'center', py: 4 }}>
-              <CircularProgress size={24} />
-            </Stack>
+          {list.isFetching && !list.currentData ? (
+            <Box role="status" aria-busy="true" aria-label="Loading notifications">
+              {[0, 1, 2, 3].map(i => (
+                <Box key={i} sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${colors.border}` }}>
+                  <Skeleton animation="wave" variant="text" width="55%" />
+                  <Skeleton animation="wave" variant="text" width="90%" />
+                  <Skeleton animation="wave" variant="text" width={70} sx={{ fontSize: 12 }} />
+                </Box>
+              ))}
+            </Box>
           ) : items.length ? (
             items.map(n => (
               <Box

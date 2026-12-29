@@ -3,6 +3,7 @@ import { View, type TextInputInstance } from 'react-native';
 import { PillButton } from '../../components/brand';
 import { AppText, Avatar, Icon, Section, TextField } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
+import { Shimmer, ShimmerGroup } from '../../components/feedback/Shimmer';
 import { AppHeader, Screen, StickyFooter } from '../../components/layout';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useAccount } from '../../store';
@@ -10,8 +11,43 @@ import { brand, createStyles } from '../../theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Account → edit (pencil): name and email. The phone number is the verified login and can't be changed here. */
-export default function EditProfileScreen({ navigation }: RootStackScreenProps<'EditProfile'>) {
+const HEADER = <AppHeader title="Edit profile" subtitle="Used on your bookings and invoices" />;
+
+/**
+ * Account → edit (pencil): name and email. The phone number is the verified login and can't be changed here.
+ * Opened while her profile is still loading, the form's shape shimmers first, so it never starts empty.
+ */
+export default function EditProfileScreen(props: RootStackScreenProps<'EditProfile'>) {
+  const { accountLoading } = useAccount();
+  return accountLoading ? <EditProfileLoading /> : <EditProfileForm {...props} />;
+}
+
+function EditProfileLoading() {
+  const styles = useStyles();
+  return (
+    <Screen gutter header={HEADER}>
+      <Section variant="page" first>
+        <ShimmerGroup label="Loading your profile" style={styles.form}>
+          <View style={styles.avatar}>
+            <Shimmer h={84} circle />
+          </View>
+          {[0, 1].map(i => (
+            <View key={i} style={styles.field}>
+              <Shimmer w={70} h={11} />
+              <Shimmer h={44} r={12} />
+            </View>
+          ))}
+          <View style={styles.phone}>
+            <Shimmer w={90} h={11} />
+            <Shimmer w={170} h={14} />
+          </View>
+        </ShimmerGroup>
+      </Section>
+    </Screen>
+  );
+}
+
+function EditProfileForm({ navigation }: RootStackScreenProps<'EditProfile'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
   const { profile, updateProfile } = useAccount();
@@ -42,7 +78,7 @@ export default function EditProfileScreen({ navigation }: RootStackScreenProps<'
   return (
     <Screen
       gutter
-      header={<AppHeader title="Edit profile" subtitle="Used on your bookings and invoices" />}
+      header={HEADER}
       footer={
         <StickyFooter>
           <PillButton title="Save Profile" size="lg" icon="check" fullWidth onPress={save} />
@@ -98,5 +134,6 @@ const useStyles = createStyles(({ s }) => ({
   form: { gap: s(14) },
   avatar: { alignItems: 'center', paddingVertical: s(6) },
   phone: { gap: s(6) },
+  field: { gap: s(6) },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: s(6) },
 }));

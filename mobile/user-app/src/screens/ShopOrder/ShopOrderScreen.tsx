@@ -15,6 +15,8 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { useShop } from '../../store';
 import { brand, brandGradients, colors, createStyles } from '../../theme';
 import { rs } from '../../utils/money';
+import { ShimmerGroup } from '../../components/feedback/Shimmer';
+import { OrderDetailSkeleton } from '../../components/feedback/skeletons';
 
 /** Pink confirmation hero with a popping check. */
 function Hero({ order }: { order: ShopOrder }) {
@@ -93,10 +95,21 @@ function Timeline({ order }: { order: ShopOrder }) {
 export default function ShopOrderScreen({ navigation, route }: RootStackScreenProps<'ShopOrder'>) {
   const styles = useStyles();
   const goToTab = useGoToTab();
-  const { orders, cancelOrder } = useShop();
+  const { orders, ordersLoading, cancelOrder } = useShop();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const order = orders.find(o => o.id === route.params.orderId);
   const toOrders = () => navigation.dispatch(StackActions.popTo(Routes.Orders, { tab: 'shop' }));
+
+  // Her dress orders still loading (just opened from a notification): their shape, not "not found".
+  if (!order && ordersLoading) {
+    return (
+      <Screen header={<AppHeader title="Your order" />} tabBar={Routes.Shop} gutter>
+        <ShimmerGroup label="Loading your order">
+          <OrderDetailSkeleton />
+        </ShimmerGroup>
+      </Screen>
+    );
+  }
 
   if (!order) {
     return (

@@ -4,9 +4,8 @@ import { useResponsive } from '../../hooks/useResponsive';
 import { AppText, Button } from '../../components/common';
 import { FadeInUp } from '../../components/animations';
 import { ResponsiveGrid, Screen } from '../../components/layout';
-import { useSnackbar } from '../../components/feedback';
+import { TransactionRowsSkeleton, useSnackbar } from '../../components/feedback';
 import { EarningsChart, SummaryStrip, TransactionRow, type SummaryItem } from '../../components/money';
-import { OrderCardShimmer } from '../../components/orders';
 import { useOrders, useProducts, useWalletHistory } from '../../store';
 import { formatINR } from '../../utils/format';
 import { bankLine } from '../../utils/walletView';
@@ -22,7 +21,7 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
   const styles = useStyles();
   const { select } = useResponsive();
   const { showSnackbar } = useSnackbar();
-  const { wallet, withdraw, getOrder } = useOrders();
+  const { wallet, walletLoading, withdraw, getOrder } = useOrders();
   const history = useWalletHistory();
   const { transactions } = history;
 
@@ -47,7 +46,7 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
   const summary = useMemo<SummaryItem[]>(() => {
     const m = wallet.months.find(x => x.month === selected);
     return [
-      { label: `${selected} earnings`, value: formatINR(m?.amount ?? 0) },
+      { label: selected ? `${selected} earnings` : 'Earnings', value: formatINR(m?.amount ?? 0) },
       { label: 'Commission', value: formatINR(m?.commission ?? 0), color: 'accentDark' },
       { label: 'Orders', value: String(m?.orders ?? 0) },
     ];
@@ -81,13 +80,14 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
           balance={wallet.balance < 0 ? `−${formatINR(-wallet.balance)}` : formatINR(wallet.balance)}
           payoutLine={payoutLine}
           onWithdraw={onWithdraw}
+          loading={walletLoading}
         >
-          <EarningsChart data={chartData} selected={selected} onSelect={setPicked} />
+          <EarningsChart data={chartData} selected={selected} onSelect={setPicked} loading={walletLoading} />
         </BalanceHeader>
       }
     >
       <FadeInUp index={1}>
-        <SummaryStrip items={summary} />
+        <SummaryStrip items={summary} loading={walletLoading} />
       </FadeInUp>
 
       <FadeInUp index={2} style={styles.section}>
@@ -95,7 +95,7 @@ export default function MoneyScreen({ navigation }: MainTabScreenProps<'Money'>)
           Transactions
         </AppText>
         {history.loading ? (
-          <OrderCardShimmer count={3} label="Loading transactions" />
+          <TransactionRowsSkeleton count={4} />
         ) : transactions.length === 0 ? (
           <AppText size={13} color="textMuted" style={styles.empty}>
             No transactions yet · your earnings show here once an order is delivered

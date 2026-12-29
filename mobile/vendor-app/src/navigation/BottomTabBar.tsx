@@ -14,33 +14,45 @@ const TAB_META: Record<string, { label: string; icon: IconName }> = {
   [Routes.Store]: { label: 'Store', icon: 'store' },
 };
 
+/** The five tabs, in order. */
+export const TAB_ORDER = [Routes.Home, Routes.Work, Routes.Orders, Routes.Money, Routes.Store] as const;
+
 /** Partner tab bar (design): Home · Work · raised gradient Orders button · Money · Store. */
 export function BottomTabBar({ state, navigation }: BottomTabBarProps) {
-  const styles = useStyles();
-  const insets = useSafeAreaInsets();
-
   const press = (index: number) => {
     const route = state.routes[index];
     const focused = state.index === index;
     const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
   };
+  return <TabBarView routes={state.routes.map(r => r.name)} activeIndex={state.index} onPressTab={press} />;
+}
+
+/**
+ * The bar itself. Without `onPressTab` (the startup screen, before the app has loaded) the tabs
+ * are drawn the same but can't be pressed yet.
+ */
+export function TabBarView({ routes, activeIndex, onPressTab }: { routes: readonly string[]; activeIndex: number; onPressTab?: (index: number) => void }) {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const press = onPressTab ? (index: number) => () => onPressTab(index) : () => undefined;
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, styles.minBottom.height) }]}>
-      {state.routes.map((route, index) => {
-        const meta = TAB_META[route.name];
-        const focused = state.index === index;
+      {routes.map((name, index) => {
+        const meta = TAB_META[name];
+        const focused = activeIndex === index;
 
-        if (route.name === Routes.Orders) {
+        if (name === Routes.Orders) {
           return (
             <PressableScale
-              key={route.key}
+              key={name}
               style={styles.fabWrap}
               accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
+              accessibilityState={{ selected: focused, disabled: !onPressTab }}
               accessibilityLabel={meta.label}
-              onPress={() => press(index)}
+              disabled={!onPressTab}
+              onPress={press(index)}
             >
               <GradientView gradient="button" style={styles.fab}>
                 <Icon name={meta.icon} size={26} color="white" strokeWidth={2} />
@@ -56,12 +68,13 @@ export function BottomTabBar({ state, navigation }: BottomTabBarProps) {
         const color = focused ? colors.primary : colors.textSubtle;
         return (
           <PressableScale
-            key={route.key}
+            key={name}
             style={styles.tab}
             accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
+            accessibilityState={{ selected: focused, disabled: !onPressTab }}
             accessibilityLabel={meta.label}
-            onPress={() => press(index)}
+            disabled={!onPressTab}
+            onPress={press(index)}
           >
             {focused && <View style={styles.indicator} />}
             <Icon name={meta.icon} size={23} color={color} fill={focused ? 'tintPinkStrong' : undefined} />

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, createStyles } from '../../theme';
 import { AppText, PressableScale } from '../common';
+import { Shimmer } from '../feedback/Shimmer';
 import { formatINR } from '../../utils/format';
 
 export type EarningsBar = { month: string; amount: number };
@@ -11,6 +12,8 @@ export type EarningsChartProps = {
   /** Month currently highlighted (solid white bar). */
   selected: string;
   onSelect: (month: string) => void;
+  /** The months are loading: see-through bars of different heights instead of an empty chart. */
+  loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -18,8 +21,24 @@ export type EarningsChartProps = {
  * Monthly earnings bars drawn on the gradient money header (design 17).
  * Bars are proportional to the best month and grow in from the bottom (design class "grow").
  */
-export function EarningsChart({ data, selected, onSelect, style }: EarningsChartProps) {
+const LOADING_BARS = [45, 60, 38, 72, 55, 84];
+
+export function EarningsChart({ data, selected, onSelect, loading, style }: EarningsChartProps) {
   const styles = useStyles();
+  if (loading) {
+    return (
+      <View style={[styles.chart, style]}>
+        {LOADING_BARS.map((h, i) => (
+          <View key={i} style={styles.column}>
+            <View style={styles.track}>
+              <Shimmer w={26} h={h} r={6} onDark />
+            </View>
+            <Shimmer w={24} h={9} onDark />
+          </View>
+        ))}
+      </View>
+    );
+  }
   const max = Math.max(1, ...data.map(d => d.amount));
 
   return (

@@ -30,6 +30,8 @@ type OrdersContextValue = {
   loading: boolean;
   /** The wallet (from the API once approved; the sample before login). */
   wallet: Wallet;
+  /** The wallet is loading for the first time after login (its numbers are not known yet). */
+  walletLoading: boolean;
   /** The sample history before login (signed in, the Money screen loads it page by page). */
   transactions: Transaction[];
   getOrder: (id: string) => VendorOrder | undefined;
@@ -227,10 +229,12 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   }, [live, requestWithdrawal]);
 
   const loading = live && query.isLoading;
+  const walletLoading = live && walletQuery.isLoading;
   const value = useMemo(
     () => ({
       orders,
       loading,
+      walletLoading,
       wallet,
       transactions,
       getOrder,
@@ -243,7 +247,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       handOver,
       withdraw,
     }),
-    [orders, loading, wallet, transactions, getOrder, acceptOrder, rejectOrder, verifyVisitCode, submitMeasurements, remindPayment, setWorkStage, handOver, withdraw],
+    [orders, loading, walletLoading, wallet, transactions, getOrder, acceptOrder, rejectOrder, verifyVisitCode, submitMeasurements, remindPayment, setWorkStage, handOver, withdraw],
   );
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;

@@ -7,6 +7,7 @@ import { SnackbarProvider } from '../components/feedback';
 import AppRoutes from '../routes/AppRoutes';
 import { api } from '../services/api/api';
 import { AccountSync } from '../services/account/AccountSync';
+import { StartupGate } from '../services/startup/StartupGate';
 import { BoutiqueSync } from '../services/boutiques/BoutiqueSync';
 import { ConfigSync } from '../services/config/ConfigSync';
 import { SeoHead } from '../services/seo/SeoHead';
@@ -47,7 +48,9 @@ export function renderApp(path = '/') {
               <ConfigSync>
                 <BoutiqueSync>
                   <AccountSync>
-                    <SeoHead />
+                    <StartupGate>
+                      <SeoHead />
+                    </StartupGate>
                     <AppRoutes />
                   </AccountSync>
                 </BoutiqueSync>

@@ -115,7 +115,7 @@ export default function DressesPage() {
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         onRowClick={open}
-        loading={dresses.isFetching && !dresses.data}
+        loading={dresses.isFetching && !dresses.currentData}
         empty={status === 'pending' && !settings.dressApproval ? 'Approval is off, so new dresses go live straight away.' : list.active ? 'No dresses match.' : 'No dresses yet. Boutiques add them in the partner app.'}
       />
 

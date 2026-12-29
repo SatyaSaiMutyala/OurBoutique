@@ -102,7 +102,7 @@ export default function BoutiquesPage() {
         onLimit={limit => list.set({ limit })}
         onRowClick={b => navigate(`/boutiques/${b.id}`)}
         empty={list.active ? 'No boutiques match. Try a different search.' : 'No boutiques yet. Add one, or they sign up in the partner app.'}
-        loading={boutiques.isFetching && !boutiques.data}
+        loading={boutiques.isFetching && !boutiques.currentData}
       />
       {open && (
         <BoutiqueFormDialog

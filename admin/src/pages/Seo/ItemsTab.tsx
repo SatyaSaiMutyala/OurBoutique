@@ -99,7 +99,7 @@ export function ItemsTab({ kind, config }: { kind: Kind; config: SeoConfig }) {
         onLimit={limit => list.set({ limit })}
         onRowClick={open}
         empty={list.active ? `No ${noun} match.` : `No ${noun} yet.`}
-        loading={items.isFetching && !items.data}
+        loading={items.isFetching && !items.currentData}
       />
       <FormDialog open={!!form} title={form ? `${form.item.name} in Google` : ''} submitLabel="Save" submitDisabled={!dirty || saving.isLoading} onClose={() => setForm(null)} onSubmit={submit} maxWidth="md">
         {form && (

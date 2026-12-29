@@ -74,7 +74,7 @@ export default function OrdersPage() {
         onLimit={limit => list.set({ limit })}
         onRowClick={o => navigate(`/orders/${o.id}`)}
         empty={list.active ? 'No orders match. Try a different search.' : 'No orders yet. They appear here as soon as a customer books.'}
-        loading={orders.isFetching && !orders.data}
+        loading={orders.isFetching && !orders.currentData}
       />
     </>
   );

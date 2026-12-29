@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useSnackbar } from '../../../components/feedback';
+import { LoadingRegion, Shimmer } from '../../../components/feedback/skeleton/Shimmer';
 import { referralAmount, scratchUpTo, wonMessage } from '../../../data/rewards';
 import { failureMessage } from '../../../services/api/baseQuery';
 import { useGetRewardsQuery, useScratchCardMutation } from '../../../services/api/api';
@@ -38,7 +39,7 @@ const WHITE_TILE: CSSProperties = { ...TILE, background: colors.white, color: co
  */
 export function ScratchCard({ className = 'fu d3' }: { className?: string }) {
   const { showSuccess, showError } = useSnackbar();
-  const { data } = useGetRewardsQuery();
+  const { data, isLoading } = useGetRewardsQuery();
   const [scratch, scratching] = useScratchCardMutation();
   const cards = data?.cards ?? [];
   const waiting = cards.find(c => !c.scratched);
@@ -55,6 +56,19 @@ export function ScratchCard({ className = 'fu d3' }: { className?: string }) {
       showError(failureMessage(e));
     }
   };
+
+  if (isLoading) {
+    return (
+      <LoadingRegion label="Loading scratch cards" className={className} style={CARD}>
+        <Shimmer onDark w="60%" h={22} r={8} />
+        <Shimmer onDark w="85%" h={13} style={{ marginTop: 10 }} />
+        <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+          <Shimmer onDark h={80} r={14} style={{ flex: 1 }} />
+          <Shimmer onDark h={80} r={14} style={{ flex: 1 }} />
+        </div>
+      </LoadingRegion>
+    );
+  }
 
   return (
     <div className={`${className} shine`} style={CARD}>

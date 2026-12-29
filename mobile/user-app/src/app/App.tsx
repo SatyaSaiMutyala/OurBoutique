@@ -34,10 +34,11 @@ export default function App({ initialState }: AppProps) {
         <KeyboardProvider>
           <SnackbarProvider>
             <ConfigSync>
-              {/* The boutiques customers can book load with the splash too. */}
-              <BoutiqueSync>
-              {/* The saved login (secure storage) is read first, so a logged-in customer opens on Home. */}
+              {/* The saved login (secure storage) is read first, so a logged-in customer opens on Home — and the
+                  loading shimmer below already shows Home (or the welcome screen when logged out). */}
               <SessionRestore>
+              {/* The boutiques customers can book load while that shimmer shows. */}
+              <BoutiqueSync>
                 {/* Orders need the snackbar (demo "boutique accepted" toasts); the booking draft creates orders
                     for the account's selected address. */}
                 <AccountProvider>
@@ -54,8 +55,8 @@ export default function App({ initialState }: AppProps) {
                     </BookingProvider>
                   </OrdersProvider>
                 </AccountProvider>
-              </SessionRestore>
               </BoutiqueSync>
+              </SessionRestore>
             </ConfigSync>
           </SnackbarProvider>
         </KeyboardProvider>

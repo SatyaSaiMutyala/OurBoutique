@@ -294,7 +294,7 @@ export default function ContentPage() {
             <Button variant="contained" onClick={() => void query.refetch()}>Try again</Button>
           </SectionCard>
         ) : (
-          <PageLoader />
+          <PageLoader kind="formBody" />
         )
       ) : (
         <>

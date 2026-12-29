@@ -20,7 +20,7 @@ export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>)
   const menuGroups = storeMenuGroups();
   const { showSnackbar } = useSnackbar();
   const { servicesSummary, gallery, signOut } = usePartner();
-  const { products, liveCount } = useProducts();
+  const { products, liveCount, loading: productsLoading } = useProducts();
   /** Rows whose subtitle follows what the partner changes in the app. */
   const live: Partial<Record<StoreMenuItem['key'], string>> = {
     prices: servicesSummary,
@@ -72,6 +72,7 @@ export default function StoreScreen({ navigation }: MainTabScreenProps<'Store'>)
                 <StoreMenuRow
                   title={item.title}
                   subtitle={live[item.key] ?? item.subtitle}
+                  subtitleLoading={item.key === 'products' && productsLoading}
                   icon={item.icon}
                   danger={item.danger}
                   divider={i > 0}

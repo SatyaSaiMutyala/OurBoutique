@@ -70,7 +70,7 @@ export function RedirectsTab() {
         onLimit={limit => list.set({ limit })}
         onRowClick={r => open({ id: r.id, from: r.from, to: r.to, permanent: r.permanent })}
         empty={list.active ? 'No redirects match.' : 'No redirects yet.'}
-        loading={redirects.isFetching && !redirects.data}
+        loading={redirects.isFetching && !redirects.currentData}
       />
       <FormDialog open={!!form} title={form?.id ? 'Edit redirect' : 'Add redirect'} submitLabel="Save" submitDisabled={!!formError || adding.isLoading || updating.isLoading} onClose={() => setForm(null)} onSubmit={submit}>
         {form && (

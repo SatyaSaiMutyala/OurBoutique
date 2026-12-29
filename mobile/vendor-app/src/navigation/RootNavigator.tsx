@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import SplashScreenBase from '../screens/Splash';
 import LoginScreenBase from '../screens/Login';
@@ -27,7 +26,7 @@ import { MainTabs } from './MainTabs';
 import type { MyAccount } from '../services/api/api';
 import { live } from '../services/config/liveConfig';
 import { usePartner } from '../store';
-import { colors } from '../theme';
+import { StartupSkeleton } from './StartupSkeleton';
 import { Routes } from './routes';
 import type { RootStackParamList } from './types';
 
@@ -77,7 +76,8 @@ function useStartRoute(): keyof RootStackParamList | null {
 
 export function RootNavigator() {
   const start = useStartRoute();
-  if (!start) return <View style={styles.blank} />;
+  // A saved login while the boutique loads: Home's shape in shimmer, never a blank screen.
+  if (!start) return <StartupSkeleton />;
   return (
     <Stack.Navigator initialRouteName={start} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {/* Sign-in & onboarding */}
@@ -116,4 +116,3 @@ export function RootNavigator() {
   );
 }
 
-const styles = StyleSheet.create({ blank: { flex: 1, backgroundColor: colors.background } });

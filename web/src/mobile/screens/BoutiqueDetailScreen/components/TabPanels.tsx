@@ -9,6 +9,8 @@ import { formatCount } from '../../../../utils/format';
 import { AppText } from '../../../components';
 import { PillButton, ProductCard, RatingLine, TagChip } from '../../../components/brand';
 import { useBoutiqueReviews } from '../../../../features/boutiques/hooks/useBoutiqueReviews';
+import { LoadingRegion } from '../../../../components/feedback/skeleton/Shimmer';
+import { ReviewCardSkeleton } from '../../../components/skeleton/blocks';
 import { app } from '../../../theme';
 
 const CARD = {
@@ -24,9 +26,9 @@ export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
   return (
     <div style={{ padding: `14px ${app.brand.gutter}px`, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <RatingLine rating={rating} reviews={label} />
-      {!reviews.length && (
+      {!reviews.length && !loading && (
         <AppText size={13.5} color={app.brand.textMuted}>
-          {loading ? 'Loading reviews…' : failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet.'}
+          {failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet.'}
         </AppText>
       )}
       {reviews.map((r, i) => (
@@ -49,6 +51,13 @@ export function ReviewsPanel({ boutique: b }: { boutique: Boutique }) {
           </AppText>
         </article>
       ))}
+      {(loading || loadingMore) && (
+        <LoadingRegion label="Loading reviews" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {Array.from({ length: loading ? 3 : 2 }, (_, i) => (
+            <ReviewCardSkeleton key={i} />
+          ))}
+        </LoadingRegion>
+      )}
       {hasMore && (
         <PillButton variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
           {loadingMore ? 'Loading…' : 'Show more reviews'}

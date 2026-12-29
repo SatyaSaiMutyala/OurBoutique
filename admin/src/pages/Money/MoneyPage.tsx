@@ -43,16 +43,16 @@ function Overview() {
         <HelpNote>Payments are in test mode: customers pay with test payments and no money moves. Add the Razorpay keys on the server to take real payments.</HelpNote>
       )}
       <Grid container spacing={2}>
-        {[
-          ['Collected online', loading ? '…' : inr(p?.online ?? 0), p ? `${p.onlineCount} payment${p.onlineCount === 1 ? '' : 's'} in the app` : 'Paid in the app by customers', colors.info],
-          ['Refunded', loading ? '…' : inr(p?.refunded ?? 0), refundHint, colors.danger],
-          ['Cash collected', loading ? '…' : inr(p?.cash ?? 0), 'Kept by boutiques at delivery', colors.orange],
-          ['Our commission', walletLoading ? '…' : inr(commission), `Tailoring ${inr(w?.commission ?? 0)} · Dresses ${inr(w?.dressCommission ?? 0)}`, colors.success],
-          ['In boutique wallets', walletLoading ? '…' : inr(w?.wallets ?? 0), w?.owedByBoutiques ? `We owe this to boutiques · they owe us ${inr(w.owedByBoutiques)} (cash kept)` : 'We owe this to boutiques', colors.plum],
-          ['Withdrawals to pay', walletLoading ? '…' : inr(w?.withdrawalsToPay ?? 0), w ? `${w.withdrawalsToPayCount} waiting · ${inr(w.paidOut)} paid so far` : 'Boutiques asking for their wallet', colors.magenta],
-        ].map(([label, value, hint, accent]) => (
+        {([
+          ['Collected online', loading, inr(p?.online ?? 0), p ? `${p.onlineCount} payment${p.onlineCount === 1 ? '' : 's'} in the app` : 'Paid in the app by customers', colors.info],
+          ['Refunded', loading, inr(p?.refunded ?? 0), refundHint, colors.danger],
+          ['Cash collected', loading, inr(p?.cash ?? 0), 'Kept by boutiques at delivery', colors.orange],
+          ['Our commission', walletLoading, inr(commission), `Tailoring ${inr(w?.commission ?? 0)} · Dresses ${inr(w?.dressCommission ?? 0)}`, colors.success],
+          ['In boutique wallets', walletLoading, inr(w?.wallets ?? 0), w?.owedByBoutiques ? `We owe this to boutiques · they owe us ${inr(w.owedByBoutiques)} (cash kept)` : 'We owe this to boutiques', colors.plum],
+          ['Withdrawals to pay', walletLoading, inr(w?.withdrawalsToPay ?? 0), w ? `${w.withdrawalsToPayCount} waiting · ${inr(w.paidOut)} paid so far` : 'Boutiques asking for their wallet', colors.magenta],
+        ] as const).map(([label, busy, value, hint, accent]) => (
           <Grid key={label} size={{ xs: 12, sm: 6, md: 4 }}>
-            <StatCard label={label} value={value} hint={hint} accent={accent} />
+            <StatCard label={label} value={value} hint={hint} accent={accent} loading={busy} />
           </Grid>
         ))}
       </Grid>
@@ -136,7 +136,7 @@ function Payments() {
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         empty={list.active ? 'No payments match. Try a different search.' : 'No payments yet. They appear here when customers pay.'}
-        loading={payments.isFetching && !payments.data}
+        loading={payments.isFetching && !payments.currentData}
       />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Paid on this page: {inr(rows.filter(p => p.status === 'paid').reduce((t, p) => t + p.amount - p.refunded, 0))} (after refunds)</Typography>
     </>
@@ -186,7 +186,7 @@ function Wallets() {
         onLimit={l => list.set({ limit: l })}
         onRowClick={w => navigate(`/boutiques/${w.boutique.id}?tab=money`)}
         empty={list.active ? 'No boutiques match.' : 'No approved boutiques yet.'}
-        loading={res.isFetching && !res.data}
+        loading={res.isFetching && !res.currentData}
       />
     </>
   );
@@ -207,17 +207,19 @@ function Commission() {
     { key: 'pct', label: 'Commission', align: 'right', render: o => (o.freeBooking ? <StatusChip label={`Free booking #${o.bookingNo}`} tone="green" /> : <b>{inr(o.commission)} <Typography component="span" variant="caption" color="text.secondary">({o.commissionPct}%)</Typography></b>) },
     { key: 'wallet', label: 'To the wallet', align: 'right', render: o => <Stack sx={{ alignItems: 'flex-end' }}><span>{o.walletCredit < 0 ? `−${inr(-o.walletCredit)}` : inr(o.walletCredit)}</span>{o.balanceMethod === 'cash' && <Typography variant="caption" color="text.secondary">cash balance kept</Typography>}</Stack> },
   ];
-  const t = total.data;
+  // The totals for the dates picked (not the last range's while the new one loads).
+  const t = total.currentData;
+  const totalsLoading = !t && total.isFetching;
   return (
     <>
       <HelpNote>Every delivered tailoring order with the commission we kept (stored when the boutique accepted it, so later changes in Settings don’t change it). Free bookings keep no commission.</HelpNote>
       <Grid container spacing={2} sx={{ mb: 2 }}>
         {[
-          ['Commission', t ? inr(t.commission) : '…', `${t?.deliveredOrders ?? 0} delivered order${t?.deliveredOrders === 1 ? '' : 's'}`],
-          ['Boutiques earned', t ? inr(t.partnerEarnings) : '…', 'Order value − commission'],
-          ['Free bookings', t ? String(t.freeBookingOrders) : '…', 'Delivered with no commission'],
+          ['Commission', t ? inr(t.commission) : '–', `${t?.deliveredOrders ?? 0} delivered order${t?.deliveredOrders === 1 ? '' : 's'}`],
+          ['Boutiques earned', t ? inr(t.partnerEarnings) : '–', 'Order value − commission'],
+          ['Free bookings', t ? String(t.freeBookingOrders) : '–', 'Delivered with no commission'],
         ].map(([label, value, hint]) => (
-          <Grid key={label} size={{ xs: 12, sm: 4 }}><StatCard label={label} value={value} hint={hint} /></Grid>
+          <Grid key={label} size={{ xs: 12, sm: 4 }}><StatCard label={label} value={value} hint={hint} loading={totalsLoading} /></Grid>
         ))}
       </Grid>
       <ListToolbar
@@ -238,7 +240,7 @@ function Commission() {
         onPage={page => list.set({ page })}
         onLimit={l => list.set({ limit: l })}
         empty={list.active ? 'No orders match.' : 'No delivered orders yet.'}
-        loading={res.isFetching && !res.data}
+        loading={res.isFetching && !res.currentData}
       />
     </>
   );

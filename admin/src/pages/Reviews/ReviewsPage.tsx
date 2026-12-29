@@ -54,7 +54,7 @@ export default function ReviewsPage() {
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         empty={list.active ? 'No reviews match.' : 'No reviews yet.'}
-        loading={reviews.isFetching && !reviews.data}
+        loading={reviews.isFetching && !reviews.currentData}
       />
     </>
   );

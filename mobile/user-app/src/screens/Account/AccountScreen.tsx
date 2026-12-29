@@ -22,7 +22,7 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
   const styles = useStyles();
   const goToTab = useGoToTab();
   const { showSnackbar } = useSnackbar();
-  const { profile, selectedAddress, savedMethods, notificationsOn, toggleNotifications, resetAccount } = useAccount();
+  const { profile, accountLoading, selectedAddress, savedMethods, notificationsOn, toggleNotifications, resetAccount } = useAccount();
   const { resetBooking } = useBooking();
   const { resetShop } = useShop();
   const { count } = useCart();
@@ -93,7 +93,7 @@ export default function AccountScreen({ navigation }: MainTabScreenProps<'Accoun
   return (
     <Screen header={<AppHeader title="My Account" showBack={false} />} gutter>
       <FadeInUp style={styles.profile}>
-        <ProfileHeader name={profile.name} phone={profile.phone} avatar={profile.avatar} onEdit={() => navigation.navigate(Routes.EditProfile)} />
+        <ProfileHeader name={profile.name} phone={profile.phone} avatar={profile.avatar} loading={accountLoading} onEdit={() => navigation.navigate(Routes.EditProfile)} />
       </FadeInUp>
       <AccountShortcuts onPress={onShortcut} />
 

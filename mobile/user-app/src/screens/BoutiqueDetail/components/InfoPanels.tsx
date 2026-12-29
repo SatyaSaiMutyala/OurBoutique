@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Image, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { FadeInUp } from '../../../components/animations';
+import { ShimmerGroup } from '../../../components/feedback/Shimmer';
+import { ReviewCardSkeleton } from '../../../components/feedback/skeletons';
 import { BrandCard, PillButton, ProductCard, RatingLine, TagChip } from '../../../components/brand';
 import { AppText, Icon } from '../../../components/common';
 import { ResponsiveGrid } from '../../../components/layout';
@@ -10,26 +11,15 @@ import type { Product } from '../../../data/shop';
 import { brand, colors, createStyles } from '../../../theme';
 import type { Boutique } from '../../../types/models';
 
-/** Grey review outlines that softly fade in and out while the reviews load. */
+/** Review card outlines that softly pulse while the reviews load. */
 function ReviewShimmer() {
   const styles = useStyles();
-  const v = useRef(new Animated.Value(0.45)).current;
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 650, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0.45, duration: 650, useNativeDriver: true }),
-      ]),
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [v]);
   return (
-    <View accessibilityLabel="Loading reviews" accessibilityRole="progressbar" style={styles.shimmerList}>
-      {[0, 1].map(i => (
-        <Animated.View key={i} style={[styles.shimmer, { opacity: v }]} />
+    <ShimmerGroup label="Loading reviews" style={styles.shimmerList}>
+      {[0, 1, 2].map(i => (
+        <ReviewCardSkeleton key={i} />
       ))}
-    </View>
+    </ShimmerGroup>
   );
 }
 
@@ -149,7 +139,6 @@ const useStyles = createStyles(({ s }) => ({
   avatar: { width: s(38), height: s(38), borderRadius: s(19), alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tintPink },
   note: { alignItems: 'center', gap: s(10), paddingVertical: s(18) },
   shimmerList: { gap: s(12) },
-  shimmer: { height: s(96), borderRadius: s(14), backgroundColor: colors.surfaceDisabled },
   stars: { flexDirection: 'row', gap: s(2) },
   reviewText: { marginTop: s(8) },
   owner: { flexDirection: 'row', alignItems: 'center', gap: s(12), padding: s(12), borderRadius: s(14) },

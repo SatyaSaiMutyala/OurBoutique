@@ -5,6 +5,7 @@ import { colors, fonts } from '../../theme/tokens';
 import MobileShell from '../../mobile/MobileShell';
 import { useIsMobile } from '../../mobile/useIsMobile';
 import { PageLoader } from '../feedback/PageLoader';
+import { useStartupPending } from '../../services/startup/startupContext';
 import { AnnouncementBar } from './AnnouncementBar';
 import { ScrollToTop } from './ScrollToTop';
 import { SiteFooter } from './SiteFooter';
@@ -16,6 +17,8 @@ import { SiteHeader } from './SiteHeader';
  */
 export default function AppLayout() {
   const isMobile = useIsMobile();
+  // Header and footer from the first moment; the page itself once the settings, boutiques and account are in.
+  const pending = useStartupPending();
   if (isMobile) return <MobileShell />;
   return (
     <Box
@@ -34,9 +37,7 @@ export default function AppLayout() {
       <AnnouncementBar />
       <SiteHeader />
       <Box component="main" sx={{ flex: 1 }}>
-        <Suspense fallback={<PageLoader />}>
-          <Outlet />
-        </Suspense>
+        <Suspense fallback={<PageLoader />}>{pending ? <PageLoader /> : <Outlet />}</Suspense>
       </Box>
       <SiteFooter />
     </Box>

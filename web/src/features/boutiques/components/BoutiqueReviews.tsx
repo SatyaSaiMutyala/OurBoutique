@@ -2,6 +2,8 @@ import { Box } from '@mui/material';
 import { Button, Icon } from '../../../components/common';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { RatingLine } from '../../../components/brand';
+import { ReviewCardSkeleton } from '../../../components/feedback/skeleton/blocks';
+import { LoadingRegion } from '../../../components/feedback/skeleton/Shimmer';
 import { brand, colors, fonts } from '../../../theme/tokens';
 import { useBoutiqueReviews } from '../hooks/useBoutiqueReviews';
 
@@ -49,9 +51,20 @@ export function BoutiqueReviews({ boutiqueId, rating: fallbackRating, reviewsLab
           </GridItem>
         ))}
       </GridContainer>
-      {!reviews.length && (
+      {(loading || loadingMore) && (
+        <LoadingRegion label="Loading reviews">
+          <GridContainer spacing={2} sx={{ mt: reviews.length ? 0 : 2, pt: reviews.length ? 2 : 0 }}>
+            {Array.from({ length: loading ? 4 : 2 }, (_, i) => (
+              <GridItem key={i} size={{ xs: 12, sm: 6 }}>
+                <ReviewCardSkeleton />
+              </GridItem>
+            ))}
+          </GridContainer>
+        </LoadingRegion>
+      )}
+      {!reviews.length && !loading && (
         <p style={{ margin: '14px 0 0 0', fontSize: 14, color: colors.textMuted }}>
-          {loading ? 'Loading reviews…' : failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet — be the first after your order is delivered.'}
+          {failed ? 'We couldn’t load the reviews. Please try again.' : 'No reviews yet — be the first after your order is delivered.'}
         </p>
       )}
       {hasMore && (

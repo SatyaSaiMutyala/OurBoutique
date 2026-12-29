@@ -61,7 +61,7 @@ export default function DressOrdersPage() {
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         onRowClick={o => navigate(`/dress-orders/${o.id}`)}
-        loading={orders.isFetching && !orders.data}
+        loading={orders.isFetching && !orders.currentData}
         empty={list.active ? 'No dress orders match.' : 'No dress orders yet. They appear here as soon as a customer pays.'}
       />
     </>

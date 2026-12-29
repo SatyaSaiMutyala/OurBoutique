@@ -32,7 +32,7 @@ import {
   Thumb,
 } from '../../components/common';
 import { DEPOSIT_METHOD_LABELS, dressPrice, type DepositMethod, type DressOrderView, type OrderView, type PartnerDressView, type ReviewView } from '../../contract';
-import { PageLoader } from '../../components/layout/PageLoader';
+import { LoadingRows, PageLoader } from '../../components/layout/PageLoader';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { setKycStatus } from '../../store/slices/boutiques';
 import { ReviewActions } from '../Reviews/ReviewActions';
@@ -314,7 +314,7 @@ function BoutiqueDetail({ id }: { id: string }) {
       )}
 
       {tab === 'dresses' && (
-        <SectionCard title={`Ready-made dresses (${myDresses.length})`} subtitle="Their price · what customers pay · stock" padded={false}>
+        <SectionCard title={dressList.data ? `Ready-made dresses (${myDresses.length})` : 'Ready-made dresses'} subtitle="Their price · what customers pay · stock" padded={false}>
           {myDresses.length ? (
             <Table size="small">
               <TableHead>
@@ -344,14 +344,18 @@ function BoutiqueDetail({ id }: { id: string }) {
               </TableBody>
             </Table>
           ) : (
-            <Typography sx={{ p: 2.5 }} color="text.secondary">{dressList.isFetching ? 'Loading dresses…' : 'No dresses added yet.'}</Typography>
+            dressList.isFetching && !dressList.currentData ? (
+              <LoadingRows label="Loading dresses" avatar />
+            ) : (
+              <Typography sx={{ p: 2.5 }} color="text.secondary">No dresses added yet.</Typography>
+            )
           )}
         </SectionCard>
       )}
 
       {tab === 'orders' && (
         <Stack spacing={2.5}>
-          <SectionCard title={`Tailoring orders (${orders.length})`} padded={false}>
+          <SectionCard title={orderList.data ? `Tailoring orders (${orders.length})` : 'Tailoring orders'} padded={false}>
             {orders.length ? (
               <Table size="small">
                 <TableHead>
@@ -376,10 +380,14 @@ function BoutiqueDetail({ id }: { id: string }) {
                 </TableBody>
               </Table>
             ) : (
-              <Typography sx={{ p: 2.5 }} color="text.secondary">{orderList.isFetching ? 'Loading orders…' : 'No tailoring orders yet.'}</Typography>
+              orderList.isFetching && !orderList.currentData ? (
+                <LoadingRows label="Loading tailoring orders" />
+              ) : (
+                <Typography sx={{ p: 2.5 }} color="text.secondary">No tailoring orders yet.</Typography>
+              )
             )}
           </SectionCard>
-          <SectionCard title={`Dress orders (${dressOrders.length})`} padded={false}>
+          <SectionCard title={dressOrderList.data ? `Dress orders (${dressOrders.length})` : 'Dress orders'} padded={false}>
             {dressOrders.length ? (
               <Table size="small">
                 <TableBody>
@@ -394,7 +402,11 @@ function BoutiqueDetail({ id }: { id: string }) {
                 </TableBody>
               </Table>
             ) : (
-              <Typography sx={{ p: 2.5 }} color="text.secondary">{dressOrderList.isFetching ? 'Loading dress orders…' : 'No dress orders yet.'}</Typography>
+              dressOrderList.isFetching && !dressOrderList.currentData ? (
+                <LoadingRows label="Loading dress orders" />
+              ) : (
+                <Typography sx={{ p: 2.5 }} color="text.secondary">No dress orders yet.</Typography>
+              )
             )}
           </SectionCard>
         </Stack>
@@ -434,9 +446,9 @@ function BoutiqueDetail({ id }: { id: string }) {
       )}
 
       {tab === 'reviews' && (
-        <SectionCard title={`Reviews (${reviewList.data?.meta.total ?? reviews.length})`} subtitle="Hide a review that breaks the rules (abuse, phone numbers, fake)." padded={false}>
-          {reviewList.isFetching && !reviewList.data ? (
-            <Typography sx={{ p: 2.5 }} color="text.secondary">Loading reviews…</Typography>
+        <SectionCard title={reviewList.data ? `Reviews (${reviewList.data.meta.total})` : 'Reviews'} subtitle="Hide a review that breaks the rules (abuse, phone numbers, fake)." padded={false}>
+          {reviewList.isFetching && !reviewList.currentData ? (
+            <LoadingRows label="Loading reviews" />
           ) : reviews.length ? (
             reviews.map(r => (
               <Box key={r.orderId} sx={{ p: 2, borderBottom: 1, borderColor: 'divider', opacity: r.hidden ? 0.55 : 1 }}>

@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { PageLoader } from '../components/feedback/PageLoader';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
+import { useStartupPending } from '../services/startup/startupContext';
 import { BottomTabBar } from './components/BottomTabBar';
 import { showsTabBar } from './tabs';
 import { app } from './theme';
@@ -12,6 +13,8 @@ import { app } from './theme';
  */
 export default function MobileShell() {
   const { pathname } = useLocation();
+  // Tab bar from the first moment; the screen itself once the settings, boutiques and account are in.
+  const pending = useStartupPending();
   return (
     <div
       data-testid="mobile-shell"
@@ -27,9 +30,7 @@ export default function MobileShell() {
     >
       <ScrollToTop />
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Suspense fallback={<PageLoader />}>
-          <Outlet />
-        </Suspense>
+        <Suspense fallback={<PageLoader />}>{pending ? <PageLoader /> : <Outlet />}</Suspense>
       </main>
       {showsTabBar(pathname) && <BottomTabBar />}
     </div>

@@ -44,9 +44,9 @@ export default function RewardsScreen() {
   return (
     <Screen header={<AppHeader title="Rewards" subtitle="Scratch cards & referrals" />} tabBar={Routes.Account} gutter>
       <FadeInUp style={styles.stats}>
-        <StatCard value={formatINR(data?.totalWon ?? 0)} label="Total won" />
-        <StatCard value={String(toScratch)} label="To scratch" tint={brand.pinkCard} />
-        <StatCard value={code} label="Refer code" />
+        <StatCard value={formatINR(data?.totalWon ?? 0)} label="Total won" loading={isLoading} />
+        <StatCard value={String(toScratch)} label="To scratch" tint={brand.pinkCard} loading={isLoading} />
+        <StatCard value={code} label="Refer code" loading={isLoading && !code} />
       </FadeInUp>
       {data && data.balance > 0 ? (
         <FadeInUp index={1}>

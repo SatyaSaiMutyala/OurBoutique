@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { SHOP_ORDER_STEPS } from '../../contract';
 import { dressCommissionPct } from '../../data/products';
 import type { RootStackScreenProps } from '../../navigation/types';
+import { OrderDetailSkeleton } from '../../components/feedback';
 import { useProducts } from '../../store';
 import { colors, createStyles } from '../../theme';
 import type { ProductOrderStatus } from '../../types/models';
@@ -27,14 +28,18 @@ const WAITING = { title: 'Packed', message: 'We pick it up once the other boutiq
 /** One dress order: the partner packs it, our delivery partner collects and delivers. */
 export default function ProductOrderScreen({ route }: RootStackScreenProps<'ProductOrder'>) {
   const styles = useStyles();
-  const { getProductOrder, markPacked } = useProducts();
+  const { getProductOrder, markPacked, loading } = useProducts();
   const [packing, setPacking] = useState(false);
   const order = getProductOrder(route.params.orderId);
 
   if (!order) {
     return (
       <Screen header={<GradientHeader title="Dress order" />}>
-        <OrdersEmpty icon="hanger" title="Order not found" message="Go back and open it from Dress orders" />
+        {loading ? (
+          <OrderDetailSkeleton label="Loading the dress order" />
+        ) : (
+          <OrdersEmpty icon="hanger" title="Order not found" message="Go back and open it from Dress orders" />
+        )}
       </Screen>
     );
   }

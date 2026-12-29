@@ -4,7 +4,8 @@ import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded';
 import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded';
 import StorefrontRoundedIcon from '@mui/icons-material/StorefrontRounded';
 import WalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
-import { Box, Grid, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery } from '@mui/material';
+import { Box, Grid, List, ListItemButton, ListItemText, Skeleton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery } from '@mui/material';
+import { ListRowsSkeleton } from '../../components/layout/PageLoader';
 import { useTheme } from '@mui/material/styles';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -36,13 +37,21 @@ export default function DashboardPage() {
   const state = useAppSelector(s => s);
   // Each figure only from a module this admin may open.
   const { can } = useAccess();
-  const dressCounts = useDressCountsQuery(undefined, { skip: !can('dresses') && !can('dressOrders') }).data;
+  const dressCountsQuery = useDressCountsQuery(undefined, { skip: !can('dresses') && !can('dressOrders') });
+  const dressCounts = dressCountsQuery.data;
   const [todayIst] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const dressToday = useListDressOrdersQuery({ from: todayIst, to: todayIst, limit: 1 }, { skip: !can('dressOrders') }).data?.meta.total ?? 0;
   // Live money (one call each when the dashboard opens; the menu badge shares the summary).
-  const pay = usePaymentSummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') }).data;
-  const wallet = useMoneySummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') }).data;
-  const show = (n: number | undefined) => (n === undefined ? '…' : inr(n));
+  const payQuery = usePaymentSummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') });
+  const walletQuery = useMoneySummaryQuery(undefined, { refetchOnMountOrArgChange: 30, skip: !can('money') });
+  const pay = payQuery.data;
+  const wallet = walletQuery.data;
+  // Shimmer on a figure until its first answer (a failed load shows ₹0 and the snackbar says why).
+  const payLoading = !pay && payQuery.isFetching;
+  const walletLoading = !wallet && walletQuery.isFetching;
+  const show = (n: number | undefined) => inr(n ?? 0);
+  // "Needs your attention" counts some of these: shimmer until they are in, never "All caught up" first.
+  const countsLoading = walletLoading || (!dressCounts && dressCountsQuery.isFetching);
   const toPayCount = wallet?.withdrawalsToPayCount ?? 0;
   const { orders, boutiques, customers } = state;
   const firstName = state.ui.adminName.split(' ')[0];
@@ -95,7 +104,9 @@ export default function DashboardPage() {
             tailoring order; the rest goes to the boutique’s wallet. On dresses we add each boutique’s commission on top of its price.
           </Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
-            {todo.length ? (
+            {countsLoading ? (
+              <Skeleton animation="wave" variant="rounded" width={150} height={30} sx={{ borderRadius: 999, bgcolor: 'rgba(255,255,255,.7)' }} />
+            ) : todo.length ? (
               <Box sx={{ px: 1.5, py: 0.6, borderRadius: 999, bgcolor: colors.white, color: colors.plum, fontWeight: 800, fontSize: 13, boxShadow: '0 2px 8px rgba(110,10,94,.10)' }}>
                 {todo.reduce((n, t) => n + t.count, 0)} things need you
               </Box>
@@ -125,22 +136,26 @@ export default function DashboardPage() {
       <SectionTitle>Money</SectionTitle>
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {[
-          { label: 'Collected online', value: show(pay?.online), hint: 'Advances and balances paid in the app', icon: <PaymentsRoundedIcon fontSize="small" />, accent: colors.info, to: '/money?tab=payments' },
-          { label: 'Cash collected', value: show(pay?.cash), hint: 'Balances customers paid in cash at delivery (kept by the boutique)', icon: <SavingsRoundedIcon fontSize="small" />, accent: colors.orange, to: '/money?tab=payments&method=cash' },
-          { label: 'Our commission', value: show(wallet && wallet.commission + wallet.dressCommission), hint: `Tailoring ${inr(wallet?.commission ?? 0)} · Dresses ${inr(wallet?.dressCommission ?? 0)}`, icon: <AccountBalanceRoundedIcon fontSize="small" />, accent: colors.success, to: '/money' },
-          { label: 'In boutique wallets', value: show(wallet?.wallets), hint: wallet?.owedByBoutiques ? `We owe this to boutiques · they owe us ${inr(wallet.owedByBoutiques)}` : 'We owe this to boutiques; they withdraw it', icon: <WalletRoundedIcon fontSize="small" />, accent: colors.plum, to: '/money?tab=wallets' },
-          { label: 'Withdrawals to pay', value: show(wallet?.withdrawalsToPay), hint: `${toPayCount} request${toPayCount === 1 ? '' : 's'} waiting`, icon: <StorefrontRoundedIcon fontSize="small" />, accent: colors.magenta, to: '/money?tab=withdrawals' },
+          { label: 'Collected online', loading: payLoading, value: show(pay?.online), hint: 'Advances and balances paid in the app', icon: <PaymentsRoundedIcon fontSize="small" />, accent: colors.info, to: '/money?tab=payments' },
+          { label: 'Cash collected', loading: payLoading, value: show(pay?.cash), hint: 'Balances customers paid in cash at delivery (kept by the boutique)', icon: <SavingsRoundedIcon fontSize="small" />, accent: colors.orange, to: '/money?tab=payments&method=cash' },
+          { label: 'Our commission', loading: walletLoading, value: show(wallet && wallet.commission + wallet.dressCommission), hint: `Tailoring ${inr(wallet?.commission ?? 0)} · Dresses ${inr(wallet?.dressCommission ?? 0)}`, icon: <AccountBalanceRoundedIcon fontSize="small" />, accent: colors.success, to: '/money' },
+          { label: 'In boutique wallets', loading: walletLoading, value: show(wallet?.wallets), hint: wallet?.owedByBoutiques ? `We owe this to boutiques · they owe us ${inr(wallet.owedByBoutiques)}` : 'We owe this to boutiques; they withdraw it', icon: <WalletRoundedIcon fontSize="small" />, accent: colors.plum, to: '/money?tab=wallets' },
+          { label: 'Withdrawals to pay', loading: walletLoading, value: show(wallet?.withdrawalsToPay), hint: `${toPayCount} request${toPayCount === 1 ? '' : 's'} waiting`, icon: <StorefrontRoundedIcon fontSize="small" />, accent: colors.magenta, to: '/money?tab=withdrawals' },
         ].map(c => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, lg: 2.4 }}>
-            <StatCard label={c.label} value={c.value} hint={c.hint} icon={c.icon} accent={c.accent} onClick={() => navigate(c.to)} />
+            <StatCard label={c.label} value={c.value} hint={c.hint} icon={c.icon} accent={c.accent} loading={c.loading} onClick={() => navigate(c.to)} />
           </Grid>
         ))}
       </Grid>
 
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard title="Needs your attention" subtitle={todo.length ? 'Tap a line to open the list' : undefined} padded={false}>
-            {todo.length ? (
+          <SectionCard title="Needs your attention" subtitle={todo.length && !countsLoading ? 'Tap a line to open the list' : undefined} padded={false}>
+            {countsLoading ? (
+              <Box role="status" aria-busy="true" aria-label="Loading what needs you" sx={{ px: 2.75, py: 1 }}>
+                <ListRowsSkeleton rows={4} />
+              </Box>
+            ) : todo.length ? (
               <List disablePadding>
                 {todo.map(t => (
                   <ListItemButton key={t.label} onClick={() => navigate(t.to)} divider sx={{ px: 2.75, py: 1.25 }}>

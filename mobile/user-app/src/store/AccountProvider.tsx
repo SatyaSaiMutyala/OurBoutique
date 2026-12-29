@@ -42,6 +42,10 @@ export type Profile = {
 type AccountContextValue = {
   /** Logged in (the login is kept while the app is open). */
   signedIn: boolean;
+  /** Her profile and addresses are loading for the first time after login (screens show shimmer). */
+  accountLoading: boolean;
+  /** Her saved boutiques are loading for the first time after login. */
+  savedLoading: boolean;
   /** After the OTP is verified: keeps the tokens and loads her profile, addresses and saved boutiques. */
   signIn: (result: LoginResult) => Promise<void>;
   profile: Profile;
@@ -263,10 +267,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [logout, forget]);
 
   const selectedAddress = addresses.find(a => a.id === defaultId) ?? addresses[0] ?? NEW_ADDRESS;
+  const accountLoading = signedIn && (profileQuery.isLoading || addressesQuery.isLoading);
+  const savedLoading = signedIn && savedQuery.isLoading;
 
   const value = useMemo(
     () => ({
       signedIn,
+      accountLoading,
+      savedLoading,
       signIn,
       profile,
       updateProfile,
@@ -288,6 +296,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }),
     [
       signedIn,
+      accountLoading,
+      savedLoading,
       signIn,
       profile,
       updateProfile,

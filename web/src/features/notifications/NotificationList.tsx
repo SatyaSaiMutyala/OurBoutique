@@ -1,7 +1,7 @@
-import { Skeleton } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/common/Icon';
+import { LoadingRegion, Shimmer } from '../../components/feedback/skeleton/Shimmer';
 import type { NotificationView } from '../../contract';
 import { useListNotificationsQuery, useReadAllNotificationsMutation, useReadNotificationMutation } from '../../services/api/api';
 import { useNotificationsPref } from '../../store';
@@ -71,11 +71,18 @@ export function NotificationList() {
       )}
 
       {list.isLoading ? (
-        <div aria-label="Loading notifications" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {[0, 1, 2].map(i => (
-            <Skeleton key={i} variant="rounded" animation="wave" height={72} sx={{ borderRadius: '14px', bgcolor: brand.chipTile }} />
+        <LoadingRegion label="Loading notifications" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 14px', borderRadius: 14, border: `1px solid ${brand.cardBorder}`, background: colors.white }}>
+              <Shimmer circle h={8} style={{ marginTop: 7 }} />
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+                <Shimmer w="45%" h={14} />
+                <Shimmer w="85%" h={12} />
+                <Shimmer w={70} h={10} />
+              </span>
+            </div>
           ))}
-        </div>
+        </LoadingRegion>
       ) : items.length ? (
         <ul aria-label="Notifications" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {items.map(n => {

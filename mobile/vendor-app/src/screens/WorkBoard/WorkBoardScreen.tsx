@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { AppText, IconButton } from '../../components/common';
-import { useSnackbar } from '../../components/feedback';
+import { BoardSkeleton, useSnackbar } from '../../components/feedback';
 import { GradientHeader, Screen } from '../../components/layout';
 import { Pill, WorkOrderRow, boardSubtitle, type PillTone } from '../../components/work';
 import { Routes } from '../../navigation/routes';
@@ -43,7 +43,7 @@ function rowTag(order: VendorOrder): { label: string; tone: PillTone; fastrack?:
 export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { orders } = useOrders();
+  const { orders, loading } = useOrders();
   const [filter, setFilter] = useState<Filter>('all');
 
   const active = useMemo(() => orders.filter(isActiveOrder), [orders]);
@@ -52,10 +52,10 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
   const dueTodayCount = board.filter(FILTERS.dueToday).length;
 
   const chips: FilterChip<Filter>[] = [
-    { key: 'all', label: 'All', count: board.length },
-    { key: 'dueToday', label: 'Due today', count: board.filter(FILTERS.dueToday).length },
-    { key: 'fastrack', label: 'Fastrack', count: board.filter(FILTERS.fastrack).length },
-    { key: 'late', label: 'Late', count: board.filter(FILTERS.late).length },
+    { key: 'all', label: 'All', count: loading ? undefined : board.length },
+    { key: 'dueToday', label: 'Due today', count: loading ? undefined : board.filter(FILTERS.dueToday).length },
+    { key: 'fastrack', label: 'Fastrack', count: loading ? undefined : board.filter(FILTERS.fastrack).length },
+    { key: 'late', label: 'Late', count: loading ? undefined : board.filter(FILTERS.late).length },
   ];
 
   const visible = board.filter(FILTERS[filter]);
@@ -78,7 +78,7 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
     <>
       <GradientHeader
         title="Work board"
-        subtitle={`${board.length} active orders · ${dueTodayCount} due today`}
+        subtitle={loading ? 'Loading your active orders…' : `${board.length} active orders · ${dueTodayCount} due today`}
         showBack={false}
         right={
           <IconButton
@@ -96,6 +96,7 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
 
   return (
     <Screen header={header}>
+      {loading ? <BoardSkeleton /> : null}
       {sections.map((sec, i) => (
         <BoardSection
           key={sec.key}
@@ -120,7 +121,7 @@ export default function WorkBoardScreen({ navigation }: MainTabScreenProps<'Work
           })}
         </BoardSection>
       ))}
-      {sections.length === 0 ? (
+      {!loading && sections.length === 0 ? (
         <View style={styles.empty}>
           <AppText size={15} weight="bold" align="center">
             {filter === 'all' ? 'No orders on the board' : 'Nothing here right now'}

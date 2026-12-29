@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { Button, Card, Icon } from '../../../components/common';
 import { useSnackbar } from '../../../components/feedback';
+import { LoadingRegion, Shimmer } from '../../../components/feedback/skeleton/Shimmer';
 import { GridContainer, GridItem } from '../../../components/layout';
 import { referralAmount, referralShareText, rewardDate, rewardTitle } from '../../../data/rewards';
 import { useGetRewardsQuery } from '../../../services/api/api';
@@ -61,7 +62,11 @@ export function RewardsSection({ user }: { user: User }) {
             <Icon name="gift" size={26} color={colors.gold} />
             <div style={{ fontSize: 14, opacity: 0.85, marginTop: 12 }}>Rewards balance</div>
             <div style={{ fontFamily: fonts.heading, fontSize: 40, fontWeight: 700, lineHeight: 1.15 }}>
-              {formatINR(rewards.data?.balance ?? user.rewardsBalance)}
+              {rewards.isLoading ? (
+                <Shimmer onDark w={140} h={40} r={10} style={{ margin: '6px 0 2px' }} />
+              ) : (
+                formatINR(rewards.data?.balance ?? user.rewardsBalance)
+              )}
             </div>
             <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>Comes off your next booking by itself.</div>
           </Box>
@@ -112,10 +117,24 @@ export function RewardsSection({ user }: { user: User }) {
         <GridItem size={{ xs: 12, md: 6 }}>
           <Panel title="Reward history" className="fu d4">
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {!history.length && (
-                <li style={{ padding: '18px 22px', fontSize: 14, color: colors.textMuted }}>
-                  {rewards.isLoading ? 'Loading…' : 'Nothing yet — rate a delivered order or refer a friend.'}
+              {rewards.isLoading && (
+                <li>
+                  <LoadingRegion label="Loading reward history">
+                    {[0, 1, 2].map(i => (
+                      <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, sm: 2.75 }, py: 1.75, borderBottom: `1px solid ${brand.divider}` }}>
+                        <Shimmer w={38} h={38} r={12} />
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+                          <Shimmer w="55%" h={13} />
+                          <Shimmer w="30%" h={11} />
+                        </div>
+                        <Shimmer w={56} h={16} />
+                      </Box>
+                    ))}
+                  </LoadingRegion>
                 </li>
+              )}
+              {!history.length && !rewards.isLoading && (
+                <li style={{ padding: '18px 22px', fontSize: 14, color: colors.textMuted }}>Nothing yet — rate a delivered order or refer a friend.</li>
               )}
               {history.map(r => (
                 <Box

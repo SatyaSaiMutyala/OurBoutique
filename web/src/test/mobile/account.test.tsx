@@ -8,6 +8,7 @@ import { SnackbarProvider } from '../../components/feedback';
 import AppRoutes from '../../routes/AppRoutes';
 import { api } from '../../services/api/api';
 import { AccountSync } from '../../services/account/AccountSync';
+import { StartupGate } from '../../services/startup/StartupGate';
 import { BoutiqueSync } from '../../services/boutiques/BoutiqueSync';
 import { AppStoreProvider, useShopOrders } from '../../store';
 import theme from '../../theme';
@@ -41,7 +42,9 @@ function renderWithShopOrderTrigger(path: string) {
               <BoutiqueSync>
                 <AccountSync>
                   <AppRoutes />
-                  <PlaceShopOrder />
+                  <StartupGate>
+                    <PlaceShopOrder />
+                  </StartupGate>
                 </AccountSync>
               </BoutiqueSync>
               <LocationProbe />

@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { DashedAddButton, TextAction } from '../../components/account';
 import { AppText, Icon, IconTile, Section, type IconName } from '../../components/common';
 import { useSnackbar } from '../../components/feedback';
+import { Shimmer, ShimmerGroup, ShimmerLines } from '../../components/feedback/Shimmer';
 import { AppHeader, Screen } from '../../components/layout';
 import { Routes } from '../../navigation/routes';
 import type { RootStackScreenProps } from '../../navigation/types';
@@ -15,12 +16,25 @@ const LABEL_ICON: Record<Address['label'], IconName> = { Home: 'home', Work: 'st
 export default function AddressesScreen({ navigation }: RootStackScreenProps<'Addresses'>) {
   const styles = useStyles();
   const { showSnackbar } = useSnackbar();
-  const { addresses, selectedAddress, selectAddress, deleteAddress } = useAccount();
+  const { addresses, accountLoading, selectedAddress, selectAddress, deleteAddress } = useAccount();
   const done = (message: string) => showSnackbar({ message, type: 'success' });
 
   return (
     <Screen header={<AppHeader title="Saved addresses" subtitle="Where the tailor visits & delivers" />} tabBar={Routes.Account} gutter>
       <Section variant="page" first padded={false} animateIndex={1}>
+        {accountLoading ? (
+          <ShimmerGroup label="Loading your addresses">
+            {[0, 1].map(i => (
+              <View key={i} style={[styles.row, i > 0 && styles.divider]}>
+                <Shimmer w={42} h={42} r={12} />
+                <View style={styles.text}>
+                  <Shimmer w="30%" h={14} />
+                  <ShimmerLines lines={2} widths={['85%', '50%']} style={styles.loadingLines} />
+                </View>
+              </View>
+            ))}
+          </ShimmerGroup>
+        ) : null}
         {addresses.map((a, i) => {
           const isDefault = a.id === selectedAddress.id;
           return (
@@ -90,5 +104,6 @@ const useStyles = createStyles(({ s }) => ({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: s(8) },
   pill: { flexDirection: 'row', alignItems: 'center', gap: s(3), paddingVertical: s(3), paddingHorizontal: s(8), borderRadius: s(20), backgroundColor: colors.successTint },
   address: { marginTop: s(2) },
+  loadingLines: { marginTop: s(10) },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: s(18), marginTop: s(10) },
 }));

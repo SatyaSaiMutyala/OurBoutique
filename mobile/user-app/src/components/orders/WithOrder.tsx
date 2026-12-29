@@ -2,6 +2,8 @@ import type { ComponentType } from 'react';
 import { useOrders } from '../../store/OrdersProvider';
 import type { Order } from '../../types/models';
 import { EmptyState } from '../brand';
+import { ShimmerGroup } from '../feedback/Shimmer';
+import { OrderDetailSkeleton } from '../feedback/skeletons';
 import { AppHeader, Screen } from '../layout';
 
 type OrderRoute = { route: { params?: { orderId?: string } } };
@@ -9,9 +11,11 @@ type OrderRoute = { route: { params?: { orderId?: string } } };
 /** While her orders load (or an order isn't in her list): the header and a short message, never a blank screen. */
 function OrderUnavailable({ loading }: { loading: boolean }) {
   return (
-    <Screen header={<AppHeader title="Your order" />}>
+    <Screen header={<AppHeader title="Your order" />} gutter={loading}>
       {loading ? (
-        <EmptyState icon="loader" title="Loading your order…" message="One moment while we fetch the latest status." />
+        <ShimmerGroup label="Loading your order">
+          <OrderDetailSkeleton />
+        </ShimmerGroup>
       ) : (
         <EmptyState icon="bag" title="Order not found" message="We couldn’t find this order. Pull down to refresh, or open it again from Orders." />
       )}

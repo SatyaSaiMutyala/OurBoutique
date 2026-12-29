@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { PageLoader, useSnackbar } from '../../components/feedback';
+import { useSnackbar } from '../../components/feedback';
+import { StartupStage } from '../startup/StartupGate';
+import type { AppConfig } from '../../contract';
 import { useGetConfigQuery } from '../api/api';
 import { applyConfig } from './liveConfig';
 
@@ -20,8 +22,12 @@ export function ConfigSync({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { showError } = useSnackbar();
 
+  // The pages open only once the first answer is applied (the maps key, prices, texts), never a moment before.
+  const [firstApplied, setFirstApplied] = useState<AppConfig | undefined>(undefined);
   useLayoutEffect(() => {
-    if (data) applyConfig(data);
+    if (!data) return;
+    applyConfig(data);
+    setFirstApplied(prev => prev ?? data);
   }, [data]);
 
   useEffect(() => {
@@ -38,6 +44,5 @@ export function ConfigSync({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [failed]);
 
-  if (isLoading) return <PageLoader />;
-  return children;
+  return <StartupStage loading={isLoading || (!!data && !firstApplied)}>{children}</StartupStage>;
 }

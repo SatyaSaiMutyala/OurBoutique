@@ -71,7 +71,7 @@ export function WithdrawalsTable({ boutiqueId }: { boutiqueId?: string }) {
         onPage={page => list.set({ page })}
         onLimit={limit => list.set({ limit })}
         empty={list.active ? 'No withdrawals match. Try a different search.' : 'No withdrawals yet. Boutiques ask for their wallet from the partner app.'}
-        loading={res.isFetching && !res.data}
+        loading={res.isFetching && !res.currentData}
       />
       <ConfirmDialog
         open={!!toPay}

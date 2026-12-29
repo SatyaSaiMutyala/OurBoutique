@@ -33,10 +33,19 @@ function RowCards<T>({ columns, rows, rowKey, onRowClick, loading }: Pick<Props<
   const fields = rest.filter(c => c.label);
   const actions = rest.filter(c => !c.label);
   if (loading) {
+    // Same card as a row: the first column as the title, then a label / value line per field.
     return (
-      <Stack spacing={1.25} sx={{ p: 1.5 }}>
+      <Stack spacing={1.25} sx={{ p: 1.25 }} role="status" aria-busy="true" aria-label="Loading">
         {[0, 1, 2, 3].map(i => (
-          <Skeleton key={i} animation="wave" variant="rounded" height={110} />
+          <Box key={i} sx={{ p: 1.75, borderRadius: 3.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+            <Skeleton animation="wave" variant="text" width={`${45 + ((i * 13) % 30)}%`} sx={{ mb: fields.length ? 1 : 0 }} />
+            {fields.slice(0, 4).map((c, j) => (
+              <Stack key={c.key} direction="row" spacing={2} sx={{ py: 0.6, justifyContent: 'space-between', borderTop: '1px dashed', borderColor: 'divider' }}>
+                <Skeleton animation="wave" variant="text" width={70} />
+                <Skeleton animation="wave" variant="text" width={`${25 + ((i * 7 + j * 11) % 25)}%`} />
+              </Stack>
+            ))}
+          </Box>
         ))}
       </Stack>
     );
@@ -92,7 +101,7 @@ export function DataTable<T>({ columns, rows, rowKey, total, page, limit, onPage
         <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} loading={loading} />
       ) : (
       <TableContainer>
-        <Table size="small" sx={{ minWidth: 760, '& td, & th': { py: 1.4, px: 2 } }}>
+        <Table size="small" aria-busy={loading || undefined} sx={{ minWidth: 760, '& td, & th': { py: 1.4, px: 2 } }}>
           <TableHead>
             <TableRow>
               {columns.map(c => (
@@ -107,8 +116,8 @@ export function DataTable<T>({ columns, rows, rowKey, total, page, limit, onPage
               ? Array.from({ length: 6 }, (_, i) => (
                   <TableRow key={i}>
                     {columns.map(c => (
-                      <TableCell key={c.key}>
-                        <Skeleton animation="wave" />
+                      <TableCell key={c.key} align={c.align}>
+                        {c.label ? <Skeleton animation="wave" width={`${50 + ((i * 7 + c.key.length * 13) % 45)}%`} sx={c.align === 'right' ? { ml: 'auto' } : undefined} /> : null}
                       </TableCell>
                     ))}
                   </TableRow>

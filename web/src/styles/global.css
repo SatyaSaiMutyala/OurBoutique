@@ -151,10 +151,22 @@ img { max-width: 100%; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* ── Shimmer (loading placeholders) ─────────────────────────── */
+/* Soft pink block with a white sweep; every block sweeps in step (delay set from the page clock). */
+.shimmer { position: relative; display: block; overflow: hidden; background: #F4E7F1; flex-shrink: 0; }
+.shimmer::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.7) 50%, rgba(255,255,255,0) 100%);
+  animation: shimmer 1.4s ease-in-out infinite; animation-delay: var(--shimmer-delay, 0s);
+}
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+  /* A still block instead of a sweep. */
+  .shimmer::after { display: none; }
 }

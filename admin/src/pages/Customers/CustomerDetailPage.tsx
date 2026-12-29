@@ -5,7 +5,7 @@ import { useAdjustRewardsMutation, useGetCustomerQuery, useListCustomersQuery, u
 import { useAccess } from '../../access/access';
 import type { ApiFailure } from '../../api/baseQuery';
 import { ActiveChip, ConfirmDialog, DressOrderStatusChip, FormDialog, InfoRow, OrderStatusChip, PageHeader, SectionCard, Thumb } from '../../components/common';
-import { PageLoader } from '../../components/layout/PageLoader';
+import { LoadingRows, PageLoader } from '../../components/layout/PageLoader';
 import { MEASUREMENT_FIELDS, formatInches, profileMeasurements, type DressOrderView, type OrderView } from '../../contract';
 import { useAppSelector } from '../../store/hooks';
 import { dateLabel, dateTimeLabel, inr, phoneLabel } from '../../utils/format';
@@ -128,7 +128,7 @@ function CustomerDetail({ id }: { id: string }) {
         </Grid>
         <Grid size={{ xs: 12, md: 7 }}>
           <Stack spacing={2.5}>
-            <SectionCard title={`Tailoring orders (${orders.length})`} padded={false}>
+            <SectionCard title={orderList.data ? `Tailoring orders (${orders.length})` : 'Tailoring orders'} padded={false}>
               {orders.length ? (
                 <Table size="small">
                   <TableHead>
@@ -153,11 +153,13 @@ function CustomerDetail({ id }: { id: string }) {
                     ))}
                   </TableBody>
                 </Table>
+              ) : orderList.isFetching && !orderList.currentData ? (
+                <LoadingRows label="Loading tailoring orders" />
               ) : (
                 <Typography sx={{ p: 2.5 }} color="text.secondary">No tailoring orders yet.</Typography>
               )}
             </SectionCard>
-            <SectionCard title={`Dress orders (${dressOrders.length})`} padded={false}>
+            <SectionCard title={dressList.data ? `Dress orders (${dressOrders.length})` : 'Dress orders'} padded={false}>
               {dressOrders.length ? (
                 <Table size="small">
                   <TableBody>
@@ -173,6 +175,8 @@ function CustomerDetail({ id }: { id: string }) {
                     ))}
                   </TableBody>
                 </Table>
+              ) : dressList.isFetching && !dressList.currentData ? (
+                <LoadingRows label="Loading dress orders" />
               ) : (
                 <Typography sx={{ p: 2.5 }} color="text.secondary">No dress orders yet.</Typography>
               )}

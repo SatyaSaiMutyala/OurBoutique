@@ -24,9 +24,11 @@ export function AdminLayout() {
   const adminName = useAppSelector(s => s.ui.adminName);
   const signOut = useSignOut();
   // Loaded once when the panel opens (every page reads them); each save updates them. No polling.
-  useMeQuery();
-  useGetSettingsQuery();
-  useGetServicesQuery();
+  const me = useMeQuery();
+  const settings = useGetSettingsQuery();
+  const services = useGetServicesQuery();
+  // Pages show their own figures from these: shimmer until the first answer (never the built-in defaults first).
+  const firstLoad = me.isLoading || settings.isLoading || services.isLoading;
   // The Boutiques, Tailoring orders, Dresses and Money badges: loaded once, refreshed when the admin changes one (no polling).
   // Only for the modules this admin may open (the server refuses the rest).
   const { loaded, can } = useAccess();
@@ -103,9 +105,7 @@ export function AdminLayout() {
           </Toolbar>
         </AppBar>
         <Box component="main" sx={{ px: { xs: 2, md: 3.5 }, py: { xs: 2.5, md: 3.5 }, maxWidth: 1440, mx: 'auto' }}>
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
+          <Suspense fallback={<PageLoader />}>{firstLoad ? <PageLoader /> : <Outlet />}</Suspense>
         </Box>
       </Box>
     </Box>

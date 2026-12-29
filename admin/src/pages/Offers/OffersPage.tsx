@@ -122,7 +122,7 @@ export default function OffersPage() {
             onLimit={limit => list.set({ limit })}
             onRowClick={c => { setTakenCode(''); setForm(toForm(c)); }}
             empty={list.active ? 'No coupons match.' : 'No coupons yet. Add the first one.'}
-            loading={coupons.isFetching && !coupons.data}
+            loading={coupons.isFetching && !coupons.currentData}
           />
         </div>
         <SectionCard

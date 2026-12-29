@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FadeInUp } from '../../components/animations';
 import { Button, InfoBanner, Tabs, type TabItem } from '../../components/common';
+import { DressOrderRowsSkeleton, ProductRowsSkeleton } from '../../components/feedback';
 import { GradientHeader, ResponsiveGrid, Screen, StickyFooter } from '../../components/layout';
 import { ProductOrderRow, ProductRow } from '../../components/products';
 import { Routes } from '../../navigation/routes';
@@ -20,8 +21,8 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
   const [tab, setTab] = useState<ProductsTabKey>(route.params?.tab ?? 'products');
 
   const tabs: TabItem<ProductsTabKey>[] = [
-    { key: 'products', label: `Products (${products.length})` },
-    { key: 'orders', label: `Dress orders (${productOrders.length})` },
+    { key: 'products', label: loading ? 'Products' : `Products (${products.length})` },
+    { key: 'orders', label: loading ? 'Dress orders' : `Dress orders (${productOrders.length})` },
   ];
 
   // The provider shows the snackbar (the server's sentence once logged in).
@@ -52,7 +53,13 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
             : 'You pack the dress · our delivery partner collects it from your shop and delivers it'
         }
       />
-      {tab === 'products' ? (
+      {loading && !(tab === 'products' ? products.length : productOrders.length) ? (
+        tab === 'products' ? (
+          <ProductRowsSkeleton style={styles.list} />
+        ) : (
+          <DressOrderRowsSkeleton style={styles.list} />
+        )
+      ) : tab === 'products' ? (
         products.length ? (
           <View style={styles.list}>
             <ResponsiveGrid columns={COLUMNS}>
@@ -70,8 +77,8 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
         ) : (
           <OrdersEmpty
             icon="hanger"
-            title={loading ? 'Loading your products…' : 'No products yet'}
-            message={loading ? 'Just a moment' : 'Add your first ready-made dress to start selling'}
+            title="No products yet"
+            message="Add your first ready-made dress to start selling"
           />
         )
       ) : productOrders.length ? (
@@ -87,8 +94,8 @@ export default function MyProductsScreen({ navigation, route }: RootStackScreenP
       ) : (
         <OrdersEmpty
           icon="hanger"
-          title={loading ? 'Loading dress orders…' : 'No dress orders yet'}
-          message={loading ? 'Just a moment' : 'When a customer buys your dress, the order shows up here'}
+          title="No dress orders yet"
+          message="When a customer buys your dress, the order shows up here"
         />
       )}
     </Screen>

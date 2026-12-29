@@ -1,21 +1,12 @@
-import { Box } from '@mui/material';
-import { colors } from '../../theme/tokens';
+import { ScreenSkeleton } from '../../mobile/components/skeleton/ScreenSkeleton';
+import { useIsMobile } from '../../mobile/useIsMobile';
+import { PageSkeleton } from './skeleton/PageSkeleton';
+import type { SkeletonKind } from './skeleton/skeletonKind';
 
-/** Shown while a page chunk loads (design spinner style). */
-export function PageLoader() {
-  return (
-    <Box role="status" aria-label="Loading" sx={{ display: 'flex', justifyContent: 'center', py: 16, minHeight: '60vh' }}>
-      <span
-        className="spin"
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          border: `3px solid ${colors.border}`,
-          borderTopColor: colors.primary,
-          display: 'block',
-        }}
-      />
-    </Box>
-  );
+/**
+ * Shown while a page's code or data loads: shimmer shaped like the page that is opening
+ * (website layout on desktop, app screen on phones). `kind` picks the shape; default from the path.
+ */
+export function PageLoader({ kind }: { kind?: SkeletonKind }) {
+  return useIsMobile() ? <ScreenSkeleton kind={kind} /> : <PageSkeleton kind={kind} />;
 }

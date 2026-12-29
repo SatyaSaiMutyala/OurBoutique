@@ -2,10 +2,13 @@ import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, createStyles } from '../../theme';
 import { AppText, Icon, IconTile, PressableScale, type IconName } from '../common';
+import { Shimmer } from '../feedback/Shimmer';
 
 export type StoreMenuRowProps = {
   title: string;
   subtitle?: string;
+  /** The subtitle's numbers are loading: a short shimmer line in its place. */
+  subtitleLoading?: boolean;
   icon: IconName;
   onPress?: () => void;
   /** Replaces the default chevron. */
@@ -18,7 +21,7 @@ export type StoreMenuRowProps = {
 };
 
 /** Store menu row: 44px tinted icon tile · title / subtitle · chevron (or custom trailing). */
-export function StoreMenuRow({ title, subtitle, icon, onPress, trailing, divider, danger, style }: StoreMenuRowProps) {
+export function StoreMenuRow({ title, subtitle, subtitleLoading, icon, onPress, trailing, divider, danger, style }: StoreMenuRowProps) {
   const styles = useStyles();
   return (
     <PressableScale
@@ -26,7 +29,7 @@ export function StoreMenuRow({ title, subtitle, icon, onPress, trailing, divider
       disabled={!onPress}
       activeScale={0.99}
       accessibilityLabel={title}
-      accessibilityHint={subtitle}
+      accessibilityHint={subtitleLoading ? 'Loading' : subtitle}
       style={[styles.row, divider && styles.divider, style]}
     >
       <IconTile
@@ -41,7 +44,9 @@ export function StoreMenuRow({ title, subtitle, icon, onPress, trailing, divider
         <AppText size={15} weight="semibold" numberOfLines={1}>
           {title}
         </AppText>
-        {subtitle ? (
+        {subtitleLoading ? (
+          <Shimmer w={150} h={11} style={styles.subtitleLoading} />
+        ) : subtitle ? (
           <AppText size={12.5} color="textMuted" numberOfLines={1} style={styles.subtitle}>
             {subtitle}
           </AppText>
@@ -76,6 +81,7 @@ const useStyles = createStyles(({ s }) => ({
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   text: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: s(2) },
+  subtitleLoading: { marginTop: s(6), marginBottom: s(2) },
   tick: {
     paddingVertical: s(4),
     paddingHorizontal: s(9),

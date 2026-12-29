@@ -95,7 +95,7 @@ export default function AgentsPage() {
         onLimit={limit => list.set({ limit })}
         onRowClick={a => { setTakenPhone(''); setForm({ id: a.id, name: a.name, phone: a.phone, area: a.area, vehicle: a.vehicle }); }}
         empty={list.active ? 'No delivery partners match.' : 'No delivery partners yet. Add the first one.'}
-        loading={agents.isFetching && !agents.data}
+        loading={agents.isFetching && !agents.currentData}
       />
       <FormDialog
         open={!!form}

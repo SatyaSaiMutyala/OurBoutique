@@ -1,4 +1,5 @@
 import { useSnackbar } from '../../../components/feedback';
+import { LoadingRegion, Shimmer } from '../../../components/feedback/skeleton/Shimmer';
 import { scratchUpTo, wonMessage } from '../../../data/rewards';
 import { failureMessage } from '../../../services/api/baseQuery';
 import { useGetRewardsQuery, useScratchCardMutation } from '../../../services/api/api';
@@ -36,12 +37,22 @@ export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string;
       showError(failureMessage(e));
     }
   };
+  const box = { position: 'relative', borderRadius: 18, padding: 22, background: gradients.primaryButton, color: colors.white, overflow: 'hidden', boxShadow: brand.cardShadowHover } as const;
+  if (rewards.isLoading) {
+    return (
+      <LoadingRegion label="Loading your scratch card" className={className} style={box}>
+        <Shimmer onDark w="55%" h={20} r={8} />
+        <Shimmer onDark w="85%" h={13} style={{ marginTop: 10 }} />
+        <Shimmer onDark h={96} r={14} style={{ marginTop: 16 }} />
+      </LoadingRegion>
+    );
+  }
   // Delivered without stars: no card for this order.
   if (rewards.data && !card) {
     return (
       <div
         className={`${className} shine`}
-        style={{ position: 'relative', borderRadius: 18, padding: 22, background: gradients.primaryButton, color: colors.white, overflow: 'hidden', boxShadow: brand.cardShadowHover }}
+        style={box}
       >
         <b style={{ fontSize: 18 }}>Rate to win a scratch card</b>
         <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>Rate order #{orderId} from My orders and win up to {scratchUpTo()} off your next booking.</div>
@@ -52,7 +63,7 @@ export function ScratchCard({ orderId, className = 'fu d3' }: { orderId: string;
   return (
     <div
       className={`${className} shine`}
-      style={{ position: 'relative', borderRadius: 18, padding: 22, background: gradients.primaryButton, color: colors.white, overflow: 'hidden', boxShadow: brand.cardShadowHover }}
+      style={box}
     >
       <b style={{ fontSize: 18 }}>{revealed ? 'You won!' : 'Scratch card unlocked!'}</b>
       <div style={{ fontSize: 14, opacity: 0.9, marginTop: 4 }}>

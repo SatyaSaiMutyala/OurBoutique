@@ -79,7 +79,7 @@ export default function NotificationsPage() {
             limit={params.limit}
             onPage={page => list.set({ page })}
             onLimit={limit => list.set({ limit })}
-            loading={sent.isFetching && !sent.data}
+            loading={sent.isFetching && !sent.currentData}
             empty={list.active ? 'No sent messages match.' : 'Nothing sent yet.'}
           />
         </Grid>

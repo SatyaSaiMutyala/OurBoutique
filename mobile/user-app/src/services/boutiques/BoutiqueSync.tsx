@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useSnackbar } from '../../components/feedback';
+import { StartupSkeleton } from '../../components/layout/StartupSkeleton';
 import { applyBoutiques, notifyBoutiquesChanged } from '../../data/boutiques';
 import { applyDresses } from '../../data/shop';
 import { BOUTIQUE_CATALOGUE_LIMIT, DRESS_CATALOGUE_LIMIT, useListBoutiquesQuery, useListDressesQuery } from '../api/api';
-import { colors } from '../../theme';
 
 const UNREACHABLE = 'We couldn’t load the boutiques. Please pull down to try again.';
 const SHOP_UNREACHABLE = 'We couldn’t load the dresses. Please pull down to try again.';
@@ -12,7 +11,7 @@ const CATALOGUE_ARGS = { limit: BOUTIQUE_CATALOGUE_LIMIT };
 const SHOP_ARGS = { limit: DRESS_CATALOGUE_LIMIT };
 
 /**
- * Loads the boutiques customers can book and the shop's dresses while the splash shows, and again when the app returns to
+ * Loads the boutiques customers can book and the shop's dresses while the first screen shows as shimmer, and again when the app returns to
  * the foreground or the customer pulls to refresh (ConfigSync). No timers. If they can't be loaded a
  * snackbar says so; boutiques that may not be live are never shown.
  */
@@ -58,8 +57,7 @@ export function BoutiqueSync({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dressFailed]);
 
-  if (isLoading || dresses.isLoading) return <View style={styles.blank} />;
+  // The screen about to open, in soft shapes, until both have answered (never a blank page).
+  if (isLoading || dresses.isLoading) return <StartupSkeleton />;
   return children;
 }
-
-const styles = StyleSheet.create({ blank: { flex: 1, backgroundColor: colors.background } });

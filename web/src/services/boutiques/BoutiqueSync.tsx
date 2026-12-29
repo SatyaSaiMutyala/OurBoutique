@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { PageLoader, useSnackbar } from '../../components/feedback';
+import { useSnackbar } from '../../components/feedback';
+import { StartupStage } from '../startup/StartupGate';
 import { applyBoutiques } from '../../data/boutiques';
 import { applyDresses } from '../../data/shop';
 import { BOUTIQUE_CATALOGUE_LIMIT, DRESS_CATALOGUE_LIMIT, useListBoutiquesQuery, useListDressesQuery } from '../api/api';
@@ -11,8 +12,8 @@ const UNREACHABLE = 'We couldn’t load the boutiques. Please try again in a mom
 const SHOP_UNREACHABLE = 'We couldn’t load the dresses. Please try again in a moment.';
 
 /**
- * Loads the boutiques customers can book and the shop's dresses before the first page shows (shimmer
- * meanwhile), then refreshes them only when another page opens after a while. No timers. If they
+ * Loads the boutiques customers can book and the shop's dresses before the first page shows (the page-shaped
+ * shimmer meanwhile), then refreshes them only when another page opens after a while. No timers. If they
  * can't be loaded, a snackbar says so and the next page opened asks again.
  */
 export function BoutiqueSync({ children }: { children: ReactNode }) {
@@ -60,6 +61,5 @@ export function BoutiqueSync({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dressFailed]);
 
-  if (isLoading || dresses.isLoading) return <PageLoader />;
-  return children;
+  return <StartupStage loading={isLoading || dresses.isLoading}>{children}</StartupStage>;
 }

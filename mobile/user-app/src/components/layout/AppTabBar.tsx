@@ -20,9 +20,17 @@ const TABS: { name: TabName; label: string; icon: IconName }[] = [
  * Boutiques · My Account. Used by the tab navigator and (via `<Screen tabBar>`) by pushed screens.
  */
 export function AppTabBar({ active, onPressTab }: { active: TabName; onPressTab?: (tab: TabName) => void }) {
+  const goToTab = useGoToTab();
+  return <TabBarView active={active} onPressTab={onPressTab ?? goToTab} />;
+}
+
+/**
+ * The bar itself, without navigation — also drawn on the startup shimmer before the screens exist
+ * (no `onPressTab` there: the tabs don't react yet).
+ */
+export function TabBarView({ active, onPressTab }: { active: TabName; onPressTab?: (tab: TabName) => void }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const goToTab = useGoToTab();
 
   return (
     <View testID="bottom-tab-bar" accessibilityRole="tablist" style={[styles.bar, { paddingBottom: Math.max(insets.bottom, styles.minBottom.height) }]}>
@@ -36,7 +44,8 @@ export function AppTabBar({ active, onPressTab }: { active: TabName; onPressTab?
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={tab.label}
-            onPress={() => (onPressTab ? onPressTab(tab.name) : goToTab(tab.name))}
+            onPress={onPressTab ? () => onPressTab(tab.name) : undefined}
+            disabled={!onPressTab}
           >
             <Icon
               name={tab.icon}

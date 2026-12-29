@@ -4,6 +4,7 @@ import { colors, createStyles } from '../../../theme';
 import { AppText, Avatar, GradientView, IconButton } from '../../../components/common';
 import { FadeInUp, FadeIn } from '../../../components/animations';
 import { ResponsiveContainer } from '../../../components/layout';
+import { Shimmer } from '../../../components/feedback';
 import { formatINR } from '../../../utils';
 import type { Partner } from '../../../types/models';
 import { OnlineToggle } from './OnlineToggle';
@@ -12,6 +13,8 @@ type Props = {
   partner: Partner;
   todayEarnings: number;
   monthEarnings: number;
+  /** The wallet is loading for the first time: shimmer for the two earnings instead of ₹0. */
+  earningsLoading?: boolean;
   online: boolean;
   onToggleOnline: () => void;
   hasNewRequest: boolean;
@@ -20,13 +23,13 @@ type Props = {
 };
 
 /** Hero header: boutique + partner id, bell/support, online switch and the earnings strip. */
-export function HomeHeader({ partner, todayEarnings, monthEarnings, online, onToggleOnline, hasNewRequest, onNotifications, onSupport }: Props) {
+export function HomeHeader({ partner, todayEarnings, monthEarnings, earningsLoading, online, onToggleOnline, hasNewRequest, onNotifications, onSupport }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const stats = [
-    { label: 'Today’s earnings', value: formatINR(todayEarnings) },
-    { label: 'This month', value: formatINR(monthEarnings) },
-    { label: 'Rating', value: `${partner.rating}★` },
+    { label: 'Today’s earnings', value: formatINR(todayEarnings), loading: earningsLoading },
+    { label: 'This month', value: formatINR(monthEarnings), loading: earningsLoading },
+    { label: 'Rating', value: `${partner.rating}★`, loading: false },
   ];
 
   return (
@@ -51,13 +54,17 @@ export function HomeHeader({ partner, todayEarnings, monthEarnings, online, onTo
 
         <FadeInUp style={styles.stats}>
           {stats.map((stat, i) => (
-            <View key={stat.label} style={[styles.stat, i > 0 && styles.statDivided]} accessible accessibilityLabel={`${stat.label} ${stat.value}`}>
+            <View key={stat.label} style={[styles.stat, i > 0 && styles.statDivided]} accessible accessibilityLabel={stat.loading ? `${stat.label} loading` : `${stat.label} ${stat.value}`}>
               <AppText size={12} color={colors.white80}>
                 {stat.label}
               </AppText>
-              <AppText size={21} weight="bold" color="white" style={styles.statValue} numberOfLines={1}>
-                {stat.value}
-              </AppText>
+              {stat.loading ? (
+                <Shimmer w={70} h={20} onDark style={styles.statLoading} />
+              ) : (
+                <AppText size={21} weight="bold" color="white" style={styles.statValue} numberOfLines={1}>
+                  {stat.value}
+                </AppText>
+              )}
             </View>
           ))}
         </FadeInUp>
@@ -84,4 +91,5 @@ const useStyles = createStyles(({ s }) => ({
   stat: { flex: 1 },
   statDivided: { borderLeftWidth: 1, borderLeftColor: colors.ordDivider, paddingLeft: s(14) },
   statValue: { marginTop: s(2) },
+  statLoading: { marginTop: s(5), marginBottom: s(3) },
 }));

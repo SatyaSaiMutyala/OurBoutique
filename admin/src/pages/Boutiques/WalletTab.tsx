@@ -8,6 +8,7 @@ import { WithdrawalsTable } from '../../components/money/WithdrawalsTable';
 import { WALLET_ENTRY_LABELS, WITHDRAWAL_STATUS_LABELS, type WalletEntryView } from '../../contract';
 import { colors } from '../../theme';
 import { dateLabel, dateTimeLabel, inr } from '../../utils/format';
+import { LoadingRows } from '../../components/layout/PageLoader';
 
 const signed = (n: number) => (n < 0 ? `−${inr(-n)}` : `+${inr(n)}`);
 const balance = (n: number) => (n < 0 ? `−${inr(-n)}` : inr(n));
@@ -31,6 +32,7 @@ export function WalletTab({ boutique: b }: { boutique: ApiBoutique }) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const w = wallet.data;
+  const walletLoading = !w && wallet.isFetching;
   const amountValue = Number(amount);
   const amountOk = /^-?\d+$/.test(amount.trim()) && amountValue !== 0;
 
@@ -38,16 +40,16 @@ export function WalletTab({ boutique: b }: { boutique: ApiBoutique }) {
     <Stack spacing={2.5}>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard label="Wallet balance" value={w ? balance(w.balance) : '…'} hint={w && w.balance < 0 ? 'They owe us this (cash they kept)' : 'What we owe this boutique now'} accent={w && w.balance < 0 ? colors.danger : undefined} />
+          <StatCard label="Wallet balance" value={w ? balance(w.balance) : '–'} loading={walletLoading} hint={w && w.balance < 0 ? 'They owe us this (cash they kept)' : 'What we owe this boutique now'} accent={w && w.balance < 0 ? colors.danger : undefined} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard label="Being paid" value={w ? inr(w.processing) : '…'} hint="Withdrawals asked for, not paid yet" accent={colors.magenta} />
+          <StatCard label="Being paid" value={w ? inr(w.processing) : '–'} loading={walletLoading} hint="Withdrawals asked for, not paid yet" accent={colors.magenta} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard label="Withdrawals this week" value={w ? `${w.withdrawalsThisWeek} of ${w.withdrawalsPerWeek}` : '…'} hint={w ? `Starts again ${dateLabel(w.resetsOn)} · limit in Settings` : 'Limit is set in Settings'} />
+          <StatCard label="Withdrawals this week" value={w ? `${w.withdrawalsThisWeek} of ${w.withdrawalsPerWeek}` : '–'} loading={walletLoading} hint={w ? `Starts again ${dateLabel(w.resetsOn)} · limit in Settings` : 'Limit is set in Settings'} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-          <StatCard label="Earned this month" value={w ? inr(w.month.earnings) : '…'} hint={w ? `${w.month.orders} delivered · ${inr(w.month.commission)} commission` : 'Delivered orders'} accent={colors.success} />
+          <StatCard label="Earned this month" value={w ? inr(w.month.earnings) : '–'} loading={walletLoading} hint={w ? `${w.month.orders} delivered · ${inr(w.month.commission)} commission` : 'Delivered orders'} accent={colors.success} />
         </Grid>
       </Grid>
 
@@ -89,7 +91,11 @@ export function WalletTab({ boutique: b }: { boutique: ApiBoutique }) {
             />
           </>
         ) : (
-          <Typography sx={{ p: 2.5 }} color="text.secondary">{entries.isFetching ? 'Loading…' : 'Nothing yet. Earnings come in when their orders are delivered.'}</Typography>
+          entries.isFetching && !entries.currentData ? (
+            <LoadingRows label="Loading the wallet" rows={5} />
+          ) : (
+            <Typography sx={{ p: 2.5 }} color="text.secondary">Nothing yet. Earnings come in when their orders are delivered.</Typography>
+          )
         )}
       </SectionCard>
 

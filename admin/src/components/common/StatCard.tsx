@@ -1,5 +1,5 @@
 import ArrowOutwardRoundedIcon from '@mui/icons-material/ArrowOutwardRounded';
-import { Box, Paper, Typography } from '@mui/material';
+import { Box, Paper, Skeleton, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { colors, shadows } from '../../theme';
@@ -12,9 +12,11 @@ type Props = {
   icon?: ReactNode;
   accent?: string;
   onClick?: () => void;
+  /** Shimmer in place of the figure and hint while the number loads. */
+  loading?: boolean;
 };
 
-export function StatCard({ label, value, hint, icon, accent = colors.plum, onClick }: Props) {
+export function StatCard({ label, value, hint, icon, accent = colors.plum, onClick, loading }: Props) {
   return (
     <Paper
       component={onClick ? 'button' : 'div'}
@@ -53,8 +55,15 @@ export function StatCard({ label, value, hint, icon, accent = colors.plum, onCli
       <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Typography sx={{ fontSize: 26, fontWeight: 800, color: colors.heading, mt: 0.25, lineHeight: 1.2, letterSpacing: -0.3 }}>{value}</Typography>
-      {hint && (
+      {loading ? (
+        <Box role="status" aria-busy="true" aria-label={`${label}: loading`}>
+          <Skeleton animation="wave" variant="text" width="55%" sx={{ fontSize: 26, mt: 0.25 }} />
+          {hint !== undefined && <Skeleton animation="wave" variant="text" width="85%" sx={{ mt: 0.5 }} />}
+        </Box>
+      ) : (
+        <Typography sx={{ fontSize: 26, fontWeight: 800, color: colors.heading, mt: 0.25, lineHeight: 1.2, letterSpacing: -0.3 }}>{value}</Typography>
+      )}
+      {hint && !loading && (
         <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75, lineHeight: 1.45 }}>
           {hint}
         </Typography>
